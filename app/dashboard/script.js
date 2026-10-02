@@ -371,15 +371,15 @@
 
       if (perfEl) {
         if (total === 0) {
-          perfEl.textContent = '100% • Optimal (No pending tasks)';
+          perfEl.textContent = 'Optimal (No pending tasks)';
         } else if (overdueTasks.length > 0) {
-          perfEl.innerHTML = pct + '% • <span style="color:var(--danger);font-weight:700;">Needs Attention</span> (' + overdueTasks.length + ' overdue)';
+          perfEl.innerHTML = '<span style="color:var(--danger);font-weight:700;">Needs Attention</span> (' + overdueTasks.length + ' overdue)';
         } else if (pct >= 80) {
-          perfEl.innerHTML = pct + '% • <span style="color:var(--success);font-weight:700;">Excellent Pace</span> (' + done + '/' + total + ' done)';
+          perfEl.innerHTML = '<span style="color:var(--success);font-weight:700;">Excellent Pace</span> (' + done + '/' + total + ' done)';
         } else if (pct >= 50) {
-          perfEl.innerHTML = pct + '% • <span style="color:var(--primary);font-weight:700;">On Track</span> (' + done + '/' + total + ' done)';
+          perfEl.innerHTML = '<span style="color:var(--primary);font-weight:700;">On Track</span> (' + done + '/' + total + ' done)';
         } else {
-          perfEl.innerHTML = pct + '% • <span style="color:var(--warning);font-weight:700;">In Progress</span> (' + done + '/' + total + ' done)';
+          perfEl.innerHTML = '<span style="color:var(--warning);font-weight:700;">In Progress</span> (' + done + '/' + total + ' done)';
         }
       }
 
@@ -398,11 +398,11 @@
 
       if (prodHeroEl) {
         if (total === 0) {
-          prodHeroEl.textContent = '100% velocity • All caught up';
+          prodHeroEl.textContent = 'All caught up';
         } else if (activeTasks.length === 0) {
-          prodHeroEl.innerHTML = 'All ' + done + ' completed • <span style="color:var(--success);font-weight:700;">100% peak velocity</span>';
+          prodHeroEl.innerHTML = '<span style="color:var(--success);font-weight:700;">All ' + done + ' completed</span>';
         } else {
-          prodHeroEl.innerHTML = done + '/' + total + ' completed • <span style="color:var(--primary);font-weight:700;">' + pct + '% velocity</span>';
+          prodHeroEl.innerHTML = '<span style="font-weight:700;">' + done + '/' + total + ' completed</span>';
         }
       }
 
@@ -435,7 +435,7 @@
 
       var attPct = 100;
       var attColor = 'var(--success)';
-      var attText = '100% • <span style="color:var(--success);font-weight:700;">On Track</span> (Full Attendance)';
+      var attText = '<span style="color:var(--success);font-weight:700;">On Track</span> (Full Attendance)';
 
       if (userAttRecords.length > 0) {
         var presentCount = userAttRecords.filter(function(r) {
@@ -447,13 +447,13 @@
         
         if (attPct >= 95) {
           attColor = 'var(--success)';
-          attText = attPct + '% • <span style="color:var(--success);font-weight:700;">Excellent</span> (' + presentCount + '/' + totalAtt + ' days)';
+          attText = '<span style="color:var(--success);font-weight:700;">Excellent</span> (' + presentCount + '/' + totalAtt + ' days)';
         } else if (attPct >= 80) {
           attColor = 'var(--primary)';
-          attText = attPct + '% • <span style="color:var(--primary);font-weight:700;">On Track</span> (' + presentCount + '/' + totalAtt + ' days)';
+          attText = '<span style="color:var(--primary);font-weight:700;">On Track</span> (' + presentCount + '/' + totalAtt + ' days)';
         } else {
           attColor = 'var(--warning)';
-          attText = attPct + '% • <span style="color:var(--warning);font-weight:700;">Review Needed</span> (' + presentCount + '/' + totalAtt + ' days)';
+          attText = '<span style="color:var(--warning);font-weight:700;">Review Needed</span> (' + presentCount + '/' + totalAtt + ' days)';
         }
       }
 
@@ -529,21 +529,21 @@
 
     }).catch(function() {
       var perfEl = document.getElementById('mc-stat-performance');
-      if (perfEl) perfEl.textContent = '100% • Optimal';
+      if (perfEl) perfEl.textContent = 'Optimal (No pending tasks)';
       var perfRing = document.getElementById('mc-stat-ring-performance');
       if (perfRing) perfRing.style.setProperty('--percentage', 100);
       var perfRingPct = document.getElementById('mc-ring-pct-performance');
       if (perfRingPct) perfRingPct.textContent = '100%';
 
       var prodHeroEl = document.getElementById('mc-stat-productivity-hero');
-      if (prodHeroEl) prodHeroEl.textContent = '100% velocity';
+      if (prodHeroEl) prodHeroEl.textContent = 'All caught up';
       var prodRing = document.getElementById('mc-stat-ring-productivity');
       if (prodRing) prodRing.style.setProperty('--percentage', 100);
       var prodRingPct = document.getElementById('mc-ring-pct-productivity');
       if (prodRingPct) prodRingPct.textContent = '100%';
 
       var attEl = document.getElementById('mc-stat-attendance');
-      if (attEl) attEl.innerHTML = '100% • <span style="color:var(--success);font-weight:700;">On Track</span>';
+      if (attEl) attEl.innerHTML = '<span style="color:var(--success);font-weight:700;">On Track</span> (Full Attendance)';
       var attRing = document.getElementById('mc-stat-ring-attendance');
       if (attRing) attRing.style.setProperty('--percentage', 100);
       var attRingPct = document.getElementById('mc-ring-pct-attendance');
