@@ -6,6 +6,102 @@
 (function () {
   'use strict';
 
+  // ═══════════════════════════════════════════════════════════════════
+  // VERDE PUSH NOTIFICATIONS — Native OS Notification Engine
+  // Sends real system notifications on phones & desktops via:
+  //   1. Notification API (foreground)
+  //   2. Service Worker postMessage (background/persistent)
+  // ═══════════════════════════════════════════════════════════════════
+  var VerdePushNotifications = {
+    _permissionGranted: false,
+    _initialized: false,
+
+    // Request notification permission from the user
+    init: function () {
+      if (this._initialized) return Promise.resolve(this._permissionGranted);
+      this._initialized = true;
+
+      if (!('Notification' in window)) {
+        console.warn('[VERDE OS Push] Notifications API not supported');
+        return Promise.resolve(false);
+      }
+
+      if (Notification.permission === 'granted') {
+        this._permissionGranted = true;
+        console.log('[VERDE OS Push] Notifications already permitted');
+        return Promise.resolve(true);
+      }
+
+      if (Notification.permission === 'denied') {
+        console.warn('[VERDE OS Push] Notifications blocked by user');
+        return Promise.resolve(false);
+      }
+
+      // Permission is 'default' — ask the user
+      var self = this;
+      return Notification.requestPermission().then(function (result) {
+        self._permissionGranted = (result === 'granted');
+        console.log('[VERDE OS Push] Permission ' + result);
+        return self._permissionGranted;
+      });
+    },
+
+    // Show a native OS notification
+    // options: { body, tag, url, type, silent }
+    notify: function (title, options) {
+      options = options || {};
+      if (!this._permissionGranted && Notification.permission !== 'granted') return;
+
+      // Don't notify if tab/window is focused and visible (user is already looking)
+      if (document.visibilityState === 'visible' && document.hasFocus() && !options.forceShow) return;
+
+      var notifBody = options.body || '';
+      var notifTag = options.tag || 'verde-' + Date.now();
+      var notifUrl = options.url || '/app/dashboard/index.html';
+      var notifType = options.type || 'general';
+
+      // Try Service Worker path first (works even when app is in background)
+      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({
+          type: 'SHOW_NOTIFICATION',
+          title: title,
+          body: notifBody,
+          tag: notifTag,
+          url: notifUrl,
+          notifType: notifType
+        });
+        return;
+      }
+
+      // Fallback: direct Notification API (foreground only)
+      try {
+        var notif = new Notification(title, {
+          body: notifBody,
+          icon: '/app/assets/icons/icon-192-v2.png',
+          badge: '/app/assets/icons/icon-72-v2.png',
+          tag: notifTag,
+          vibrate: [100, 50, 100],
+          silent: options.silent || false
+        });
+
+        notif.onclick = function () {
+          window.focus();
+          if (notifUrl) window.location.href = notifUrl;
+          notif.close();
+        };
+
+        // Auto-close after 8 seconds
+        setTimeout(function () { notif.close(); }, 8000);
+      } catch (e) {
+        console.warn('[VERDE OS Push] Notification error:', e);
+      }
+    }
+  };
+
+  // Expose globally
+  window.VerdePushNotifications = VerdePushNotifications;
+
+
   function mockAsyncResponse(data, delayMs) {
     delayMs = delayMs || 150;
     return new Promise(function (resolve) {
@@ -13,6 +109,38 @@
         resolve(data);
       }, delayMs);
     });
+  }
+
+  function getCurrentUserName() {
+    try {
+      if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+        var u = window.VERDE_SESSION.getUser();
+        if (u && u.name) return u.name;
+      }
+      var s = localStorage.getItem('verde_session');
+      if (s) {
+        var parsed = JSON.parse(s);
+        if (parsed && parsed.name) return parsed.name;
+      }
+    } catch (e) {}
+    return 'Shahim';
+  }
+
+  function getAssigneeDisplayName(assigneeId, fallback) {
+    if (!assigneeId || assigneeId === 'Unassigned') return fallback || 'Unassigned';
+    try {
+      var raw = localStorage.getItem('verde_os_team_employees');
+      if (raw) {
+        var employees = JSON.parse(raw);
+        if (Array.isArray(employees)) {
+          var match = employees.find(function(e) {
+            return e.id === assigneeId || e.employeeId === assigneeId || (e.name && e.name.toLowerCase() === String(assigneeId).toLowerCase());
+          });
+          if (match && match.name) return match.name;
+        }
+      }
+    } catch(e) {}
+    return fallback || assigneeId;
   }
 
   window.VerdeServices = {
@@ -34,23 +162,67 @@
       _saveStorage: function (list) {
         localStorage.setItem(this.STORAGE_KEY, JSON.stringify(list));
         if (window.updateNotificationUI) window.updateNotificationUI();
+        try {
+          window.dispatchEvent(new CustomEvent('verde:notifications-updated', { detail: list }));
+        } catch(e) {}
+        if (window.verdeFirestore) {
+          list.slice(0, 60).forEach(function(n) {
+            if (n && n.id) {
+              window.verdeFirestore.collection('notifications').doc(n.id).set(n).catch(function() {});
+            }
+          });
+        }
       },
 
       getNotifications: function () {
         return mockAsyncResponse(this._getStorage());
       },
 
-      addNotification: function (title, desc) {
+      addNotification: function (title, desc, options) {
+        options = options || {};
         var list = this._getStorage();
         var newNotif = {
-          id: 'NOTIF-' + Date.now(),
+          id: options.id || ('NOTIF-' + Date.now() + '-' + Math.floor(Math.random() * 1000)),
           title: title,
           desc: desc,
           read: false,
+          type: options.type || 'task',
+          url: options.url || '',
           createdAt: new Date().toISOString()
         };
         list.unshift(newNotif);
         this._saveStorage(list);
+
+        // In-app floating popup notification with sound
+        if (options.silent !== true && window.VerdeInternalNotifications) {
+          window.VerdeInternalNotifications.show(title, desc, {
+            type: options.type || 'task',
+            soundType: options.soundType || 'chime',
+            url: options.url
+          });
+        }
+
+        // Trigger native OS push notification
+        if (window.VerdePushNotifications) {
+          var pushUrl = options.url || '/app/tasks/index.html';
+          var pushType = options.type || 'general';
+          if (!options.url) {
+            if (title.toLowerCase().indexOf('task') !== -1) {
+              pushUrl = '/app/tasks/index.html';
+              pushType = 'task';
+            } else if (title.toLowerCase().indexOf('message') !== -1 || title.toLowerCase().indexOf('chat') !== -1) {
+              pushUrl = '/app/team-chat/index.html';
+              pushType = 'chat';
+            }
+          }
+          window.VerdePushNotifications.notify(title, {
+            body: desc,
+            tag: 'verde-notif-' + newNotif.id,
+            url: pushUrl,
+            type: pushType
+          });
+        }
+
         return mockAsyncResponse(newNotif);
       },
 
@@ -67,7 +239,39 @@
         return mockAsyncResponse({ success: true });
       },
 
+      deleteNotification: function (id) {
+        var list = this._getStorage().filter(function(n) { return n.id !== id; });
+        if (window.verdeFirestore && id) {
+          window.verdeFirestore.collection('notifications').doc(id).delete().catch(function() {});
+        }
+        this._saveStorage(list);
+        return mockAsyncResponse({ success: true });
+      },
+
+      clearRead: function () {
+        var list = this._getStorage();
+        var unread = list.filter(function(n) { return !n.read; });
+        var readItems = list.filter(function(n) { return n.read; });
+        if (window.verdeFirestore) {
+          readItems.forEach(function(n) {
+            if (n && n.id) {
+              window.verdeFirestore.collection('notifications').doc(n.id).delete().catch(function() {});
+            }
+          });
+        }
+        this._saveStorage(unread);
+        return mockAsyncResponse({ success: true });
+      },
+
       clearAll: function () {
+        var list = this._getStorage();
+        if (window.verdeFirestore) {
+          list.forEach(function(n) {
+            if (n && n.id) {
+              window.verdeFirestore.collection('notifications').doc(n.id).delete().catch(function() {});
+            }
+          });
+        }
         this._saveStorage([]);
         return mockAsyncResponse({ success: true });
       }
@@ -161,12 +365,21 @@
           }
           
           // 2. Add API/Workspace Members
-          var wsRaw = localStorage.getItem('verde_api_members');
+          var wsRaw = localStorage.getItem('verde_emp_workspaces') || localStorage.getItem('verde_api_members');
           if (wsRaw) {
              try {
                var wsMembers = JSON.parse(wsRaw);
                if (Array.isArray(wsMembers)) {
-                 wsMembers.forEach(function(wm) { addUser(wm); });
+                 wsMembers.forEach(function(wm) {
+                   addUser({
+                     id: wm.employeeId || wm.id,
+                     name: (wm.employeeName || wm.name || '').replace(' Workspace', '').trim(),
+                     email: wm.userId || wm.email,
+                     role: wm.role,
+                     department: wm.department,
+                     employeeId: wm.employeeId || wm.id
+                   });
+                 });
                }
              } catch(e) {}
           }
@@ -195,17 +408,12 @@
     Crm: {
       LEADS_KEY: 'verde_os_crm_leads',
       CLIENTS_KEY: 'verde_os_crm_clients',
+      PARTNERS_KEY: 'verde_os_crm_partners',
 
       _getLeadsStorage: function () {
         var raw = localStorage.getItem(this.LEADS_KEY);
         if (!raw) {
-          var initialSeed = [
-            { id: 'LD-001', name: 'Sarah Jenkins', company: 'Vertex Systems', email: 'sarah@vertex.com', phone: '+1 555-0101', source: 'Website', priority: 'High', status: 'New Lead', value: 850000, assignedTo: 'Shahim', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), notes: [], meetings: [], activities: [{ id: 'ACT-' + Date.now(), action: 'Lead Created', details: 'Lead originated from Website.', user: 'System', date: new Date().toISOString() }] },
-            { id: 'LD-002', name: 'David Chen', company: 'Vertex Systems', email: 'david@vertex.com', phone: '+1 555-0102', source: 'Referral', priority: 'Medium', status: 'New Lead', value: 1200000, assignedTo: 'Nihal', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), notes: [], meetings: [], activities: [] },
-            { id: 'LD-003', name: 'Marcus Thorne', company: 'GreenLeaf', email: 'marcus@greenleaf.com', phone: '+1 555-0201', source: 'Outbound', priority: 'High', status: 'Qualified', value: 2400000, assignedTo: 'Shahim', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), notes: [], meetings: [], activities: [] },
-            { id: 'LD-004', name: 'Elena Rodriguez', company: 'Cabo Travels', email: 'elena@cabo.com', phone: '+1 555-0301', source: 'Event', priority: 'Medium', status: 'Proposal Sent', value: 1550000, assignedTo: 'Midhul', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), notes: [], meetings: [], activities: [] },
-            { id: 'LD-005', name: 'Michael Chang', company: 'BlueWave Tech', email: 'michael@bluewave.com', phone: '+1 555-0401', source: 'Partner', priority: 'High', status: 'Negotiation', value: 3200000, assignedTo: 'Shahim', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), notes: [], meetings: [], activities: [] }
-          ];
+          var initialSeed = [];
           localStorage.setItem(this.LEADS_KEY, JSON.stringify(initialSeed));
           return initialSeed;
         }
@@ -215,13 +423,18 @@
       _getClientsStorage: function () {
         var raw = localStorage.getItem(this.CLIENTS_KEY);
         if (!raw) {
-          var initialSeed = [
-            { id: 'CLI-001', company: 'Cabo Travels', contactPerson: 'Elena Rodriguez', email: 'elena@cabo.com', phone: '+1 555-0301', industry: 'Travel & Hospitality', status: 'Active', revenue: 4500000, projects: ['PRJ-001'], notes: [], activities: [{ id: 'ACT-' + Date.now(), action: 'Client Created', details: 'Client onboarded.', user: 'System', date: new Date().toISOString() }] },
-            { id: 'CLI-002', company: 'GreenLeaf', contactPerson: 'Marcus Thorne', email: 'marcus@greenleaf.com', phone: '+1 555-0201', industry: 'Agriculture', status: 'Active', revenue: 2800000, projects: ['PRJ-002'], notes: [], activities: [] },
-            { id: 'CLI-003', company: 'BlueWave Tech', contactPerson: 'Michael Chang', email: 'michael@bluewave.com', phone: '+1 555-0401', industry: 'Software', status: 'Active', revenue: 6200000, projects: ['PRJ-003'], notes: [], activities: [] },
-            { id: 'CLI-004', company: 'Vertex Systems', contactPerson: 'Sarah Jenkins', email: 'sarah@vertex.com', phone: '+1 555-0101', industry: 'Manufacturing', status: 'Active', revenue: 3400000, projects: ['PRJ-004'], notes: [], activities: [] }
-          ];
+          var initialSeed = [];
           localStorage.setItem(this.CLIENTS_KEY, JSON.stringify(initialSeed));
+          return initialSeed;
+        }
+        try { return JSON.parse(raw); } catch (e) { return []; }
+      },
+
+      _getPartnersStorage: function () {
+        var raw = localStorage.getItem(this.PARTNERS_KEY);
+        if (!raw) {
+          var initialSeed = [];
+          localStorage.setItem(this.PARTNERS_KEY, JSON.stringify(initialSeed));
           return initialSeed;
         }
         try { return JSON.parse(raw); } catch (e) { return []; }
@@ -229,6 +442,72 @@
 
       _saveLeads: function(list) { localStorage.setItem(this.LEADS_KEY, JSON.stringify(list)); },
       _saveClients: function(list) { localStorage.setItem(this.CLIENTS_KEY, JSON.stringify(list)); },
+      _savePartners: function(list) { localStorage.setItem(this.PARTNERS_KEY, JSON.stringify(list)); },
+
+      getPartners: function () {
+        var list = this._getPartnersStorage().filter(function(p) { return !p.isDeleted; });
+        return mockAsyncResponse(list);
+      },
+
+      getPartnerById: function(id) {
+        var list = this._getPartnersStorage();
+        var match = list.filter(function (p) { return p.id === id && !p.isDeleted; })[0];
+        return mockAsyncResponse(match || null);
+      },
+
+      createPartner: function (data) {
+        var list = this._getPartnersStorage();
+        var now = new Date().toISOString();
+        var newPartner = {
+          id: data.id || ('PRT-' + Math.floor(1000 + Math.random() * 9000)),
+          company: data.company || 'Unknown',
+          contactPerson: data.contactPerson || 'Unknown',
+          email: data.email || '',
+          phone: data.phone || '',
+          type: data.type || 'Strategic Partner',
+          status: data.status || 'Active',
+          dealsCount: parseInt(data.dealsCount || 0, 10),
+          notes: data.notes || '',
+          createdAt: now,
+          updatedAt: now,
+          meetings: data.meetings || [],
+          activities: data.activities || [{ id: 'ACT-' + Date.now(), action: 'Partner Added', details: 'Added to CRM Partners.', user: getCurrentUserName(), date: now }]
+        };
+        list.unshift(newPartner);
+        this._savePartners(list);
+        if (window.VerdeServices.Notifications) {
+          window.VerdeServices.Notifications.addNotification('Partner Added', newPartner.company + ' (' + newPartner.contactPerson + ')');
+        }
+        return mockAsyncResponse(newPartner);
+      },
+
+      updatePartner: function(id, data) {
+        var list = this._getPartnersStorage();
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === id) {
+            for (var k in data) {
+              if (data.hasOwnProperty(k)) list[i][k] = data[k];
+            }
+            list[i].updatedAt = new Date().toISOString();
+            this._savePartners(list);
+            return mockAsyncResponse(list[i]);
+          }
+        }
+        return mockAsyncResponse(null);
+      },
+
+      deletePartner: function(id) {
+        var list = this._getPartnersStorage();
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === id) {
+            list[i].isDeleted = true;
+            list[i].updatedAt = new Date().toISOString();
+            this._savePartners(list);
+            return mockAsyncResponse({success: true});
+          }
+        }
+        return mockAsyncResponse(null);
+      },
 
       getLeads: function () {
         var list = this._getLeadsStorage().filter(function(l) { return !l.isDeleted; });
@@ -248,9 +527,10 @@
           id: data.id || ('LD-' + Math.floor(1000 + Math.random() * 9000)),
           name: data.name || 'Unknown',
           company: data.company || 'Unknown',
+          contactPerson: data.contactPerson || '',
           email: data.email || '',
           phone: data.phone || '',
-          source: data.source || 'Direct',
+          source: data.source || 'Website',
           priority: data.priority || 'Medium',
           status: data.status || 'New Lead',
           value: parseFloat(data.value || 0),
@@ -313,7 +593,7 @@
           
           var clientData = {
             company: lead.company,
-            contactPerson: lead.name,
+            contactPerson: lead.contactPerson || 'Unknown',
             email: lead.email,
             phone: lead.phone,
             industry: 'Other',
@@ -419,11 +699,7 @@
       _getProposalsStorage: function() {
         var raw = localStorage.getItem(this.PROPOSALS_KEY);
         if (!raw) {
-          var initialSeed = [
-            { id: 'PROP-001', title: 'Website Redesign Proposal', client: 'Cabo Travels', leadId: 'LD-004', value: 1550000, validUntil: '2026-09-15', status: 'Sent', assignedTo: 'Midhul', notes: 'Complete frontend revamp with booking engine integration.', createdAt: '2026-08-01T10:00:00Z', updatedAt: '2026-08-01T10:00:00Z' },
-            { id: 'PROP-002', title: 'Brand Identity Package', client: 'GreenLeaf', leadId: 'LD-003', value: 850000, validUntil: '2026-09-01', status: 'Sent', assignedTo: 'Shahim', notes: 'Logo design, typography guide, and brand collateral.', createdAt: '2026-08-05T14:30:00Z', updatedAt: '2026-08-05T14:30:00Z' },
-            { id: 'PROP-003', title: 'Enterprise Software Suite', client: 'Vertex Systems', leadId: 'LD-001', value: 3400000, validUntil: '2026-08-30', status: 'Accepted', assignedTo: 'Shahim', notes: 'Custom ERP and workflow automation.', createdAt: '2026-07-20T11:00:00Z', updatedAt: '2026-07-20T11:00:00Z' }
-          ];
+          var initialSeed = [];
           localStorage.setItem(this.PROPOSALS_KEY, JSON.stringify(initialSeed));
           return initialSeed;
         }
@@ -506,12 +782,7 @@
       _getStorage: function () {
         var raw = localStorage.getItem(this.STORAGE_KEY);
         if (!raw) {
-          var initialSeed = (window.VerdeMockData && window.VerdeMockData.projects) ? window.VerdeMockData.projects : [
-            { id: 'PRJ-001', name: 'Cabo Travels Website', client: 'Cabo Travels', category: 'Website Development', progress: 65, status: 'Active', priority: 'High', dueDate: '2026-08-30', budget: 45000, team: ['SH', 'MI'], createdAt: '2026-07-01T10:00:00Z', updatedAt: '2026-07-28T14:30:00Z' },
-            { id: 'PRJ-002', name: 'GreenLeaf Branding', client: 'GreenLeaf', category: 'Brand Development', progress: 30, status: 'Active', priority: 'Medium', dueDate: '2026-09-15', budget: 28000, team: ['NH'], createdAt: '2026-07-05T09:00:00Z', updatedAt: '2026-07-25T11:20:00Z' },
-            { id: 'PRJ-003', name: 'BlueWave CRM Portal', client: 'BlueWave Tech', category: 'ERP Development', progress: 85, status: 'At Risk', priority: 'Critical', dueDate: '2026-08-05', budget: 62000, team: ['SH', 'NH', 'MI'], createdAt: '2026-06-15T12:00:00Z', updatedAt: '2026-07-29T16:45:00Z' },
-            { id: 'PRJ-004', name: 'Vertex Systems API', client: 'Vertex Systems', category: 'Infrastructure API', progress: 100, status: 'Completed', priority: 'High', dueDate: '2026-07-25', budget: 34000, team: ['MI'], createdAt: '2026-05-10T08:00:00Z', updatedAt: '2026-07-25T17:00:00Z' }
-          ];
+          var initialSeed = [];
           localStorage.setItem(this.STORAGE_KEY, JSON.stringify(initialSeed));
           return initialSeed;
         }
@@ -520,6 +791,10 @@
 
       _saveStorage: function (list) {
         localStorage.setItem(this.STORAGE_KEY, JSON.stringify(list));
+        window.dispatchEvent(new CustomEvent('verde:projects-updated', { detail: list }));
+        if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+          window.VERDE_COMPONENTS.syncBadges();
+        }
       },
 
       getProjects: function (options) {
@@ -542,8 +817,12 @@
       },
 
       getProjectById: function (id) {
+        if (!id) return mockAsyncResponse(null);
+        var searchId = String(id).trim();
         var list = this._getStorage();
-        var match = list.filter(function (p) { return p.id === id && !p.isDeleted; })[0];
+        var match = list.filter(function (p) { 
+          return p && String(p.id).trim() === searchId && !p.isDeleted; 
+        })[0];
         return mockAsyncResponse(match || null);
       },
 
@@ -567,7 +846,7 @@
           progress: projectData.isDraft ? 0 : (projectData.progress || 0),
           isDraft: !!projectData.isDraft,
           milestones: projectData.milestones || [],
-          activities: projectData.activities || [{ id: 'ACT-' + Date.now(), action: 'Project Created', details: 'Project initialized in VERDE OS.', date: now, user: 'Shahim' }],
+          activities: projectData.activities || [{ id: 'ACT-' + Date.now(), action: 'Project Created', details: 'Project initialized in VERDE OS.', date: now, user: getCurrentUserName() }],
           files: projectData.files || [],
           internalNotes: projectData.internalNotes || [],
           detailedTeam: projectData.detailedTeam || (projectData.team || ['SH', 'MI']).map(function(m) { return { id: m, role: 'Member', workload: 'Normal' }; }),
@@ -607,7 +886,7 @@
                 action: 'Status Changed',
                 details: 'Project status changed to ' + updateData.status,
                 date: new Date().toISOString(),
-                user: 'Shahim'
+                user: getCurrentUserName()
               });
             }
             list[i].updatedAt = new Date().toISOString();
@@ -628,7 +907,7 @@
               action: action,
               details: details,
               date: new Date().toISOString(),
-              user: 'Shahim'
+              user: getCurrentUserName()
             });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
@@ -676,13 +955,17 @@
                   if (data.hasOwnProperty(k)) list[i].milestones[m][k] = data[k];
                 }
                 if (statusChanged && data.status === 'Completed') {
-                  list[i].activities.unshift({ id: 'ACT-' + Date.now(), action: 'Milestone Completed', details: 'Completed milestone: ' + list[i].milestones[m].title, date: new Date().toISOString(), user: 'Shahim' });
+                  list[i].activities.unshift({ id: 'ACT-' + Date.now(), action: 'Milestone Completed', details: 'Completed milestone: ' + list[i].milestones[m].title, date: new Date().toISOString(), user: getCurrentUserName() });
                 }
                 break;
               }
             }
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              var isComp = data.status === 'Completed';
+              window.VerdeServices.Notifications.addNotification(isComp ? 'Milestone Completed' : 'Milestone Updated', (data.title || 'Milestone') + (isComp ? ' completed' : ' updated'), { type: 'project', soundType: isComp ? 'success' : 'chime', url: '/app/projects/index.html' });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -696,6 +979,9 @@
             list[i].milestones = (list[i].milestones || []).filter(function(m) { return m.id !== milestoneId; });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Milestone Removed', 'Milestone was removed', { type: 'project', soundType: 'warning', url: '/app/projects/index.html' });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -707,11 +993,14 @@
         for (var i = 0; i < list.length; i++) {
           if (list[i].id === id) {
             list[i].internalNotes = list[i].internalNotes || [];
-            list[i].internalNotes.push({ id: 'NOTE-' + Date.now(), text: text, date: new Date().toISOString(), author: 'Shahim' });
+            list[i].internalNotes.push({ id: 'NOTE-' + Date.now(), text: text, date: new Date().toISOString(), author: getCurrentUserName() });
             list[i].activities = list[i].activities || [];
-            list[i].activities.unshift({ id: 'ACT-' + Date.now(), action: 'Note Added', details: 'Added an internal note.', date: new Date().toISOString(), user: 'Shahim' });
+            list[i].activities.unshift({ id: 'ACT-' + Date.now(), action: 'Note Added', details: 'Added an internal note.', date: new Date().toISOString(), user: getCurrentUserName() });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Project Note Added', 'Note posted on ' + list[i].name, { type: 'project', soundType: 'chime', url: '/app/projects/index.html' });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -741,13 +1030,16 @@
               name: fileData.name,
               size: fileData.size,
               date: new Date().toISOString(),
-              uploader: 'Shahim'
+              uploader: getCurrentUserName()
             };
             list[i].files.push(newFile);
             list[i].activities = list[i].activities || [];
-            list[i].activities.unshift({ id: 'ACT-' + Date.now(), action: 'File Uploaded', details: 'Uploaded file: ' + newFile.name, date: new Date().toISOString(), user: 'Shahim' });
+            list[i].activities.unshift({ id: 'ACT-' + Date.now(), action: 'File Uploaded', details: 'Uploaded file: ' + newFile.name, date: new Date().toISOString(), user: getCurrentUserName() });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('File Uploaded', newFile.name + ' uploaded to ' + list[i].name, { type: 'project', soundType: 'chime', url: '/app/projects/index.html' });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -781,6 +1073,9 @@
           }
         }
         this._saveStorage(list);
+        if (window.VerdeServices.Notifications) {
+          window.VerdeServices.Notifications.addNotification('Project Removed', 'Project was deleted', { type: 'project', soundType: 'warning', url: '/app/projects/index.html' });
+        }
         return mockAsyncResponse({ success: true });
       },
 
@@ -800,12 +1095,7 @@
       _getStorage: function () {
         var raw = localStorage.getItem(this.STORAGE_KEY);
         if (!raw) {
-          var now = new Date().toISOString();
-          var initialSeed = [
-            { id: 'TSK-1001', title: 'Design landing page', description: 'Create high-fidelity mockups for Cabo Travels.', projectId: 'PRJ-001', assigneeId: 'SH', status: 'In Progress', priority: 'High', dueDate: '2026-08-05', estimatedHours: 12, tags: ['Design', 'UI'], dependencies: [], recurrence: 'None', reminder: 'None', attachmentsCount: 2, commentsCount: 5, timeline: [{ id: 'ACT-1', action: 'Task Created', details: 'Initialized task.', date: now, user: 'Shahim' }], subtasks: [{id: 'ST-1', title: 'Initial setup', completed: true}, {id: 'ST-2', title: 'Review specs', completed: false}], comments: [{id: 'CMT-1', authorId: 'MI', text: 'Looking forward to this!', createdAt: new Date().toISOString()}], attachments: [{id: 'ATT-1', name: 'specs.pdf', size: '2.4 MB', createdAt: new Date().toISOString()}], createdAt: now, updatedAt: now },
-            { id: 'TSK-1002', title: 'Implement login flow', description: 'Develop authentication using JWT.', projectId: 'PRJ-003', assigneeId: 'NH', status: 'To Do', priority: 'Critical', dueDate: '2026-08-10', estimatedHours: 8, tags: ['Backend', 'Auth'], dependencies: ['TSK-1001'], recurrence: 'None', reminder: 'None', attachmentsCount: 0, commentsCount: 1, timeline: [{ id: 'ACT-2', action: 'Task Created', details: 'Initialized task.', date: now, user: 'Shahim' }], subtasks: [{id: 'ST-1', title: 'Initial setup', completed: true}, {id: 'ST-2', title: 'Review specs', completed: false}], comments: [{id: 'CMT-1', authorId: 'MI', text: 'Looking forward to this!', createdAt: new Date().toISOString()}], attachments: [{id: 'ATT-1', name: 'specs.pdf', size: '2.4 MB', createdAt: new Date().toISOString()}], createdAt: now, updatedAt: now },
-            { id: 'TSK-1003', title: 'Setup CI/CD pipeline', description: 'Configure GitHub Actions.', projectId: 'PRJ-004', assigneeId: 'MI', status: 'Completed', priority: 'Medium', dueDate: '2026-07-20', estimatedHours: 4, tags: ['DevOps'], dependencies: [], recurrence: 'Weekly', reminder: 'None', attachmentsCount: 0, commentsCount: 0, timeline: [{ id: 'ACT-3', action: 'Task Created', details: 'Initialized task.', date: now, user: 'Shahim' }], subtasks: [{id: 'ST-1', title: 'Initial setup', completed: true}, {id: 'ST-2', title: 'Review specs', completed: false}], comments: [{id: 'CMT-1', authorId: 'MI', text: 'Looking forward to this!', createdAt: new Date().toISOString()}], attachments: [{id: 'ATT-1', name: 'specs.pdf', size: '2.4 MB', createdAt: new Date().toISOString()}], createdAt: now, updatedAt: now }
-          ];
+          var initialSeed = [];
           localStorage.setItem(this.STORAGE_KEY, JSON.stringify(initialSeed));
           return initialSeed;
         }
@@ -814,6 +1104,10 @@
 
       _saveStorage: function (list) {
         localStorage.setItem(this.STORAGE_KEY, JSON.stringify(list));
+        window.dispatchEvent(new CustomEvent('verde:tasks-updated', { detail: list }));
+        if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+          window.VERDE_COMPONENTS.syncBadges();
+        }
       },
 
       getTasks: function (options) {
@@ -841,12 +1135,22 @@
       createTask: function (data) {
         var list = this._getStorage();
         var now = new Date().toISOString();
+        var currentUserName = getCurrentUserName();
+        var clientId = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('verde_client_tab_id')) || ('tab_' + Math.random().toString(36).substring(2, 9));
+        if (typeof sessionStorage !== 'undefined' && !sessionStorage.getItem('verde_client_tab_id')) {
+          sessionStorage.setItem('verde_client_tab_id', clientId);
+        }
+
+        var isAssigned = data.assigneeId && data.assigneeId !== 'Unassigned';
+        var assigneeName = data.assignee || (isAssigned ? getAssigneeDisplayName(data.assigneeId) : 'Unassigned');
+
         var newTask = {
           id: data.id || ('TSK-' + Math.floor(1000 + Math.random() * 9000)),
           title: data.title || 'Untitled Task',
           description: data.description || '',
           projectId: data.projectId || null,
           assigneeId: data.assigneeId || 'Unassigned',
+          assignee: assigneeName,
           status: data.status || 'To Do',
           priority: data.priority || 'Medium',
           dueDate: data.dueDate || '',
@@ -857,18 +1161,30 @@
           reminder: data.reminder || 'None',
           attachmentsCount: 0,
           commentsCount: 0,
-          timeline: [{ id: 'ACT-' + Date.now(), action: 'Task Created', details: 'Task initialized.', date: now, user: 'Shahim' }],
+          timeline: [{ id: 'ACT-' + Date.now(), action: 'Task Created', details: 'Task initialized by ' + currentUserName, date: now, user: currentUserName }],
           subtasks: [],
           comments: [],
           attachments: [],
           createdAt: now,
-          updatedAt: now
+          updatedAt: now,
+          lastModifiedBy: currentUserName,
+          lastModifiedClient: clientId,
+          lastModifiedAction: isAssigned ? 'assigned' : 'created',
+          lastModifiedTimestamp: Date.now()
         };
         list.unshift(newTask);
         this._saveStorage(list);
 
-        if (newTask.assigneeId !== 'Unassigned' && window.VerdeServices.Notifications) {
-          window.VerdeServices.Notifications.addNotification('Task Assigned', newTask.title + ' was assigned to ' + newTask.assigneeId);
+        if (window.VerdeServices.Notifications) {
+          var notifTitle = isAssigned ? 'Task Assigned' : 'New Task Created';
+          var notifDesc = isAssigned
+            ? '"' + newTask.title + '" was assigned to ' + assigneeName + ' by ' + currentUserName
+            : '"' + newTask.title + '" was created by ' + currentUserName;
+          window.VerdeServices.Notifications.addNotification(notifTitle, notifDesc, {
+            type: 'task',
+            soundType: 'chime',
+            url: '/app/tasks/index.html?taskId=' + encodeURIComponent(newTask.id)
+          });
         }
 
         return mockAsyncResponse(newTask);
@@ -899,21 +1215,51 @@
 
             var statusChanged = newStatus !== oldStatus;
             var priorityChanged = data.priority && data.priority !== list[i].priority;
-            var oldAssignee = list[i].assigneeId;
+            var oldAssigneeId = list[i].assigneeId;
+            var newAssigneeId = data.assigneeId !== undefined ? data.assigneeId : oldAssigneeId;
+            var assigneeChanged = newAssigneeId !== oldAssigneeId && newAssigneeId && newAssigneeId !== 'Unassigned';
             
             for (var k in data) {
               if (data.hasOwnProperty(k)) list[i][k] = data[k];
             }
             
-            list[i].timeline = list[i].timeline || [];
+            var currentUserName = getCurrentUserName();
+            var clientId = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('verde_client_tab_id')) || ('tab_' + Math.random().toString(36).substring(2, 9));
+            if (typeof sessionStorage !== 'undefined' && !sessionStorage.getItem('verde_client_tab_id')) {
+              sessionStorage.setItem('verde_client_tab_id', clientId);
+            }
+            
             var now = new Date().toISOString();
-            if (statusChanged) {
-              list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Status Changed', details: 'Status changed to ' + newStatus, date: now, user: 'Shahim' });
-              
-              // Notifications
+            list[i].timeline = list[i].timeline || [];
+            list[i].updatedAt = now;
+            list[i].lastModifiedBy = currentUserName;
+            list[i].lastModifiedClient = clientId;
+            list[i].lastModifiedTimestamp = Date.now();
+
+            var taskUrl = '/app/tasks/index.html?taskId=' + encodeURIComponent(list[i].id);
+
+            if (assigneeChanged) {
+              var newAssigneeName = data.assignee || getAssigneeDisplayName(newAssigneeId);
+              list[i].assignee = newAssigneeName;
+              list[i].lastModifiedAction = 'assigned';
+              list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Task Assigned', details: 'Assigned to ' + newAssigneeName + ' by ' + currentUserName, date: now, user: currentUserName });
+              if (window.VerdeServices.Notifications) {
+                window.VerdeServices.Notifications.addNotification('Task Assigned', '"' + list[i].title + '" was assigned to ' + newAssigneeName + ' by ' + currentUserName, {
+                  type: 'task',
+                  soundType: 'chime',
+                  url: taskUrl
+                });
+              }
+            } else if (statusChanged) {
+              list[i].lastModifiedAction = 'status_changed';
+              list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Status Changed', details: 'Status changed to ' + newStatus + ' by ' + currentUserName, date: now, user: currentUserName });
               if (newStatus === 'Completed') {
                 if (window.VerdeServices.Notifications) {
-                  window.VerdeServices.Notifications.addNotification('Task Completed', list[i].title + ' was completed.');
+                  window.VerdeServices.Notifications.addNotification('Task Completed', '"' + list[i].title + '" was completed by ' + currentUserName + '.', {
+                    type: 'task',
+                    soundType: 'success',
+                    url: taskUrl
+                  });
                 }
                 
                 // UNBLOCK check: If any task depends on this one, notify that it is unblocked
@@ -925,9 +1271,17 @@
                     if (depT && depT.status !== 'Completed' && depT.id !== list[i].id) allDepsCompleted = false;
                   });
                   if (allDepsCompleted && window.VerdeServices.Notifications) {
-                    window.VerdeServices.Notifications.addNotification('Dependency Unblocked', ut.title + ' is now ready to start.');
+                    window.VerdeServices.Notifications.addNotification('Dependency Unblocked', ut.title + ' is now ready to start.', { type: 'task', soundType: 'success', url: '/app/tasks/index.html?taskId=' + encodeURIComponent(ut.id) });
                   }
                 });
+              } else {
+                if (window.VerdeServices.Notifications) {
+                  window.VerdeServices.Notifications.addNotification('Task Status Updated', '"' + list[i].title + '" moved to ' + newStatus + ' by ' + currentUserName, {
+                    type: 'task',
+                    soundType: 'chime',
+                    url: taskUrl
+                  });
+                }
 
                 // RECURRENCE logic: auto-generate next occurrence
                 if (list[i].recurrence && list[i].recurrence !== 'None') {
@@ -952,19 +1306,29 @@
                   list.unshift(clonedTask);
                 }
               }
-            }
-            
-            if (priorityChanged) {
-              list[i].timeline.unshift({ id: 'ACT-' + Date.now() + 1, action: 'Priority Changed', details: 'Priority changed to ' + data.priority, date: now, user: 'Shahim' });
-            }
-            
-            if (data.assigneeId && data.assigneeId !== oldAssignee && data.assigneeId !== 'Unassigned') {
+            } else if (priorityChanged) {
+              list[i].lastModifiedAction = 'priority_changed';
+              list[i].timeline.unshift({ id: 'ACT-' + Date.now() + 1, action: 'Priority Changed', details: 'Priority set to ' + data.priority + ' by ' + currentUserName, date: now, user: currentUserName });
               if (window.VerdeServices.Notifications) {
-                window.VerdeServices.Notifications.addNotification('Task Assigned', list[i].title + ' was assigned to ' + data.assigneeId);
+                window.VerdeServices.Notifications.addNotification('Task Priority Changed', '"' + list[i].title + '" priority set to ' + data.priority + ' by ' + currentUserName, {
+                  type: 'task',
+                  soundType: 'chime',
+                  url: taskUrl
+                });
+              }
+            } else {
+              // General edit (title, description, due date, hours, recurrence, reminder, etc.)
+              list[i].lastModifiedAction = 'edited';
+              list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Task Edited', details: 'Task details updated by ' + currentUserName, date: now, user: currentUserName });
+              if (window.VerdeServices.Notifications) {
+                window.VerdeServices.Notifications.addNotification('Task Updated', '"' + list[i].title + '" was updated by ' + currentUserName, {
+                  type: 'task',
+                  soundType: 'chime',
+                  url: taskUrl
+                });
               }
             }
             
-            list[i].updatedAt = now;
             this._saveStorage(list);
             return mockAsyncResponse(list[i]);
           }
@@ -981,9 +1345,12 @@
             var newSub = { id: 'ST-' + Date.now(), title: title, completed: false, createdAt: new Date().toISOString() };
             list[i].subtasks.push(newSub);
             list[i].timeline = list[i].timeline || [];
-            list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Subtask Added', details: 'Added: ' + title, date: new Date().toISOString(), user: 'Shahim' });
+            list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Subtask Added', details: 'Added: ' + title, date: new Date().toISOString(), user: getCurrentUserName() });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Subtask Added', title + ' added to task', { type: 'task', soundType: 'chime', url: '/app/tasks/index.html?taskId=' + encodeURIComponent(taskId) });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -1000,12 +1367,15 @@
                 list[i].subtasks[j].completed = completed;
                 list[i].timeline = list[i].timeline || [];
                 var statusStr = completed ? 'Completed' : 'Unchecked';
-                list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Subtask ' + statusStr, details: list[i].subtasks[j].title, date: new Date().toISOString(), user: 'Shahim' });
+                list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Subtask ' + statusStr, details: list[i].subtasks[j].title, date: new Date().toISOString(), user: getCurrentUserName() });
                 break;
               }
             }
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification(completed ? 'Subtask Completed' : 'Subtask Reopened', 'Subtask ' + (completed ? 'completed' : 'reopened'), { type: 'task', soundType: completed ? 'success' : 'chime', url: '/app/tasks/index.html?taskId=' + encodeURIComponent(taskId) });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -1038,6 +1408,9 @@
             list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Comment Added', details: 'By ' + authorId, date: new Date().toISOString(), user: authorId });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('New Comment', authorId + ': "' + (text.length > 50 ? text.substring(0, 50) + '...' : text) + '"', { type: 'task', soundType: 'message', url: '/app/tasks/index.html?taskId=' + encodeURIComponent(taskId) });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -1052,7 +1425,7 @@
             list[i].comments = list[i].comments.filter(c => c.id !== commentId);
             list[i].commentsCount = list[i].comments.length;
             list[i].timeline = list[i].timeline || [];
-            list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Comment Deleted', details: 'Comment removed', date: new Date().toISOString(), user: 'Shahim' });
+            list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Comment Deleted', details: 'Comment removed', date: new Date().toISOString(), user: getCurrentUserName() });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
             return mockAsyncResponse(list[i]);
@@ -1070,9 +1443,12 @@
             list[i].attachments.push(newAtt);
             list[i].attachmentsCount = list[i].attachments.length;
             list[i].timeline = list[i].timeline || [];
-            list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Attachment Uploaded', details: name, date: new Date().toISOString(), user: 'Shahim' });
+            list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Attachment Uploaded', details: name, date: new Date().toISOString(), user: getCurrentUserName() });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Attachment Uploaded', name + ' (' + sizeStr + ') attached', { type: 'task', soundType: 'chime', url: '/app/tasks/index.html?taskId=' + encodeURIComponent(taskId) });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -1087,7 +1463,7 @@
             list[i].attachments = list[i].attachments.filter(a => a.id !== attachmentId);
             list[i].attachmentsCount = list[i].attachments.length;
             list[i].timeline = list[i].timeline || [];
-            list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Attachment Deleted', details: 'Attachment removed', date: new Date().toISOString(), user: 'Shahim' });
+            list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Attachment Deleted', details: 'Attachment removed', date: new Date().toISOString(), user: getCurrentUserName() });
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
             return mockAsyncResponse(list[i]);
@@ -1106,12 +1482,15 @@
               list[i].isDeleted = true;
               list[i].updatedAt = new Date().toISOString();
               list[i].timeline = list[i].timeline || [];
-              list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Deleted', details: 'Task deleted.', date: new Date().toISOString(), user: 'Shahim' });
+              list[i].timeline.unshift({ id: 'ACT-' + Date.now(), action: 'Deleted', details: 'Task deleted.', date: new Date().toISOString(), user: getCurrentUserName() });
               break;
             }
           }
         }
         this._saveStorage(list);
+        if (window.VerdeServices.Notifications) {
+          window.VerdeServices.Notifications.addNotification('Task Deleted', 'Task was removed', { type: 'task', soundType: 'warning', url: '/app/tasks/index.html' });
+        }
         return mockAsyncResponse({ success: true });
       }
     },
@@ -1122,7 +1501,7 @@
       _getStorage: function () {
         var raw = localStorage.getItem(this.STORAGE_KEY);
         if (!raw) {
-          var initialSeed = window.VerdeMockData ? window.VerdeMockData.invoices : [];
+          var initialSeed = [];
           localStorage.setItem(this.STORAGE_KEY, JSON.stringify(initialSeed));
           return initialSeed;
         }
@@ -1152,7 +1531,8 @@
         list.unshift(newTx);
         this._saveStorage(list);
         if (window.VerdeServices.Notifications) {
-          window.VerdeServices.Notifications.addNotification('Finance Update', newTx.type + ' recorded: $' + newTx.amount);
+          var txTitle = newTx.type === 'Income' ? 'Payment Received' : 'Expense Recorded';
+          window.VerdeServices.Notifications.addNotification(txTitle, (newTx.description || newTx.category || 'Transaction') + ': ₹' + Number(newTx.amount).toLocaleString('en-IN') + ' (' + newTx.client + ')', { type: 'finance', soundType: newTx.type === 'Income' ? 'success' : 'chime', url: '/app/finance/index.html' });
         }
         return mockAsyncResponse(newTx);
       },
@@ -1162,6 +1542,9 @@
           if (list[i].id === id) {
             list[i].isDeleted = true;
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Transaction Removed', 'Transaction record was deleted', { type: 'finance', soundType: 'warning', url: '/app/finance/index.html' });
+            }
             return mockAsyncResponse({ success: true });
           }
         }
@@ -1175,7 +1558,7 @@
       _getStorage: function () {
         var raw = localStorage.getItem(this.STORAGE_KEY);
         if (!raw) {
-          var initialSeed = window.VerdeMockData ? window.VerdeMockData.meetings : [];
+          var initialSeed = [];
           localStorage.setItem(this.STORAGE_KEY, JSON.stringify(initialSeed));
           return initialSeed;
         }
@@ -1203,12 +1586,14 @@
           status: data.status || 'Scheduled',
           leadId: data.leadId || null,
           clientId: data.clientId || null,
+          partnerId: data.partnerId || null,
+          targetType: data.targetType || (data.partnerId ? 'partner' : (data.clientId ? 'client' : (data.leadId ? 'lead' : 'other'))),
           createdAt: new Date().toISOString()
         };
         list.unshift(newMtg);
         this._saveStorage(list);
         if (window.VerdeServices.Notifications) {
-          window.VerdeServices.Notifications.addNotification('Meeting Scheduled', newMtg.title + ' on ' + newMtg.date);
+          window.VerdeServices.Notifications.addNotification('Meeting Scheduled', newMtg.title + ' on ' + newMtg.date + ' at ' + (newMtg.time || '10:00 AM'), { type: 'meeting', soundType: 'chime', url: '/app/dashboard/index.html' });
         }
         return mockAsyncResponse(newMtg);
       },
@@ -1220,6 +1605,9 @@
               if (data.hasOwnProperty(k)) list[i][k] = data[k];
             }
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Meeting Updated', list[i].title + ' details updated', { type: 'meeting', soundType: 'chime', url: '/app/dashboard/index.html' });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -1231,6 +1619,9 @@
           if (list[i].id === id) {
             list[i].isDeleted = true;
             this._saveStorage(list);
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Meeting Cancelled', (list[i] ? list[i].title : 'Meeting') + ' was cancelled', { type: 'meeting', soundType: 'warning', url: '/app/dashboard/index.html' });
+            }
             return mockAsyncResponse({ success: true });
           }
         }
@@ -1244,7 +1635,7 @@
       _getStorage: function () {
         var raw = localStorage.getItem(this.STORAGE_KEY);
         if (!raw) {
-          var initialSeed = window.VerdeMockData ? window.VerdeMockData.reports : [];
+          var initialSeed = [];
           localStorage.setItem(this.STORAGE_KEY, JSON.stringify(initialSeed));
           return initialSeed;
         }
@@ -1269,7 +1660,7 @@
         list.unshift(newRep);
         this._saveStorage(list);
         if (window.VerdeServices.Notifications) {
-          window.VerdeServices.Notifications.addNotification('Report Generated', name + ' is ready.');
+          window.VerdeServices.Notifications.addNotification('Report Generated', name + ' is ready.', { type: 'report', soundType: 'success', url: '/app/reports/index.html' });
         }
         return mockAsyncResponse(newRep);
       }
@@ -1280,12 +1671,53 @@
       STORAGE_KEY: 'verde_os_team_employees',
       _getStorage: function () {
         var raw = localStorage.getItem(this.STORAGE_KEY);
-        if (!raw) {
-          var initialSeed = window.VerdeMockData ? window.VerdeMockData.employees : [];
-          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(initialSeed));
-          return initialSeed;
+        var list = [];
+        if (raw) {
+          try { list = JSON.parse(raw); } catch (e) { list = []; }
         }
-        try { return JSON.parse(raw); } catch (e) { return []; }
+        if (!Array.isArray(list) || list.length === 0) {
+          list = [{ id: 'EMP-001', name: 'Shahim KP', role: 'Managing Director', department: 'Executive', initials: 'SK', avatarBg: 'var(--primary)', status: 'Online', workload: '0%', email: 'shahim091@gmail.com' }];
+        }
+        var wsRaw = localStorage.getItem('verde_emp_workspaces');
+        if (wsRaw) {
+          try {
+            var wsList = JSON.parse(wsRaw);
+            if (Array.isArray(wsList)) {
+              var changed = false;
+              wsList.forEach(function(w) {
+                if (!w) return;
+                var wId = w.employeeId || w.id;
+                var wName = (w.employeeName || w.name || '').replace(' Workspace', '').trim();
+                var wEmail = (w.userId || w.email || '').toLowerCase().trim();
+                if (!wName) return;
+                var exists = list.some(function(e) {
+                  return (wId && e.id === wId) || (wEmail && e.email && e.email.toLowerCase() === wEmail) || (e.name && e.name.toLowerCase() === wName.toLowerCase());
+                });
+                if (!exists) {
+                  var fn = wName.split(' ')[0] || '';
+                  var ln = wName.split(' ').slice(1).join(' ') || '';
+                  var initials = (fn.substring(0, 1) + ln.substring(0, 1)).toUpperCase() || wName.substring(0, 2).toUpperCase();
+                  list.push({
+                    id: wId || ('EMP-' + Math.floor(1000 + Math.random() * 9000)),
+                    name: wName,
+                    role: w.role || 'Member',
+                    department: w.department || 'General',
+                    initials: initials,
+                    avatarBg: 'var(--primary)',
+                    status: (w.status && w.status.toLowerCase() === 'active') ? 'Active' : (w.status || 'Active'),
+                    workload: '0%',
+                    email: wEmail
+                  });
+                  changed = true;
+                }
+              });
+              if (changed) {
+                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(list));
+              }
+            }
+          } catch(e) {}
+        }
+        return list;
       },
       _saveStorage: function (list) {
         localStorage.setItem(this.STORAGE_KEY, JSON.stringify(list));
@@ -1308,6 +1740,9 @@
         };
         list.push(newMem);
         this._saveStorage(list);
+        if (window.VerdeServices.Notifications) {
+          window.VerdeServices.Notifications.addNotification('Team Member Invited', email + ' invited as ' + (role || 'Employee'), { type: 'team', soundType: 'success', url: '/app/team/index.html' });
+        }
         return mockAsyncResponse(newMem);
       }
     },

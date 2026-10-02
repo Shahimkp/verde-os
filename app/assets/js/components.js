@@ -6,20 +6,137 @@
 (function () {
   'use strict';
 
+  /* ==========================================================================
+     VERDE THEME & COLOR SYSTEM ENGINE (Universal Reactive Palette)
+     ========================================================================== */
+  function hexToRgb(hex) {
+    if (!hex) return null;
+    hex = hex.replace('#', '').trim();
+    if (hex.length === 3) {
+      hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    }
+    var num = parseInt(hex, 16);
+    if (isNaN(num) || hex.length !== 6) return null;
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255
+    };
+  }
+
+  function adjustBrightness(hex, percent) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return hex;
+    var r = Math.min(255, Math.max(0, Math.round(rgb.r + (percent / 100) * 255)));
+    var g = Math.min(255, Math.max(0, Math.round(rgb.g + (percent / 100) * 255)));
+    var b = Math.min(255, Math.max(0, Math.round(rgb.b + (percent / 100) * 255)));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  function applyColorPalette(hexColor) {
+    if (!hexColor) return;
+    hexColor = hexColor.trim();
+    if (!hexColor.startsWith('#')) hexColor = '#' + hexColor;
+    if (!/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(hexColor)) return;
+
+    var rgb = hexToRgb(hexColor);
+    if (!rgb) return;
+
+    var root = document.documentElement;
+    var r = rgb.r, g = rgb.g, b = rgb.b;
+    var rgbStr = r + ', ' + g + ', ' + b;
+
+    var hover = adjustBrightness(hexColor, -14);
+    var active = adjustBrightness(hexColor, -24);
+
+    // Primary base & interactive states
+    root.style.setProperty('--primary', hexColor);
+    root.style.setProperty('--primary-rgb', rgbStr);
+    root.style.setProperty('--primary-hover', hover);
+    root.style.setProperty('--primary-active', active);
+
+    // Dynamic tints & transparencies
+    root.style.setProperty('--primary-light', 'rgba(' + rgbStr + ', 0.10)');
+    root.style.setProperty('--primary-50', 'rgba(' + rgbStr + ', 0.05)');
+    root.style.setProperty('--primary-100', 'rgba(' + rgbStr + ', 0.12)');
+    root.style.setProperty('--primary-200', 'rgba(' + rgbStr + ', 0.22)');
+    root.style.setProperty('--primary-border', 'rgba(' + rgbStr + ', 0.28)');
+    root.style.setProperty('--primary-10', 'rgba(' + rgbStr + ', 0.10)');
+
+    // Design system mapped tokens
+    root.style.setProperty('--color-primary', hexColor);
+    root.style.setProperty('--color-primary-hover', hover);
+    root.style.setProperty('--color-border-focus', hexColor);
+    root.style.setProperty('--border-focus', hexColor);
+    root.style.setProperty('--focus-ring', '0 0 0 3px rgba(' + rgbStr + ', 0.22)');
+  }
+
+  function applyThemeMode(theme) {
+    var root = document.documentElement;
+    if (!theme || theme === 'System') {
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+    } else {
+      root.setAttribute('data-theme', theme.toLowerCase());
+    }
+  }
+
+  function applyLayoutSettings(settings) {
+    if (!settings) return;
+    var root = document.documentElement;
+    if (settings.appAnims === false) {
+      root.style.setProperty('--transition-speed', '0s');
+    } else {
+      root.style.removeProperty('--transition-speed');
+    }
+    if (document.body) {
+      if (settings.appCompact === true) {
+        document.body.classList.add('compact-mode');
+      } else {
+        document.body.classList.remove('compact-mode');
+      }
+    }
+  }
+
+  window.VERDE_THEME = {
+    hexToRgb: hexToRgb,
+    adjustBrightness: adjustBrightness,
+    applyColorPalette: applyColorPalette,
+    applyThemeMode: applyThemeMode,
+    applyLayoutSettings: applyLayoutSettings
+  };
+
+  // Immediate execution on parse to guarantee zero flash of unstyled theme
+  try {
+    var _initRaw = localStorage.getItem('verde_admin_settings');
+    if (_initRaw) {
+      var _initSettings = JSON.parse(_initRaw);
+      if (_initSettings.appColor) applyColorPalette(_initSettings.appColor);
+      if (_initSettings.appTheme) applyThemeMode(_initSettings.appTheme);
+    }
+  } catch (e) {}
+
   // 1. Universal Sidebar Template String (SPEC 011 Unified Links)
   const SIDEBAR_HTML = `
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 <aside class="app-sidebar sidebar" id="app-sidebar">
   <div class="sidebar-top-content">
     <!-- Brand Header -->
     <div class="sidebar-header sidebar-brand">
-      <div class="sidebar-logo" id="global-sidebar-logo">V</div>
+      <div class="sidebar-logo" id="global-sidebar-logo"><img src="../assets/icons/favicon-32-v2.png?v=2" alt="Verde Labs" /></div>
       <div class="sidebar-title">
-        <span class="sidebar-name" id="global-sidebar-name">VERDE OS</span>
+        <span class="sidebar-name" id="global-sidebar-name">VERDE LABS</span>
         <span class="sidebar-subtitle" id="global-sidebar-subtitle">MISSION CONTROL</span>
       </div>
-      <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Toggle Sidebar (Ctrl+B)">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Toggle Sidebar (Ctrl+B)" type="button">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;">
           <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <button class="sidebar-close-btn" id="sidebar-close-btn" title="Close Menu" type="button">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
       </button>
     </div>
@@ -46,7 +163,7 @@
           <polyline points="22 4 12 14.01 9 11.01"></polyline>
         </svg>
         <span>My Work</span>
-        <span class="badge badge-primary nav-badge">4</span>
+        <span id="badge-nav-my-work" class="badge badge-primary nav-badge" style="display:none;"></span>
       </a>
 
       <a href="../crm/index.html" class="sidebar-item nav-item" data-page="crm" title="CRM & Sales">
@@ -64,7 +181,7 @@
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
         </svg>
         <span>Projects</span>
-        <span class="badge badge-neutral nav-badge">8</span>
+        <span id="badge-nav-projects" class="badge badge-neutral nav-badge" style="display:none;"></span>
       </a>
 
       <a href="../tasks/index.html" class="sidebar-item nav-item" data-page="tasks" title="Tasks">
@@ -73,7 +190,7 @@
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
         </svg>
         <span>Tasks</span>
-        <span class="badge badge-warning nav-badge">18</span>
+        <span id="badge-nav-tasks" class="badge badge-warning nav-badge" style="display:none;"></span>
       </a>
 
       <a href="../team/index.html" class="sidebar-item nav-item" data-page="team" title="Team">
@@ -165,7 +282,7 @@
         <line x1="3" y1="18" x2="21" y2="18"></line>
       </svg>
     </button>
-    <span class="topbar-page" id="topbar-page-title">VERDE OS</span>
+    <span class="topbar-page" id="topbar-page-title">Verde Labs</span>
     <div class="topbar-search" id="topbar-search-trigger" title="Global Search (Ctrl+K)">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="8"></circle>
@@ -194,36 +311,15 @@
       <span>AI</span>
     </button>
 
-    <!-- Notifications Dropdown -->
+    <!-- Notifications Toggle -->
     <div style="position: relative;">
-      <button class="tb-btn" title="Notifications" id="topbar-notifications-toggle">
+      <button class="tb-btn" title="Notifications" id="topbar-notifications-toggle" aria-label="Open notifications sidebar">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
           <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
         </svg>
         <span class="dot"></span>
       </button>
-
-      <div class="dropdown-menu" id="notifications-dropdown">
-        <div style="padding: 10px 14px; font-weight: 700; border-bottom: 1px solid var(--border-subtle); font-size: 12px; display:flex; justify-content:space-between; align-items:center;">
-          <span>Notifications</span>
-          <span style="font-size:11px;color:var(--primary);cursor:pointer;" id="mark-all-read">Mark all as read</span>
-        </div>
-        <div style="padding: 6px 12px; font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase;">Today</div>
-        <div class="dropdown-item">
-          <div>
-            <div style="font-weight: 600; font-size: 12px;">Cabo Travels Deliverable</div>
-            <div style="font-size: 11px; color: var(--text-3);">Wireframe feedback submitted by client</div>
-          </div>
-        </div>
-        <div style="padding: 6px 12px; font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase;">Earlier</div>
-        <div class="dropdown-item">
-          <div>
-            <div style="font-weight: 600; font-size: 12px;">Payment Processed</div>
-            <div style="font-size: 11px; color: var(--text-3);">GreenLeaf invoice #VL-0042 cleared (₹85,000)</div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- Profile Dropdown Menu -->
@@ -232,10 +328,11 @@
       <div class="dropdown-menu" id="profile-dropdown">
         <div style="padding: 10px 14px; border-bottom: 1px solid var(--border-subtle);">
           <div style="font-weight: 700; font-size: 13px;" id="profile-dropdown-name">Shahim</div>
-          <div style="font-size: 11px; color: var(--text-3);">shahim@verdelabs.com • SuperAdmin</div>
+          <div style="font-size: 11px; color: var(--text-3);" id="profile-dropdown-email">shahim091@gmail.com • SuperAdmin</div>
         </div>
         <a href="../create-project/index.html" class="dropdown-item">Create New Project</a>
         <a href="../finance/index.html" class="dropdown-item">Billing & Subscription</a>
+        <a href="../global/settings.html" class="dropdown-item">Workspace Settings</a>
         <a href="#" onclick="if(window.VERDE_SESSION) { window.VERDE_SESSION.clearSession(); } return false;" class="dropdown-item" id="topbar-signout" style="color:var(--danger);">Sign Out</a>
       </div>
     </div>
@@ -248,7 +345,7 @@
 <footer class="app-statusbar" id="app-statusbar">
   <div style="display: flex; align-items: center; gap: 8px;">
     <span class="status-dot"></span>
-    <span>VERDE OS v2.0 Enterprise • Operational</span>
+    <span>Verde Labs v2.0 Enterprise • Operational</span>
   </div>
   <div style="display: flex; align-items: center; gap: 16px;">
     <span>Workspace: VERDE LABS</span>
@@ -273,21 +370,105 @@
 
       <div style="max-height:360px;overflow-y:auto;padding-top:12px;display:flex;flex-direction:column;gap:8px;" id="global-search-results">
         <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;">Quick Navigation</div>
-        <a href="../dashboard/index.html" class="dropdown-item" style="border-radius:6px;">📊 Mission Control Dashboard</a>
-        <a href="../projects/index.html" class="dropdown-item" style="border-radius:6px;">📁 Projects Workspace (8 Active)</a>
-        <a href="../tasks/index.html" class="dropdown-item" style="border-radius:6px;">✅ Task Board (18 Pending)</a>
-        <a href="../crm/index.html" class="dropdown-item" style="border-radius:6px;">🤝 CRM & Sales Pipeline</a>
-        <a href="../team/index.html" class="dropdown-item" style="border-radius:6px;">👥 Team Directory & Roster</a>
-        <a href="../finance/index.html" class="dropdown-item" style="border-radius:6px;">💳 Finance & Invoicing</a>
-
-        <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;margin-top:8px;">Recent Clients & Projects</div>
-        <a href="../projects/index.html" class="dropdown-item" style="border-radius:6px;">🔹 Cabo Travels Redesign (72%)</a>
-        <a href="../projects/index.html" class="dropdown-item" style="border-radius:6px;">🔹 MedCare ERP Mobile App (45%)</a>
-        <a href="../crm/index.html" class="dropdown-item" style="border-radius:6px;">🔹 BlueWave Tech Lead (₹4.5L)</a>
+        <a href="../dashboard/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg> Mission Control Dashboard</a>
+        <a href="../projects/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg> Projects Workspace</a>
+        <a href="../tasks/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg> Task Board</a>
+        <a href="../crm/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> CRM & Sales Pipeline</a>
+        <a href="../team/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Team Directory & Roster</a>
+        <a href="../finance/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg> Finance & Invoicing</a>
       </div>
     </div>
   </div>
+
+  <!-- Notification Right Sidebar Drawer -->
+  <div class="v-drawer-backdrop" id="notification-drawer-backdrop" title="Click to close notifications"></div>
+  <aside class="v-drawer-panel" id="notification-sidebar-drawer" aria-label="Notifications Panel">
+    <div class="v-drawer-header">
+      <div class="v-drawer-title-row">
+        <div class="v-drawer-title-group">
+          <div class="v-drawer-icon-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="v-drawer-title">Notifications</div>
+            <div class="v-drawer-subtitle" id="notif-drawer-subtitle">Loading updates...</div>
+          </div>
+        </div>
+        <div class="v-drawer-actions">
+          <button class="v-drawer-icon-btn" id="notif-drawer-sound-btn" title="Toggle sound"></button>
+          <button class="v-drawer-text-btn" id="notif-drawer-mark-all" title="Mark all notifications as read">Mark all read</button>
+          <button class="v-drawer-close-btn" id="notif-drawer-close-btn" title="Close notifications (ESC)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="v-drawer-tabs">
+        <button class="v-drawer-tab active" data-tab="all" id="notif-tab-all">All <span class="v-drawer-tab-pill" id="notif-pill-all">0</span></button>
+        <button class="v-drawer-tab" data-tab="unread" id="notif-tab-unread">Unread <span class="v-drawer-tab-pill unread" id="notif-pill-unread">0</span></button>
+      </div>
+    </div>
+
+    <!-- Scrollable Feed -->
+    <div class="v-drawer-body" id="notif-drawer-feed"></div>
+
+    <!-- Drawer Footer -->
+    <div class="v-drawer-footer">
+      <button class="btn btn-sm btn-ghost" id="notif-drawer-clear-btn" style="color:var(--text-3); font-size:12px; padding:4px 8px;">Clear Read</button>
+      <a href="/app/global/notifications.html" class="v-drawer-footer-link">Open Notification Center &rarr;</a>
+    </div>
+  </aside>
 </div>
+`;
+
+  // 5. Mobile Bottom Navigation Bar (SPEC 012 Mobile Ergonomics)
+  const BOTTOM_NAV_HTML = `
+<nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile Navigation">
+  <a href="../dashboard/index.html" class="mobile-nav-item" data-page="dashboard" title="Mission Control">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7" height="7"></rect>
+      <rect x="14" y="3" width="7" height="7"></rect>
+      <rect x="14" y="14" width="7" height="7"></rect>
+      <rect x="3" y="14" width="7" height="7"></rect>
+    </svg>
+    <span>Mission</span>
+  </a>
+  <a href="../projects/index.html" class="mobile-nav-item" data-page="projects" title="Projects">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+    </svg>
+    <span>Projects</span>
+  </a>
+  <a href="../tasks/index.html" class="mobile-nav-item" data-page="tasks" title="Tasks">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 11l3 3L22 4"></path>
+      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+    </svg>
+    <span>Tasks</span>
+  </a>
+  <a href="../finance/index.html" class="mobile-nav-item" data-page="finance" title="Finance">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="1" x2="12" y2="23"></line>
+      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+    </svg>
+    <span>Finance</span>
+  </a>
+  <button class="mobile-nav-item" id="mobile-menu-trigger" title="Full Navigation Menu" type="button">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="4" y1="6" x2="20" y2="6"></line>
+      <line x1="4" y1="12" x2="20" y2="12"></line>
+      <line x1="4" y1="18" x2="20" y2="18"></line>
+    </svg>
+    <span>Menu</span>
+  </button>
+</nav>
 `;
 
   window.VERDE_COMPONENTS = {
@@ -301,8 +482,105 @@
       if (topbarContainer && !topbarContainer.innerHTML.trim()) topbarContainer.innerHTML = TOPBAR_HTML;
       if (statusbarContainer && !statusbarContainer.innerHTML.trim()) statusbarContainer.innerHTML = STATUSBAR_HTML;
       if (overlaysContainer && !overlaysContainer.innerHTML.trim()) overlaysContainer.innerHTML = OVERLAYS_HTML;
+
+      // Never render mobile bottom navigation on login / auth pages
+      const isAuthPage = document.body && (
+        document.body.classList.contains('auth-page') ||
+        document.getElementById('authShell') !== null ||
+        /\/auth(\/|$|\.html)/i.test(window.location.pathname)
+      );
+
+      if (isAuthPage) {
+        const existingNav = document.getElementById('mobile-bottom-nav');
+        if (existingNav) existingNav.remove();
+      } else if (!document.getElementById('mobile-bottom-nav')) {
+        const bottomNavDiv = document.createElement('div');
+        bottomNavDiv.innerHTML = BOTTOM_NAV_HTML;
+        if (bottomNavDiv.firstElementChild) {
+          document.body.appendChild(bottomNavDiv.firstElementChild);
+        }
+      }
       
-      this.syncBranding();
+      if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBranding === 'function') {
+        window.VERDE_COMPONENTS.syncBranding();
+      } else if (typeof this.syncBranding === 'function') {
+        this.syncBranding();
+      }
+      if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+        window.VERDE_COMPONENTS.syncBadges();
+      } else if (typeof this.syncBadges === 'function') {
+        this.syncBadges();
+      }
+      if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.applySidebarPermissions === 'function') {
+        window.VERDE_COMPONENTS.applySidebarPermissions();
+      } else if (typeof this.applySidebarPermissions === 'function') {
+        this.applySidebarPermissions();
+      }
+    },
+    applySidebarPermissions: function () {
+      var p = window.VERDE_PERMISSIONS;
+      if (!p || !p.modules) return;
+
+      // 1. Filter desktop sidebar items
+      document.querySelectorAll('.app-sidebar .sidebar-item[data-page]').forEach(function (item) {
+        var page = item.getAttribute('data-page');
+        if (page) {
+          if (p.modules[page] !== true) {
+            item.style.display = 'none';
+          } else {
+            item.style.display = '';
+          }
+        }
+      });
+
+      // 2. Filter mobile bottom navigation items
+      document.querySelectorAll('.mobile-bottom-nav .mobile-nav-item[data-page]').forEach(function (item) {
+        var page = item.getAttribute('data-page');
+        if (page) {
+          if (p.modules[page] !== true) {
+            item.style.display = 'none';
+          } else {
+            item.style.display = '';
+          }
+        }
+      });
+
+      // 3. Hide empty sidebar section headers
+      document.querySelectorAll('.sidebar-section-title').forEach(function (titleEl) {
+        var sibling = titleEl.nextElementSibling;
+        var hasVisible = false;
+        while (sibling && !sibling.classList.contains('sidebar-section-title')) {
+          if (sibling.classList.contains('sidebar-item') && sibling.style.display !== 'none') {
+            hasVisible = true;
+            break;
+          }
+          sibling = sibling.nextElementSibling;
+        }
+        titleEl.style.display = hasVisible ? '' : 'none';
+      });
+
+      // 4. Filter profile dropdown items
+      var profileDropdown = document.getElementById('profile-dropdown');
+      if (profileDropdown) {
+        profileDropdown.querySelectorAll('a.dropdown-item').forEach(function (link) {
+          var text = (link.textContent || '').toLowerCase();
+          if (text.includes('project') && p.modules.projects !== true) {
+            link.style.display = 'none';
+          }
+          if (text.includes('billing') && p.modules.finance !== true) {
+            link.style.display = 'none';
+          }
+          if (text.includes('setting') && p.modules.settings !== true) {
+            link.style.display = 'none';
+          }
+        });
+      }
+
+      // 5. Hide Topbar Quick Create (+) if projects cannot be created
+      var quickCreateBtn = document.getElementById('topbar-quick-create');
+      if (quickCreateBtn && p.modules.projects !== true) {
+        quickCreateBtn.style.display = 'none';
+      }
     },
     syncBranding: function () {
       try {
@@ -310,6 +588,14 @@
         if (s) {
           var settings = JSON.parse(s);
           
+          if (settings.appColor) {
+            applyColorPalette(settings.appColor);
+          }
+          if (settings.appTheme) {
+            applyThemeMode(settings.appTheme);
+          }
+          applyLayoutSettings(settings);
+
           var logoEl = document.getElementById('global-sidebar-logo');
           if (logoEl) {
             if (settings.coLogo) {
@@ -331,12 +617,196 @@
       } catch (e) {
         console.error('Failed to sync global branding', e);
       }
+    },
+    syncBadges: function () {
+      try {
+        var taskBadge = document.getElementById('badge-nav-tasks');
+        var myWorkBadge = document.getElementById('badge-nav-my-work');
+        var projBadge = document.getElementById('badge-nav-projects');
+
+        var demoTaskTitles = [
+          'review cabo homepage',
+          'approve invoice #inv-204',
+          'finalize proposal',
+          'client meeting preparation',
+          'deploy landing page',
+          'database schema review',
+          'implement login flow',
+          'setup ci/cd pipeline'
+        ];
+
+        var tasksRaw = localStorage.getItem('verde_os_tasks');
+        var activeTasks = [];
+        var myTasks = [];
+
+        if (tasksRaw) {
+          try {
+            var parsed = JSON.parse(tasksRaw);
+            if (Array.isArray(parsed)) {
+              // Self-heal: filter out any demo tasks that lingered in local storage
+              var cleaned = parsed.filter(function(t) {
+                if (!t || !t.title) return false;
+                var tTitle = (t.title || '').toLowerCase().trim();
+                var tId = (t.id || '').toUpperCase().trim();
+                if (demoTaskTitles.includes(tTitle)) return false;
+                if (tId.startsWith('TSK-00') || tId.startsWith('TSK-100') || tId === 'TSK-1810' || tId === 'TSK-4593' || tId === 'TSK-4597' || tId === 'TSK-5127' || tId === 'TSK-5631' || tId === 'TSK-7080' || tId === 'TSK-9511') return false;
+                return true;
+              });
+
+              if (cleaned.length !== parsed.length) {
+                localStorage.setItem('verde_os_tasks', JSON.stringify(cleaned));
+                parsed = cleaned;
+              }
+
+              activeTasks = parsed.filter(function (t) {
+                if (!t || t.isDeleted) return false;
+                var st = (t.status || '').toLowerCase().trim();
+                return st !== 'done' && st !== 'completed' && st !== 'archived';
+              });
+            }
+          } catch(e) {}
+        }
+
+        // 1. Tasks Badge
+        if (taskBadge) {
+          if (activeTasks.length > 0) {
+            taskBadge.textContent = activeTasks.length > 99 ? '99+' : activeTasks.length;
+            taskBadge.style.display = 'inline-flex';
+          } else {
+            taskBadge.textContent = '';
+            taskBadge.style.display = 'none';
+          }
+        }
+
+        // 2. My Work Badge
+        if (myWorkBadge) {
+          var currentUser = null;
+          try {
+            if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+              currentUser = window.VERDE_SESSION.getUser();
+            } else {
+              var sessionData = localStorage.getItem('verde_session');
+              if (sessionData) currentUser = JSON.parse(sessionData);
+            }
+          } catch (e) {}
+
+          if (currentUser && activeTasks.length > 0) {
+            var cName = (currentUser.name || '').toLowerCase().trim();
+            var cEmail = (currentUser.email || '').toLowerCase().trim();
+            var cInitials = (currentUser.initials || '').toUpperCase().trim();
+            var cId = (currentUser.userId || currentUser.id || '').trim();
+
+            myTasks = activeTasks.filter(function (t) {
+              var aName = (t.assignee || '').toLowerCase().trim();
+              var aId = (t.assigneeId || '').trim();
+              var aInit = (t.assigneeInitials || '').toUpperCase().trim();
+
+              // Only tasks explicitly assigned to the current user count as "My Work"
+              if (!aName && !aId && !aInit) return false;
+              if (aId === 'Unassigned' || aName === 'unassigned') return false;
+
+              if (cName && aName.includes(cName)) return true;
+              if (cEmail && (aName === cEmail || aId === cEmail)) return true;
+              if (cId && aId === cId) return true;
+              if (cInitials && (aInit === cInitials || aId === cInitials)) return true;
+              return false;
+            });
+          }
+
+          if (myTasks.length > 0) {
+            myWorkBadge.textContent = myTasks.length > 99 ? '99+' : myTasks.length;
+            myWorkBadge.style.display = 'inline-flex';
+          } else {
+            myWorkBadge.textContent = '';
+            myWorkBadge.style.display = 'none';
+          }
+        }
+
+        // 3. Projects Badge
+        var activeProjects = [];
+        var projRaw = localStorage.getItem('verde_os_projects');
+        if (projRaw) {
+          try {
+            var pList = JSON.parse(projRaw);
+            if (Array.isArray(pList)) {
+              activeProjects = pList.filter(function (p) {
+                if (!p || p.isDeleted) return false;
+                var st = (p.status || '').toLowerCase().trim();
+                return st === 'in_progress' || st === 'active' || st === 'in progress';
+              });
+            }
+          } catch(e) {}
+        }
+
+        if (projBadge) {
+          if (activeProjects.length > 0) {
+            projBadge.textContent = activeProjects.length > 99 ? '99+' : activeProjects.length;
+            projBadge.style.display = 'inline-flex';
+          } else {
+            projBadge.textContent = '';
+            projBadge.style.display = 'none';
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to sync navigation badges', e);
+      }
     }
   };
 
   window.addEventListener('verde:company-updated', function() {
     if (window.VERDE_COMPONENTS) window.VERDE_COMPONENTS.syncBranding();
   });
+
+  window.addEventListener('verde:permissions-updated', function() {
+    if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.applySidebarPermissions === 'function') {
+      window.VERDE_COMPONENTS.applySidebarPermissions();
+    }
+  });
+
+  window.addEventListener('verde:tasks-updated', function() {
+    if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+      window.VERDE_COMPONENTS.syncBadges();
+    }
+  });
+
+  window.addEventListener('verde:projects-updated', function() {
+    if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+      window.VERDE_COMPONENTS.syncBadges();
+    }
+  });
+
+  window.addEventListener('verde:badge-sync', function() {
+    if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+      window.VERDE_COMPONENTS.syncBadges();
+    }
+  });
+
+  window.addEventListener('storage', function(e) {
+    if (e.key === 'verde_admin_settings' && window.VERDE_COMPONENTS) {
+      window.VERDE_COMPONENTS.syncBranding();
+    }
+    if (e.key === 'verde_permissions' || e.key === 'verde_admin_user_roles' || e.key === 'verde_session') {
+      if (window.VERDE_SESSION && window.VERDE_SESSION.getUser) {
+        var u = window.VERDE_SESSION.getUser();
+        if (u) window.VERDE_SESSION.loadPermissions(u);
+      }
+      if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.applySidebarPermissions === 'function') {
+        window.VERDE_COMPONENTS.applySidebarPermissions();
+      }
+    }
+    if (!e.key || e.key === 'verde_os_tasks' || e.key === 'verde_os_projects' || e.key.indexOf('verde_') !== -1) {
+      if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+        window.VERDE_COMPONENTS.syncBadges();
+      }
+    }
+  });
+
+  // Reactive periodic heartbeat to ensure badges always reflect real active tasks
+  setInterval(function() {
+    if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+      window.VERDE_COMPONENTS.syncBadges();
+    }
+  }, 1500);
 
   // Execute immediately to inject layout before first paint!
   window.VERDE_COMPONENTS.render();
