@@ -321,12 +321,97 @@
         return false;
       }
 
+      function resolveUserIdentities() {
+        var ids = new Set();
+        var u = null;
+        try {
+          if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+            u = window.VERDE_SESSION.getUser();
+          } else {
+            var raw = localStorage.getItem('verde_session');
+            if (raw) u = JSON.parse(raw);
+          }
+        } catch(e) {}
+
+        if (!u) {
+          u = { id: userId, name: userName, initials: userInitials };
+        }
+
+        if (u.id) ids.add(String(u.id).trim().toLowerCase());
+        if (u.employeeId) ids.add(String(u.employeeId).trim().toLowerCase());
+        if (u.userId) ids.add(String(u.userId).trim().toLowerCase());
+        if (u.email) ids.add(String(u.email).trim().toLowerCase());
+        if (u.initials) ids.add(String(u.initials).trim().toLowerCase());
+        if (u.name) {
+          var fullName = String(u.name).trim().toLowerCase();
+          ids.add(fullName);
+          fullName.split(/\s+/).forEach(function(p) { if (p.length > 1) ids.add(p); });
+        }
+
+        try {
+          var rawEmps = localStorage.getItem('verde_os_team_employees');
+          if (rawEmps) {
+            var emps = JSON.parse(rawEmps);
+            var uEmail = (u.email || '').toLowerCase();
+            var uName = (u.name || '').toLowerCase();
+            var isSuper = (u.role === 'SuperAdmin') || uEmail.includes('shahim') || uName.includes('shahim');
+
+            emps.forEach(function(emp) {
+              var eEmail = (emp.email || '').toLowerCase();
+              var eName = (emp.name || '').toLowerCase();
+              var isMatch = (uEmail && eEmail === uEmail) ||
+                            (uName && (eName === uName || eName.includes(uName) || uName.includes(eName))) ||
+                            (isSuper && (emp.id === 'EMP-001' || eName.includes('shahim') || eEmail.includes('shahim')));
+              if (isMatch) {
+                if (emp.id) ids.add(String(emp.id).trim().toLowerCase());
+                if (emp.employeeId) ids.add(String(emp.employeeId).trim().toLowerCase());
+                if (emp.name) {
+                  var eFull = String(emp.name).trim().toLowerCase();
+                  ids.add(eFull);
+                  eFull.split(/\s+/).forEach(function(p) { if (p.length > 1) ids.add(p); });
+                }
+                if (emp.initials) ids.add(String(emp.initials).trim().toLowerCase());
+              }
+            });
+          }
+        } catch(e) {}
+
+        var uEmail2 = (u.email || u.userId || '').toLowerCase();
+        var uName2 = (u.name || '').toLowerCase();
+        if (u.role === 'SuperAdmin' || uEmail2.includes('shahim') || uName2.includes('shahim')) {
+          ids.add('emp-001');
+          ids.add('shahim');
+          ids.add('shahim kp');
+          ids.add('sh');
+          ids.add('sk');
+          ids.add('shahim091@gmail.com');
+        }
+
+        return ids;
+      }
+
+      var userIdentities = resolveUserIdentities();
+
       function isMyTask(t) {
-        if (isSuperAdmin()) return true;
-        var n = userName.toLowerCase();
-        return (t.assignee && t.assignee.toLowerCase().includes(n)) ||
-               (t.assigneeId && (t.assigneeId === userInitials || t.assigneeId === userId)) ||
-               (t.assigneeInitials && t.assigneeInitials === userInitials);
+        if (!t) return false;
+        var aId = String(t.assigneeId || '').trim().toLowerCase();
+        if (aId && userIdentities.has(aId)) return true;
+
+        var aName = String(t.assignee || '').trim().toLowerCase();
+        if (aName && userIdentities.has(aName)) return true;
+
+        var aInit = String(t.assigneeInitials || '').trim().toLowerCase();
+        if (aInit && userIdentities.has(aInit)) return true;
+
+        if (aName) {
+          var matched = false;
+          userIdentities.forEach(function(id) {
+            if (id.length > 2 && aName.includes(id)) matched = true;
+          });
+          if (matched) return true;
+        }
+
+        return false;
       }
 
       var relevantTasks = tasks.filter(isMyTask);
