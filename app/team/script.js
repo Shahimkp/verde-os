@@ -16,47 +16,123 @@
     if (stored) {
       teamPayroll = JSON.parse(stored);
     } else {
-      teamPayroll = [
-        { id: 'PR-001', empId: 'EMP-001', month: '2026-07', basic: 150000, allowances: 50000, bonus: 0, deductions: 10000, net: 190000, status: 'Paid' },
-        { id: 'PR-002', empId: 'EMP-002', month: '2026-07', basic: 80000, allowances: 20000, bonus: 5000, deductions: 3000, net: 102000, status: 'Processed' },
-        { id: 'PR-003', empId: 'EMP-003', month: '2026-07', basic: 60000, allowances: 15000, bonus: 0, deductions: 2000, net: 73000, status: 'Pending' }
-      ];
+      teamPayroll = [];
       savePayrollData();
     }
   }
 
   function savePayrollData() {
     localStorage.setItem('verde_os_team_payroll', JSON.stringify(teamPayroll));
+    if (window.verdeFirestore) {
+      teamPayroll.forEach(p => {
+        if (p && p.id) {
+          window.verdeFirestore.collection('finance_payroll').doc(p.id).set(p).catch(err => {
+            console.warn('[VERDE OS] Error saving payroll to Firestore:', err);
+          });
+        }
+      });
+    }
   }
 
   function loadLeaveData() {
     const stored = localStorage.getItem('verde_os_team_leaves');
     if (stored) {
-      teamLeaves = JSON.parse(stored);
+      try {
+        teamLeaves = JSON.parse(stored);
+      } catch (e) {
+        teamLeaves = [];
+      }
     } else {
-      teamLeaves = [
-        { id: 'LV-001', empId: 'EMP-004', type: 'Sick Leave', startDate: '2026-08-10', endDate: '2026-08-12', days: 3, reason: 'Flu', status: 'Pending' },
-        { id: 'LV-002', empId: 'EMP-001', type: 'Annual Leave', startDate: '2026-09-01', endDate: '2026-09-05', days: 5, reason: 'Vacation', status: 'Approved' }
-      ];
+      teamLeaves = [];
       saveLeaveData();
     }
   }
 
   function saveLeaveData() {
     localStorage.setItem('verde_os_team_leaves', JSON.stringify(teamLeaves));
+    if (window.verdeFirestore) {
+      teamLeaves.forEach(l => {
+        if (l && l.id) {
+          window.verdeFirestore.collection('team_leaves').doc(l.id).set(l).catch(err => {
+            console.warn('[VERDE OS] Error saving leave to Firestore:', err);
+          });
+        }
+      });
+    }
     if (typeof updateDashboardKPIs === 'function') {
       updateDashboardKPIs();
+    }
+    if (typeof renderLeaveKPIs === 'function') {
+      renderLeaveKPIs();
     }
   }
 
   function loadTeamData() {
     const stored = localStorage.getItem('verde_os_team_employees');
     if (stored) {
-      teamEmployees = JSON.parse(stored);
+      try {
+        const parsed = JSON.parse(stored);
+        teamEmployees = (Array.isArray(parsed) && parsed.length > 0) ? parsed : [{ id: 'EMP-001', name: 'Shahim KP', role: 'Managing Director', department: 'Executive', initials: 'SK', avatarBg: 'var(--primary)', status: 'Online', workload: '0%', email: 'shahim091@gmail.com' }];
+      } catch (e) {
+        teamEmployees = [{ id: 'EMP-001', name: 'Shahim KP', role: 'Managing Director', department: 'Executive', initials: 'SK', avatarBg: 'var(--primary)', status: 'Online', workload: '0%', email: 'shahim091@gmail.com' }];
+      }
     } else {
-      teamEmployees = window.VerdeMockData && window.VerdeMockData.employees ? [...window.VerdeMockData.employees] : [];
-      localStorage.setItem('verde_os_team_employees', JSON.stringify(teamEmployees));
+      teamEmployees = window.VerdeMockData && window.VerdeMockData.employees && window.VerdeMockData.employees.length > 0 ? [...window.VerdeMockData.employees] : [{ id: 'EMP-001', name: 'Shahim KP', role: 'Managing Director', department: 'Executive', initials: 'SK', avatarBg: 'var(--primary)', status: 'Online', workload: '0%', email: 'shahim091@gmail.com' }];
     }
+
+    // Seamlessly merge members from Employee Workspaces (settings/emp_workspaces)
+    const wsStored = localStorage.getItem('verde_emp_workspaces');
+    if (wsStored) {
+      try {
+        const wsList = JSON.parse(wsStored);
+        if (Array.isArray(wsList)) {
+          let updated = false;
+          wsList.forEach(w => {
+            if (!w) return;
+            const wId = w.employeeId || w.id;
+            const wEmail = (w.userId || w.email || '').toLowerCase().trim();
+            const wName = (w.employeeName || w.name || '').replace(' Workspace', '').trim();
+            if (!wName) return;
+
+            const existing = teamEmployees.find(e => {
+              if (wId && e.id === wId) return true;
+              if (wEmail && e.email && e.email.toLowerCase().trim() === wEmail) return true;
+              if (e.name && e.name.toLowerCase().trim() === wName.toLowerCase()) return true;
+              return false;
+            });
+
+            if (existing) {
+              if (!existing.department && w.department) existing.department = w.department;
+              if ((!existing.role || existing.role === 'Member' || existing.role === 'Employee') && w.role) existing.role = w.role;
+              if (!existing.email && wEmail) existing.email = wEmail;
+            } else {
+              const fn = wName.split(' ')[0] || '';
+              const ln = wName.split(' ').slice(1).join(' ') || '';
+              const initials = (fn.substring(0, 1) + ln.substring(0, 1)).toUpperCase() || wName.substring(0, 2).toUpperCase();
+              teamEmployees.push({
+                id: wId || ('EMP-' + Math.floor(1000 + Math.random() * 9000)),
+                name: wName,
+                role: w.role || 'Member',
+                department: w.department || 'General',
+                initials: initials,
+                avatarBg: 'var(--primary)',
+                status: (w.status && w.status.toLowerCase() === 'active') ? 'Active' : (w.status || 'Active'),
+                workload: '0%',
+                email: wEmail
+              });
+              updated = true;
+            }
+          });
+          if (updated) {
+            saveTeamData();
+          }
+        }
+      } catch (e) {
+        console.warn('[VERDE OS] Error merging workspace members into team:', e);
+      }
+    }
+
+    localStorage.setItem('verde_os_team_employees', JSON.stringify(teamEmployees));
   }
 
   function loadAttendanceData() {
@@ -70,68 +146,97 @@
       teamAttendance = Object.values(unique);
       saveAttendanceData();
     } else {
-      const today = new Date().toISOString().split('T')[0];
-      teamAttendance = [
-        { id: 'ATT-' + Date.now() + 1, empId: 'EMP-001', date: today, checkIn: '08:30 AM', checkOut: '05:30 PM', hours: '9h 0m', status: 'Present' },
-        { id: 'ATT-' + Date.now() + 2, empId: 'EMP-002', date: today, checkIn: '09:00 AM', checkOut: '06:00 PM', hours: '9h 0m', status: 'Present' },
-        { id: 'ATT-' + Date.now() + 3, empId: 'EMP-003', date: today, checkIn: '09:15 AM', checkOut: '06:15 PM', hours: '9h 0m', status: 'Remote' },
-        { id: 'ATT-' + Date.now() + 4, empId: 'EMP-004', date: today, checkIn: '', checkOut: '', hours: '0h 0m', status: 'Leave' }
-      ];
+      teamAttendance = [];
       saveAttendanceData();
     }
   }
 
   function saveAttendanceData() {
     localStorage.setItem('verde_os_team_attendance', JSON.stringify(teamAttendance));
+    try {
+      window.dispatchEvent(new CustomEvent('verde:attendance-updated', { detail: teamAttendance }));
+    } catch(e) {}
+    if (window.verdeFirestore) {
+      teamAttendance.forEach(a => {
+        if (a && a.id) {
+          window.verdeFirestore.collection('team_attendance').doc(a.id).set(a).catch(err => {
+            console.warn('[VERDE OS] Error saving attendance to Firestore:', err);
+          });
+        }
+      });
+    }
   }
 
   function saveTeamData() {
     localStorage.setItem('verde_os_team_employees', JSON.stringify(teamEmployees));
+    if (window.verdeFirestore) {
+      teamEmployees.forEach(e => {
+        if (e && e.id) {
+          window.verdeFirestore.collection('team_employees').doc(e.id).set(e).catch(err => {
+            console.warn('[VERDE OS] Error saving employee to Firestore:', err);
+          });
+        }
+      });
+    }
   }
 
   function renderTeamDirectory() {
     const grid = document.querySelector('.team-dir-grid');
     if (!grid) return;
     
-
+    grid.innerHTML = '';
     
-    grid.innerHTML = ''; // clear hardcoded cards
-    
-    if (!Array.isArray(teamEmployees)) {
-      console.error('teamEmployees is not an array:', teamEmployees);
+    const emptyState = document.querySelector('.team-section .empty-state');
+    if (!Array.isArray(teamEmployees) || teamEmployees.length === 0) {
+      if (emptyState) emptyState.style.display = 'block';
+      if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
       return;
     }
+    if (emptyState) emptyState.style.display = 'none';
     
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const onLeaveEmpIds = new Set();
+    if (typeof teamLeaves !== 'undefined' && Array.isArray(teamLeaves)) {
+      teamLeaves.forEach(lv => {
+        if (lv && lv.status === 'Approved' && lv.startDate <= today && lv.endDate >= today) {
+          onLeaveEmpIds.add(lv.empId);
+        }
+      });
+    }
+
     teamEmployees.forEach(emp => {
       if (!emp) return;
-      const empName = emp.name || 'Unknown Employee';
+      const empName = emp.name || 'Unknown Member';
       const fn = empName.split(' ')[0] || '';
       const ln = empName.split(' ')[1] || '';
       const initials = (emp.initials || (fn.substring(0,1) + ln.substring(0,1)) || 'XX').toUpperCase();
-      const statusVal = emp.status || 'Active';
+      const statusVal = (emp.status || 'Active').trim();
+      const isEmpOnLeave = onLeaveEmpIds.has(emp.id) || statusVal.toLowerCase() === 'on leave' || statusVal.toLowerCase() === 'leave';
+      const effectiveStatus = isEmpOnLeave ? 'On Leave' : statusVal;
       
       const card = document.createElement('div');
       card.className = 'team-dir-card';
       card.innerHTML = `
-          <div class="team-status-dot ${statusVal.toLowerCase() === 'online' || statusVal.toLowerCase() === 'active' ? 'status-online' : statusVal.toLowerCase() === 'on leave' ? 'status-busy' : 'status-offline'}"></div>
-          <div class="team-avatar-lg" style="background:${emp.avatarBg || 'var(--primary)'}-10; color:${emp.avatarBg || 'var(--primary)'};">${initials}</div>
+          <div class="team-status-dot ${isEmpOnLeave ? 'status-busy' : (effectiveStatus.toLowerCase() === 'online' || effectiveStatus.toLowerCase() === 'active' ? 'status-online' : 'status-offline')}"></div>
+          <div class="team-avatar-lg" style="background:${emp.avatarBg && !emp.avatarBg.includes('var(--primary)') ? emp.avatarBg + '20' : 'var(--primary-10)'}; color:${emp.avatarBg || 'var(--primary)'};">${initials}</div>
           <div>
             <div class="team-dir-name">${empName}</div>
-            <div class="team-dir-role">${emp.role}</div>
+            <div class="team-dir-role">${emp.role || 'Member'}</div>
           </div>
-          <div class="team-dir-dept">${emp.department}</div>
+          <div class="team-dir-dept">${emp.department || 'General'}</div>
           <div class="team-dir-workload">
-            <div class="team-wl-label"><span>Current Workload</span> <span>0%</span></div>
+            <div class="team-wl-label"><span>Current Workload</span> <span>${isEmpOnLeave ? 'On Leave' : (emp.workload || '0%')}</span></div>
             <div class="team-wl-bar">
-              <div class="team-wl-fill" style="width: 0%; background:var(--primary);"></div>
+              <div class="team-wl-fill" style="width: ${isEmpOnLeave ? '0%' : (emp.workload || '0%')}; background:${isEmpOnLeave ? 'var(--warning)' : 'var(--primary)'};"></div>
             </div>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--border); flex:1;" onclick="window.openEmployeeProfile && window.openEmployeeProfile('${emp.id}')">View Profile</button>
-            <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--border); width: 36px; display:flex; justify-content:center; align-items:center;" onclick="window.openAddEmployeeModal && window.openAddEmployeeModal('${emp.id}')" title="Edit Employee">
+            <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--border); width: 36px; display:flex; justify-content:center; align-items:center;" onclick="window.openAddEmployeeModal && window.openAddEmployeeModal('${emp.id}')" title="Edit Member">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
-            <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--danger-10); color:var(--danger); width: 36px; display:flex; justify-content:center; align-items:center;" onclick="window.deleteEmployee && window.deleteEmployee('${emp.id}')" title="Delete Employee">
+            <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--danger-10); color:var(--danger); width: 36px; display:flex; justify-content:center; align-items:center;" onclick="window.deleteEmployee && window.deleteEmployee('${emp.id}')" title="Delete Member">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
             </button>
           </div>
@@ -157,25 +262,26 @@
     let totalProd = 0;
     let countProd = 0;
     
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const onLeaveEmpIds = new Set();
     
-    if (typeof teamLeaves !== 'undefined') {
+    if (typeof teamLeaves !== 'undefined' && Array.isArray(teamLeaves)) {
         teamLeaves.forEach(lv => {
-            if (lv.status === 'Approved' && lv.startDate <= today && lv.endDate >= today) {
+            if (lv && lv.status === 'Approved' && lv.startDate <= today && lv.endDate >= today) {
                 onLeaveEmpIds.add(lv.empId);
             }
         });
     }
 
     teamEmployees.forEach(emp => {
-      if (onLeaveEmpIds.has(emp.id)) {
+      if (!emp) return;
+      const status = (emp.status || 'Active').toLowerCase().trim();
+      const isMemberOnLeave = onLeaveEmpIds.has(emp.id) || status === 'on leave' || status === 'leave';
+      if (isMemberOnLeave) {
           leaveCount++;
-      } else {
-          const status = (emp.status || 'Active').toLowerCase();
-          if (status === 'online' || status === 'active') {
-              onlineCount++;
-          }
+      } else if (status === 'online' || status === 'active') {
+          onlineCount++;
       }
       
       if (emp.productivity !== undefined && emp.productivity !== null) {
@@ -318,7 +424,6 @@
         <td style="font-weight:700;">${record.days}</td>
         <td style="color:var(--text-2); font-size:13px;">${record.reason || '--'}</td>
         <td><span class="badge badge-${statusColor}" style="${record.status === 'Cancelled' ? 'background:var(--bg-2); color:var(--text-2);' : ''}">${record.status}</span></td>
-        <td style="text-align: right;">
         <td style="text-align: right;">
           ${isAdmin ? `
             ${record.status === 'Pending' ? `
@@ -500,7 +605,7 @@
       </style>
       <div id="attendance-modal-form">
         <div class="att-form-group">
-          <label class="att-form-label">Employee</label>
+          <label class="att-form-label">Member</label>
           ${isAdmin 
             ? `<select id="att-empId" class="att-form-select" ${editRecord ? 'disabled' : ''}>${empOptions}</select>`
             : `<input type="text" class="att-form-input" value="${(teamEmployees.find(e => e.id === myEmpId) || {}).name} (${myEmpId})" readonly>
@@ -564,7 +669,7 @@
         }
 
         if (!empId || !date) {
-          if (window.VerdeToast) window.VerdeToast.error('Employee and Date are required.');
+          if (window.VerdeToast) window.VerdeToast.error('Member and Date are required.');
           return;
         }
         
@@ -574,7 +679,7 @@
             if (!isAdmin) {
               if (window.VerdeToast) window.VerdeToast.error('Attendance already marked for today.');
             } else {
-              if (window.VerdeToast) window.VerdeToast.error('Attendance already exists for this employee on this date.');
+              if (window.VerdeToast) window.VerdeToast.error('Attendance already exists for this member on this date.');
             }
             setTimeout(() => window.openMarkAttendanceModal(editRecord ? editRecord.id : null), 250);
             return;
@@ -626,6 +731,11 @@
         renderAttendanceTable();
         renderAttendanceKPIs();
         if (window.VerdeToast) window.VerdeToast.success('Attendance record saved successfully.');
+        if (window.VerdeServices && window.VerdeServices.Notifications) {
+          const memberObj = teamEmployees.find(e => e.id === empId);
+          const memberName = memberObj ? memberObj.name : empId;
+          window.VerdeServices.Notifications.addNotification('Attendance Marked', memberName + ' marked ' + status + (hoursStr !== '0h 0m' ? ' (' + hoursStr + ')' : ''), { type: 'team', soundType: 'success', url: '/app/team/index.html' });
+        }
       });
     }
   };
@@ -648,9 +758,17 @@
         function() {
           teamAttendance = teamAttendance.filter(r => r.id !== recordId);
           saveAttendanceData();
+          if (window.verdeFirestore) {
+            window.verdeFirestore.collection('team_attendance').doc(recordId).delete().catch(err => {
+              console.warn('[VERDE OS] Error deleting attendance from Firestore:', err);
+            });
+          }
           renderAttendanceTable();
           renderAttendanceKPIs();
           if (window.VerdeToast) window.VerdeToast.success('Record deleted.');
+          if (window.VerdeServices && window.VerdeServices.Notifications) {
+            window.VerdeServices.Notifications.addNotification('Attendance Record Deleted', 'Attendance record for ' + (record.date || 'date') + ' was deleted', { type: 'team', soundType: 'warning', url: '/app/team/index.html' });
+          }
         }
       );
     }
@@ -683,13 +801,162 @@
     loadAttendanceData();
     loadLeaveData();
     loadPayrollData();
-    renderTeamDirectory();
-    renderAttendanceTable();
-    renderAttendanceKPIs();
-    renderLeaveTable();
-    renderLeaveKPIs();
-    renderPayrollTable();
-    renderPayrollKPIs();
+    function initializeTables() {
+      if (!window.VERDE_PERMISSIONS) {
+        setTimeout(initializeTables, 100);
+        return;
+      }
+      renderTeamDirectory();
+      renderAttendanceTable();
+      renderAttendanceKPIs();
+      renderLeaveTable();
+      renderLeaveKPIs();
+      renderPayrollTable();
+      renderPayrollKPIs();
+    }
+    initializeTables();
+
+    window.addEventListener('verde:team-updated', function(e) {
+      if (Array.isArray(e.detail) && e.detail.length > 0) {
+        teamEmployees = e.detail;
+        loadTeamData();
+        renderTeamDirectory();
+        if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
+      }
+    });
+
+    window.addEventListener('verde:workspaces-updated', function() {
+      loadTeamData();
+      renderTeamDirectory();
+      if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
+    });
+
+    window.addEventListener('verde:leaves-updated', function(e) {
+      if (Array.isArray(e.detail)) {
+        teamLeaves = e.detail;
+        renderLeaveTable();
+        renderLeaveKPIs();
+        renderTeamDirectory();
+        if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
+      }
+    });
+
+    window.addEventListener('verde:attendance-updated', function(e) {
+      if (Array.isArray(e.detail)) {
+        teamAttendance = e.detail;
+        renderAttendanceTable();
+        renderAttendanceKPIs();
+      }
+    });
+
+    window.addEventListener('verde:payroll-updated', function(e) {
+      if (Array.isArray(e.detail)) {
+        teamPayroll = e.detail;
+        renderPayrollTable();
+        renderPayrollKPIs();
+      }
+    });
+
+    function fetchTeamFromFirestore() {
+      if (!window.verdeFirestore) {
+        setTimeout(fetchTeamFromFirestore, 200);
+        return;
+      }
+      window.verdeFirestore.collection('team_employees').get().then(function(snapshot) {
+        if (!snapshot.empty) {
+          var items = [];
+          snapshot.forEach(function(doc) {
+            items.push(doc.data());
+          });
+          if (items.length > 0) {
+            teamEmployees = items;
+            localStorage.setItem('verde_os_team_employees', JSON.stringify(items));
+            loadTeamData();
+            renderTeamDirectory();
+            if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
+          }
+        } else {
+          saveTeamData();
+        }
+      }).catch(function(err) {
+        console.warn('[VERDE OS] Direct Firestore team fetch error:', err);
+      });
+    }
+    fetchTeamFromFirestore();
+
+    function fetchLeavesFromFirestore() {
+      if (!window.verdeFirestore) {
+        setTimeout(fetchLeavesFromFirestore, 200);
+        return;
+      }
+      window.verdeFirestore.collection('team_leaves').get().then(function(snapshot) {
+        if (!snapshot.empty) {
+          var items = [];
+          snapshot.forEach(function(doc) {
+            items.push(doc.data());
+          });
+          if (items.length > 0) {
+            teamLeaves = items;
+            localStorage.setItem('verde_os_team_leaves', JSON.stringify(items));
+            renderLeaveTable();
+            renderLeaveKPIs();
+            renderTeamDirectory();
+            if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
+          }
+        }
+      }).catch(function(err) {
+        console.warn('[VERDE OS] Direct Firestore leaves fetch error:', err);
+      });
+    }
+    fetchLeavesFromFirestore();
+
+    function fetchAttendanceFromFirestore() {
+      if (!window.verdeFirestore) {
+        setTimeout(fetchAttendanceFromFirestore, 200);
+        return;
+      }
+      window.verdeFirestore.collection('team_attendance').get().then(function(snapshot) {
+        if (!snapshot.empty) {
+          var items = [];
+          snapshot.forEach(function(doc) {
+            items.push(doc.data());
+          });
+          if (items.length > 0) {
+            teamAttendance = items;
+            localStorage.setItem('verde_os_team_attendance', JSON.stringify(items));
+            renderAttendanceTable();
+            renderAttendanceKPIs();
+          }
+        }
+      }).catch(function(err) {
+        console.warn('[VERDE OS] Direct Firestore attendance fetch error:', err);
+      });
+    }
+    fetchAttendanceFromFirestore();
+
+    function fetchPayrollFromFirestore() {
+      if (!window.verdeFirestore) {
+        setTimeout(fetchPayrollFromFirestore, 200);
+        return;
+      }
+      window.verdeFirestore.collection('finance_payroll').get().then(function(snapshot) {
+        if (!snapshot.empty) {
+          var items = [];
+          snapshot.forEach(function(doc) {
+            items.push(doc.data());
+          });
+          if (items.length > 0) {
+            teamPayroll = items;
+            localStorage.setItem('verde_os_team_payroll', JSON.stringify(items));
+            renderPayrollTable();
+            renderPayrollKPIs();
+          }
+        }
+      }).catch(function(err) {
+        console.warn('[VERDE OS] Direct Firestore payroll fetch error:', err);
+      });
+    }
+    fetchPayrollFromFirestore();
 
     // 1. Search Filter for Employee Directory
     const searchInput = document.getElementById('team-search-input');
@@ -804,7 +1071,7 @@
           <div class="emp-form-grid">
             ${editEmp ? `
             <div class="emp-form-group full">
-              <label class="emp-form-label">Employee ID</label>
+              <label class="emp-form-label">Member ID</label>
               <input type="text" class="emp-form-input" value="${editEmp.id}" readonly style="background: var(--bg-2); cursor: not-allowed;" />
             </div>
             ` : ''}
@@ -1008,7 +1275,7 @@
     `;
 
     if (window.VerdeModal && window.VerdeModal.create) {
-        window.VerdeModal.create(editEmp ? 'Edit Employee' : 'Add Employee', formHtml, function() {});
+        window.VerdeModal.create(editEmp ? 'Edit Member' : 'Add Member', formHtml, function() {});
         
         setTimeout(() => {
           const modals = document.querySelectorAll('.modal-overlay.active');
@@ -1086,7 +1353,7 @@
                 if (duplicateEmail) {
                     isEmailValid = false;
                     const errEmail = document.getElementById('err-email');
-                    if (errEmail) errEmail.textContent = 'Company Email is already in use by another employee.';
+                    if (errEmail) errEmail.textContent = 'Company Email is already in use by another member.';
                 }
             } else {
                 const errEmail = document.getElementById('err-email');
@@ -1130,7 +1397,10 @@
                 editEmp.bank = val('emp-bank');
                 
                 saveTeamData();
-                if (window.VerdeToast) window.VerdeToast.success('Employee ' + editEmp.name + ' updated successfully.');
+                if (window.VerdeToast) window.VerdeToast.success('Member ' + editEmp.name + ' updated successfully.');
+                if (window.VerdeServices && window.VerdeServices.Notifications) {
+                  window.VerdeServices.Notifications.addNotification('Member Updated', editEmp.name + ' details updated', { type: 'team', soundType: 'chime', url: '/app/team/index.html' });
+                }
                 
                 modal.classList.remove('active');
                 setTimeout(() => { if (modal.parentNode) modal.parentNode.removeChild(modal); }, 200);
@@ -1170,7 +1440,10 @@
                 teamEmployees.push(newEmp);
                 saveTeamData();
                 
-                if (window.VerdeToast) window.VerdeToast.success('Employee ' + newEmp.name + ' added successfully.');
+                if (window.VerdeToast) window.VerdeToast.success('Member ' + newEmp.name + ' added successfully.');
+                if (window.VerdeServices && window.VerdeServices.Notifications) {
+                  window.VerdeServices.Notifications.addNotification('Team Member Added', newEmp.name + ' joined as ' + newEmp.role + ' (' + newEmp.department + ')', { type: 'team', soundType: 'success', url: '/app/team/index.html' });
+                }
                 
                 modal.classList.remove('active');
                 setTimeout(() => { if (modal.parentNode) modal.parentNode.removeChild(modal); }, 200);
@@ -1188,7 +1461,7 @@
   window.openEmployeeProfile = function(empId) {
     const emp = teamEmployees.find(e => e.id === empId);
     if (!emp) {
-      if (window.VerdeToast) window.VerdeToast.error('Employee details not found.');
+      if (window.VerdeToast) window.VerdeToast.error('Member details not found.');
       return;
     }
 
@@ -1312,7 +1585,7 @@
               <span class="badge" style="margin-left: 12px; font-size:12px; font-weight:700; padding: 4px 10px; border-radius: 12px; background: var(--${statusColor}-10); color: var(--${statusColor}); line-height: 1;">${status}</span>
             </div>
             <div class="profile-role">${v(emp.role)} • ${v(emp.department)}</div>
-            <div style="font-size: 13px; font-weight: 600; color: var(--text-3); margin-top: 4px;">Employee ID: ${v(emp.id)}</div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text-3); margin-top: 4px;">Member ID: ${v(emp.id)}</div>
           </div>
         </div>
 
@@ -1422,7 +1695,7 @@
 
     if (window.VerdeModal && window.VerdeModal.confirm) {
       window.VerdeModal.confirm({
-        title: 'Employee Profile',
+        title: 'Member Profile',
         body: profileHtml,
         confirmText: 'Close',
         confirmClass: 'btn-ghost',
@@ -1533,30 +1806,46 @@
 
     if (hasProjects || hasTasks || hasAssignedProjectsField || hasAssignedTasksField) {
       if (window.VerdeToast) {
-        window.VerdeToast.error('This employee is assigned to active work. Reassign or remove assignments before deleting.');
+        window.VerdeToast.error('This member is assigned to active work. Reassign or remove assignments before deleting.');
       } else {
-        alert('This employee is assigned to active work. Reassign or remove assignments before deleting.');
+        alert('This member is assigned to active work. Reassign or remove assignments before deleting.');
       }
       return;
     }
 
     if (window.VerdeModal && window.VerdeModal.delete) {
       window.VerdeModal.delete(
-        'Delete Employee', 
-        'Are you sure you want to permanently delete this employee?', 
+        'Delete Member', 
+        'Are you sure you want to permanently delete this member?', 
         function() {
           teamEmployees = teamEmployees.filter(e => e.id !== empId);
           saveTeamData();
+          if (window.verdeFirestore) {
+            window.verdeFirestore.collection('team_employees').doc(empId).delete().catch(err => {
+              console.warn('[VERDE OS] Error deleting employee from Firestore:', err);
+            });
+          }
           renderTeamDirectory();
-          if (window.VerdeToast) window.VerdeToast.success('Employee deleted successfully.');
+          if (window.VerdeToast) window.VerdeToast.success('Member deleted successfully.');
+          if (window.VerdeServices && window.VerdeServices.Notifications) {
+            window.VerdeServices.Notifications.addNotification('Member Removed', 'Team member was removed', { type: 'team', soundType: 'warning', url: '/app/team/index.html' });
+          }
         }
       );
     } else {
-      if (confirm('Are you sure you want to permanently delete this employee?')) {
+      if (confirm('Are you sure you want to permanently delete this member?')) {
         teamEmployees = teamEmployees.filter(e => e.id !== empId);
         saveTeamData();
+        if (window.verdeFirestore) {
+          window.verdeFirestore.collection('team_employees').doc(empId).delete().catch(err => {
+            console.warn('[VERDE OS] Error deleting employee from Firestore:', err);
+          });
+        }
         renderTeamDirectory();
-        if (window.VerdeToast) window.VerdeToast.success('Employee deleted successfully.');
+        if (window.VerdeToast) window.VerdeToast.success('Member deleted successfully.');
+        if (window.VerdeServices && window.VerdeServices.Notifications) {
+          window.VerdeServices.Notifications.addNotification('Member Removed', 'Team member was removed', { type: 'team', soundType: 'warning', url: '/app/team/index.html' });
+        }
       }
     }
   };
@@ -1590,7 +1879,7 @@
       </style>
       <div id="leave-modal-form">
         <div class="lv-form-group">
-          <label class="lv-form-label">Employee</label>
+          <label class="lv-form-label">Member</label>
           ${isAdmin 
             ? `<select id="lv-empId" class="lv-form-select" ${editRecord ? 'disabled' : ''}>${empOptions}</select>`
             : `<input type="text" class="lv-form-input" value="${(teamEmployees.find(e => e.id === myEmpId) || {}).name} (${myEmpId})" readonly>
@@ -1712,6 +2001,11 @@
           renderLeaveKPIs();
           
           if (window.VerdeToast) window.VerdeToast.success(editRecord ? 'Leave request updated.' : 'Leave request submitted.');
+          if (window.VerdeServices && window.VerdeServices.Notifications) {
+            const memberObj = teamEmployees.find(e => e.id === empId);
+            const memberName = memberObj ? memberObj.name : empId;
+            window.VerdeServices.Notifications.addNotification(editRecord ? 'Leave Request Updated' : 'Leave Requested', memberName + ': ' + type + ' (' + days + ' day' + (days > 1 ? 's' : '') + ')', { type: 'team', soundType: 'chime', url: '/app/team/index.html' });
+          }
         }
       );
     }
@@ -1743,9 +2037,18 @@
         function() {
           teamLeaves = teamLeaves.filter(r => r.id !== recordId);
           saveLeaveData();
+          if (window.verdeFirestore) {
+            window.verdeFirestore.collection('team_leaves').doc(recordId).delete().catch(err => {
+              console.warn('[VERDE OS] Error deleting leave from Firestore:', err);
+            });
+          }
           renderLeaveTable();
           renderLeaveKPIs();
+          if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
           if (window.VerdeToast) window.VerdeToast.success('Leave request deleted.');
+          if (window.VerdeServices && window.VerdeServices.Notifications) {
+            window.VerdeServices.Notifications.addNotification('Leave Request Removed', 'Leave record was removed', { type: 'team', soundType: 'warning', url: '/app/team/index.html' });
+          }
         }
       );
     }
@@ -1761,6 +2064,11 @@
       renderLeaveTable();
       renderLeaveKPIs();
       if (window.VerdeToast) window.VerdeToast.success('Leave approved.');
+      if (window.VerdeServices && window.VerdeServices.Notifications) {
+        const memberObj = teamEmployees.find(e => e.id === record.empId);
+        const memberName = memberObj ? memberObj.name : record.empId;
+        window.VerdeServices.Notifications.addNotification('Leave Approved', 'Leave request for ' + memberName + ' has been approved.', { type: 'team', soundType: 'success', url: '/app/team/index.html' });
+      }
     }
   };
 
@@ -1774,6 +2082,11 @@
       renderLeaveTable();
       renderLeaveKPIs();
       if (window.VerdeToast) window.VerdeToast.success('Leave rejected.');
+      if (window.VerdeServices && window.VerdeServices.Notifications) {
+        const memberObj = teamEmployees.find(e => e.id === record.empId);
+        const memberName = memberObj ? memberObj.name : record.empId;
+        window.VerdeServices.Notifications.addNotification('Leave Rejected', 'Leave request for ' + memberName + ' was rejected', { type: 'team', soundType: 'warning', url: '/app/team/index.html' });
+      }
     }
   };
 
@@ -1787,6 +2100,11 @@
       renderLeaveTable();
       renderLeaveKPIs();
       if (window.VerdeToast) window.VerdeToast.success('Leave cancelled.');
+      if (window.VerdeServices && window.VerdeServices.Notifications) {
+        const memberObj = teamEmployees.find(e => e.id === record.empId);
+        const memberName = memberObj ? memberObj.name : record.empId;
+        window.VerdeServices.Notifications.addNotification('Leave Cancelled', 'Leave request for ' + memberName + ' cancelled', { type: 'team', soundType: 'warning', url: '/app/team/index.html' });
+      }
     }
   };
 
@@ -1807,9 +2125,9 @@
       </style>
       <div id="payroll-modal-form">
         <div class="pr-form-group">
-          <label class="pr-form-label">Employee</label>
+          <label class="pr-form-label">Member</label>
           <select id="pr-empId" class="pr-form-select" onchange="window.updatePayrollBasicFromEmp()">
-            <option value="">Select Employee</option>
+            <option value="">Select Member</option>
             ${empOptions}
           </select>
         </div>
@@ -1866,13 +2184,13 @@
             const net = parseFloat(document.getElementById('pr-net').value) || 0;
 
             if (!empId || !month || !basic) {
-              if (window.VerdeToast) window.VerdeToast.error('Employee, Payroll Month, and Basic Salary are required.');
+              if (window.VerdeToast) window.VerdeToast.error('Member, Payroll Month, and Basic Salary are required.');
               return;
             }
 
             const exists = teamPayroll.find(r => r.empId === empId && r.month === month);
             if (exists) {
-              if (window.VerdeToast) window.VerdeToast.error('Payroll record for this employee and month already exists.');
+              if (window.VerdeToast) window.VerdeToast.error('Payroll record for this member and month already exists.');
               return;
             }
 
@@ -2048,6 +2366,11 @@
         function() {
           teamPayroll = teamPayroll.filter(r => r.id !== recordId);
           savePayrollData();
+          if (window.verdeFirestore) {
+            window.verdeFirestore.collection('finance_payroll').doc(recordId).delete().catch(err => {
+              console.warn('[VERDE OS] Error deleting payroll from Firestore:', err);
+            });
+          }
           renderPayrollTable();
           renderPayrollKPIs();
           if (window.VerdeToast) window.VerdeToast.success('Payroll record deleted.');
@@ -2093,7 +2416,7 @@
       <div id="payslip-print-area" class="payslip-container">
         <div class="payslip-header">
           <div>
-            <div class="payslip-logo">VERDE OS</div>
+            <div class="payslip-logo">VERDE LABS</div>
             <div style="font-size:12px; color:#666; margin-top:4px;">123 Business Avenue, Suite 100<br>New York, NY 10001</div>
           </div>
           <div>

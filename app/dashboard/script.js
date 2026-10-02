@@ -418,19 +418,38 @@
       } catch(e) {}
 
       var myEmpId = userId;
+      var userFullName = userName;
+      var userEmail = '';
       try {
         var su = window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function' ? window.VERDE_SESSION.getUser() : null;
-        if (su && (su.userId || su.id)) myEmpId = su.userId || su.id;
+        if (!su) {
+          var s = localStorage.getItem('verde_session');
+          if (s) su = JSON.parse(s);
+        }
+        if (su) {
+          if (su.employeeId || su.empId || su.userId || su.id) {
+            myEmpId = su.employeeId || su.empId || su.userId || su.id;
+          }
+          if (su.name) userFullName = su.name;
+          if (su.email) userEmail = su.email;
+        }
       } catch(e) {}
 
       var userAttRecords = (attRecords || []).filter(function(r) {
         if (!r) return false;
-        var rId = String(r.empId || '').toLowerCase();
+        var rId = String(r.empId || r.employeeId || '').toLowerCase();
         var uId = String(myEmpId || '').toLowerCase();
         var uName = String(userName || '').toLowerCase();
+        var uFullName = String(userFullName || '').toLowerCase();
         var rName = String(r.employeeName || r.name || '').toLowerCase();
-        return (rId && uId && (rId === uId || rId.includes(uId) || uId.includes(rId))) ||
-               (rName && uName && (rName.includes(uName) || uName.includes(rName)));
+        var rEmail = String(r.email || '').toLowerCase();
+        var uEmail = String(userEmail || '').toLowerCase();
+
+        if (rId && uId && (rId === uId || rId.includes(uId) || uId.includes(rId))) return true;
+        if (rName && uName && (rName.includes(uName) || uName.includes(rName))) return true;
+        if (rName && uFullName && (rName.includes(uFullName) || uFullName.includes(rName))) return true;
+        if (rEmail && uEmail && rEmail === uEmail) return true;
+        return false;
       });
 
       var attPct = 100;
@@ -447,13 +466,16 @@
         
         if (attPct >= 95) {
           attColor = 'var(--success)';
-          attText = '<span style="color:var(--success);font-weight:700;">Excellent</span> (' + presentCount + '/' + totalAtt + ' days)';
+          attText = '<span style="color:var(--success);font-weight:700;">On Track</span> (Full Attendance)';
         } else if (attPct >= 80) {
           attColor = 'var(--primary)';
           attText = '<span style="color:var(--primary);font-weight:700;">On Track</span> (' + presentCount + '/' + totalAtt + ' days)';
-        } else {
+        } else if (attPct >= 60) {
           attColor = 'var(--warning)';
           attText = '<span style="color:var(--warning);font-weight:700;">Review Needed</span> (' + presentCount + '/' + totalAtt + ' days)';
+        } else {
+          attColor = 'var(--danger)';
+          attText = '<span style="color:var(--danger);font-weight:700;">Action Required</span> (' + presentCount + '/' + totalAtt + ' days)';
         }
       }
 
@@ -1186,6 +1208,25 @@
     if (window.VerdeState && typeof window.VerdeState.subscribe === 'function') {
       window.VerdeState.subscribe('*', refreshAllDashboardData);
     }
+
+    // Direct event subscriptions for cross-tab and cross-module sync
+    window.addEventListener('verde:tasks-updated', function() {
+      syncHeroAndMission();
+    });
+    window.addEventListener('verde:attendance-updated', function() {
+      syncHeroAndMission();
+    });
+    window.addEventListener('verde:projects-updated', function() {
+      syncDashboardWithProjects();
+      syncHeroAndMission();
+    });
+    window.addEventListener('verde:team-updated', function() {
+      syncTeamPerformance();
+      syncHeroAndMission();
+    });
+
+    // Heartbeat sync ensures cards never stay stale
+    setInterval(syncHeroAndMission, 10000);
   }
 
   if (document.readyState === 'loading') {
