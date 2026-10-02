@@ -114,26 +114,106 @@
 
 .mc-hero-stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 0;
 }
 
 .mc-hero-stat-card {
-  background: #fff;
+  grid-column: span 2;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
   box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  min-height: 86px;
+  box-sizing: border-box;
+}
+
+#mc-stat-card-focus, #mc-stat-card-ai {
+  grid-column: span 3;
+}
+
+@media (max-width: 1100px) {
+  .mc-hero-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mc-hero-stat-card, #mc-stat-card-focus, #mc-stat-card-ai {
+    grid-column: auto;
+  }
+  #mc-stat-card-attendance {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 680px) {
+  .mc-hero-stats {
+    grid-template-columns: 1fr;
+  }
+  .mc-hero-stat-card, #mc-stat-card-focus, #mc-stat-card-ai, #mc-stat-card-attendance {
+    grid-column: auto;
+  }
+}
+
+/* ── Ratio Circle Graph for Hero Cards (Matches Mission Progress Ring) ── */
+.mc-stat-circle-graph {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring-color, var(--primary)) calc(var(--percentage, 0) * 1%), var(--bg-subtle, #EEF2F6) 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.4s ease;
+}
+
+.mc-stat-circle-graph::before {
+  content: "";
+  position: absolute;
+  inset: 5.5px;
+  background: var(--surface);
+  border-radius: 50%;
+}
+
+.mc-stat-circle-content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mc-stat-circle-pct {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text-1);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.mc-stat-circle-label {
+  font-size: 7.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-3);
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+  line-height: 1;
 }
 
 .mc-stat-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -575,10 +655,14 @@
   border-color: var(--primary);
 }
 .mc-pinned-check.checked::after {
-  content: "✓";
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
+  content: "";
+  display: block;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-bottom: 2px;
 }
 .mc-pinned-title {
   font-size: 13px;
@@ -607,10 +691,38 @@
 }
 
 @media (max-width: 768px) {
-  .mc-hero-stats { grid-template-columns: 1fr; }
-  .mc-mission-card { flex-direction: column; align-items: flex-start; }
-  .mc-projects-list { grid-template-columns: 1fr; }
-  .mc-performance-grid { grid-template-columns: 1fr; }
+  .mc-dashboard-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .mc-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .mc-toolbar {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+  .mc-toolbar .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .mc-hero-stats { grid-template-columns: 1fr; gap: 12px; }
+  .mc-mission-card { flex-direction: column; align-items: flex-start; padding: 16px; }
+  .mc-projects-list { grid-template-columns: 1fr; gap: 12px; }
+  .mc-performance-grid { grid-template-columns: 1fr; gap: 12px; }
+  .mc-chart-container,
+  .mc-chart-card canvas,
+  canvas {
+    max-width: 100% !important;
+  }
+  .mc-right-sidebar {
+    padding: 16px;
+    margin-top: 20px;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════

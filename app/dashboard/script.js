@@ -104,7 +104,7 @@
     else if (h < 17) greeting = 'Good Afternoon';
 
     var el = document.getElementById('mc-hero-greeting');
-    if (el) el.textContent = greeting + ', ' + getUserFirstName() + ' 👋';
+    if (el) el.textContent = greeting + ', ' + getUserFirstName();
   }
 
   function updateHeroDate() {
@@ -338,7 +338,133 @@
         return t.priority === 'Critical' || t.priority === 'High';
       });
 
-      // ── 1. Today's Focus (Hero Card 1) ──
+      var total = relevantTasks.length;
+      var done = completedTasks.length;
+      var remaining = total - done;
+      var pct = total > 0 ? Math.round((done / total) * 100) : 100;
+
+      // ── 1. Your Performance (Hero Card 1) ──
+      var perfRing = document.getElementById('mc-stat-ring-performance');
+      var perfRingPct = document.getElementById('mc-ring-pct-performance');
+      var perfEl = document.getElementById('mc-stat-performance');
+
+      var perfColor = 'var(--primary)';
+      if (total === 0) {
+        perfColor = 'var(--success)';
+      } else if (overdueTasks.length > 0) {
+        perfColor = 'var(--danger)';
+      } else if (pct >= 80) {
+        perfColor = 'var(--success)';
+      } else if (pct >= 50) {
+        perfColor = 'var(--primary)';
+      } else {
+        perfColor = 'var(--warning)';
+      }
+
+      if (perfRing) {
+        perfRing.style.setProperty('--percentage', pct);
+        perfRing.style.setProperty('--ring-color', perfColor);
+      }
+      if (perfRingPct) {
+        perfRingPct.textContent = pct + '%';
+      }
+
+      if (perfEl) {
+        if (total === 0) {
+          perfEl.textContent = '100% • Optimal (No pending tasks)';
+        } else if (overdueTasks.length > 0) {
+          perfEl.innerHTML = pct + '% • <span style="color:var(--danger);font-weight:700;">Needs Attention</span> (' + overdueTasks.length + ' overdue)';
+        } else if (pct >= 80) {
+          perfEl.innerHTML = pct + '% • <span style="color:var(--success);font-weight:700;">Excellent Pace</span> (' + done + '/' + total + ' done)';
+        } else if (pct >= 50) {
+          perfEl.innerHTML = pct + '% • <span style="color:var(--primary);font-weight:700;">On Track</span> (' + done + '/' + total + ' done)';
+        } else {
+          perfEl.innerHTML = pct + '% • <span style="color:var(--warning);font-weight:700;">In Progress</span> (' + done + '/' + total + ' done)';
+        }
+      }
+
+      // ── 2. Productivity (Hero Card 2) ──
+      var prodRing = document.getElementById('mc-stat-ring-productivity');
+      var prodRingPct = document.getElementById('mc-ring-pct-productivity');
+      var prodHeroEl = document.getElementById('mc-stat-productivity-hero');
+
+      if (prodRing) {
+        prodRing.style.setProperty('--percentage', pct);
+        prodRing.style.setProperty('--ring-color', '#6366F1');
+      }
+      if (prodRingPct) {
+        prodRingPct.textContent = pct + '%';
+      }
+
+      if (prodHeroEl) {
+        if (total === 0) {
+          prodHeroEl.textContent = '100% velocity • All caught up';
+        } else if (activeTasks.length === 0) {
+          prodHeroEl.innerHTML = 'All ' + done + ' completed • <span style="color:var(--success);font-weight:700;">100% peak velocity</span>';
+        } else {
+          prodHeroEl.innerHTML = done + '/' + total + ' completed • <span style="color:var(--primary);font-weight:700;">' + pct + '% velocity</span>';
+        }
+      }
+
+      // ── 3. Personal Attendance (Hero Card 3) ──
+      var attRing = document.getElementById('mc-stat-ring-attendance');
+      var attRingPct = document.getElementById('mc-ring-pct-attendance');
+      var attEl = document.getElementById('mc-stat-attendance');
+
+      var attRecords = [];
+      try {
+        var rawAtt = localStorage.getItem('verde_os_team_attendance');
+        if (rawAtt) attRecords = JSON.parse(rawAtt);
+      } catch(e) {}
+
+      var myEmpId = userId;
+      try {
+        var su = window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function' ? window.VERDE_SESSION.getUser() : null;
+        if (su && (su.userId || su.id)) myEmpId = su.userId || su.id;
+      } catch(e) {}
+
+      var userAttRecords = (attRecords || []).filter(function(r) {
+        if (!r) return false;
+        var rId = String(r.empId || '').toLowerCase();
+        var uId = String(myEmpId || '').toLowerCase();
+        var uName = String(userName || '').toLowerCase();
+        var rName = String(r.employeeName || r.name || '').toLowerCase();
+        return (rId && uId && (rId === uId || rId.includes(uId) || uId.includes(rId))) ||
+               (rName && uName && (rName.includes(uName) || uName.includes(rName)));
+      });
+
+      var attPct = 100;
+      var attColor = 'var(--success)';
+      var attText = '100% • <span style="color:var(--success);font-weight:700;">On Track</span> (Full Attendance)';
+
+      if (userAttRecords.length > 0) {
+        var presentCount = userAttRecords.filter(function(r) {
+          var s = String(r.status || '').toLowerCase();
+          return s === 'present' || s === 'late' || s === 'half day';
+        }).length;
+        var totalAtt = userAttRecords.length;
+        attPct = Math.round((presentCount / totalAtt) * 100);
+        
+        if (attPct >= 95) {
+          attColor = 'var(--success)';
+          attText = attPct + '% • <span style="color:var(--success);font-weight:700;">Excellent</span> (' + presentCount + '/' + totalAtt + ' days)';
+        } else if (attPct >= 80) {
+          attColor = 'var(--primary)';
+          attText = attPct + '% • <span style="color:var(--primary);font-weight:700;">On Track</span> (' + presentCount + '/' + totalAtt + ' days)';
+        } else {
+          attColor = 'var(--warning)';
+          attText = attPct + '% • <span style="color:var(--warning);font-weight:700;">Review Needed</span> (' + presentCount + '/' + totalAtt + ' days)';
+        }
+      }
+
+      if (attRing) {
+        attRing.style.setProperty('--percentage', attPct);
+        attRing.style.setProperty('--ring-color', attColor);
+      }
+      if (attRingPct) attRingPct.textContent = attPct + '%';
+      if (attEl) attEl.innerHTML = attText;
+
+      // ── 3. Today's Focus (Hero Card 3) ──
       var focusEl = document.getElementById('mc-stat-focus');
       if (focusEl) {
         if (overdueTasks.length > 0) {
@@ -348,41 +474,42 @@
         } else if (activeTasks.length > 0) {
           focusEl.textContent = activeTasks.length + ' active task' + (activeTasks.length > 1 ? 's' : '') + ' in progress';
         } else {
-          focusEl.textContent = 'All deliverables on schedule ✔';
+          focusEl.textContent = 'All deliverables on schedule';
         }
       }
 
-      // ── 2. Critical Items (Hero Card 2) ──
-      var critEl = document.getElementById('mc-stat-critical');
-      if (critEl) {
-        var topCriticalTask = overdueTasks.length > 0 ? overdueTasks[0] : (criticalTasks.length > 0 ? criticalTasks[0] : null);
-        var overdueProjects = projects.filter(function(p) {
-          if (!p.dueDate || p.status === 'Completed' || p.progress === 100) return false;
-          var pd = new Date(p.dueDate);
-          return !isNaN(pd.getTime()) && pd < todayStart;
-        });
+      // ── 4. AI Recommendation (Hero Card 4) ──
+      var aiStatEl = document.getElementById('mc-stat-ai');
+      var aiBannerEl = document.getElementById('mc-ai-text');
+      var topTask = overdueTasks.length > 0 ? overdueTasks[0] : (dueTodayTasks.length > 0 ? dueTodayTasks[0] : (criticalTasks.length > 0 ? criticalTasks[0] : (activeTasks.length > 0 ? activeTasks[0] : null)));
 
-        if (overdueProjects.length > 0) {
-          critEl.textContent = esc(overdueProjects[0].name) + ' project overdue';
-        } else if (topCriticalTask) {
-          var tTitle = esc(topCriticalTask.title || topCriticalTask.name || 'Task');
-          critEl.textContent = tTitle + (isOverdue(topCriticalTask) ? ' (overdue)' : ' requires review');
-        } else {
-          critEl.textContent = 'No critical risks detected ✔';
-        }
+      var aiCardText = '';
+      if (overdueTasks.length > 0 && topTask) {
+        aiCardText = 'Overdue: Resolve "' + esc(topTask.title || topTask.name) + '" first';
+      } else if (dueTodayTasks.length > 0 && topTask) {
+        aiCardText = 'Due Today: Finish "' + esc(topTask.title || topTask.name) + '"';
+      } else if (criticalTasks.length > 0 && topTask) {
+        aiCardText = 'High Priority: Focus on "' + esc(topTask.title || topTask.name) + '"';
+      } else if (activeTasks.length > 0 && topTask) {
+        aiCardText = 'On Track: Continue "' + esc(topTask.title || topTask.name) + '"';
+      } else {
+        aiCardText = 'All deliverables completed — roadmap clear';
       }
 
-      // ── 3. Today's Mission ──
-      var total = relevantTasks.length;
-      var done = completedTasks.length;
-      var remaining = total - done;
-      var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      if (aiStatEl) {
+        aiStatEl.textContent = aiCardText;
+      }
+      if (aiBannerEl) {
+        aiBannerEl.innerHTML = '<strong>AI RECOMMENDATION</strong><br>' + aiCardText;
+      }
 
+      // ── 5. Today's Mission ──
+      var pctMission = total > 0 ? Math.round((done / total) * 100) : 0;
       var pctEl = document.getElementById('mc-progress-pct');
-      if (pctEl) pctEl.textContent = pct + '%';
+      if (pctEl) pctEl.textContent = pctMission + '%';
 
       var ringEl = document.getElementById('mc-progress-ring');
-      if (ringEl) ringEl.style.setProperty('--percentage', pct);
+      if (ringEl) ringEl.style.setProperty('--percentage', pctMission);
 
       var doneEl = document.getElementById('mc-tasks-done');
       if (doneEl) doneEl.innerHTML = done + '<span style="font-size:14px;color:var(--text-3);font-weight:600;">/' + total + '</span>';
@@ -391,44 +518,41 @@
       if (remEl) remEl.textContent = remaining;
 
       var prodEl = document.getElementById('mc-productivity');
-      if (prodEl) prodEl.textContent = pct;
+      if (prodEl) prodEl.textContent = pctMission;
 
-      // ── 4. AI Recommendation (Pure Data Intelligence) ──
-      var aiEl = document.getElementById('mc-ai-text');
-      if (aiEl) {
-        var rec = '';
-        if (overdueTasks.length > 0) {
-          rec = 'Focus on <strong>' + esc(overdueTasks[0].title || overdueTasks[0].name) + '</strong> first — it is overdue and needs immediate resolution.';
-          if (overdueTasks.length > 1) {
-            rec += ' There are ' + (overdueTasks.length - 1) + ' additional overdue items in the queue.';
-          }
-        } else if (dueTodayTasks.length > 0) {
-          rec = 'Prioritize <strong>' + esc(dueTodayTasks[0].title || dueTodayTasks[0].name) + '</strong> — scheduled for completion today.';
-          if (dueTodayTasks.length > 1) {
-            rec += ' Complete the remaining ' + (dueTodayTasks.length - 1) + ' deliverables before end of day.';
-          }
-        } else if (criticalTasks.length > 0) {
-          rec = 'High priority focus: <strong>' + esc(criticalTasks[0].title || criticalTasks[0].name) + '</strong> (' + esc(criticalTasks[0].priority) + ' priority deliverable).';
-        } else if (activeTasks.length > 0) {
-          rec = 'Deliverables on track! Continue execution on <strong>' + esc(activeTasks[0].title || activeTasks[0].name) + '</strong>.';
-        } else {
-          rec = 'All tasks completed! Review active project milestones or plan upcoming client sprints.';
-        }
-        aiEl.innerHTML = '<strong>AI RECOMMENDATION</strong><br>' + rec;
-      }
-
-      // ── 5. Pinned Tasks ──
+      // ── 6. Pinned Tasks ──
       renderPinnedTasks(activeTasks);
 
-      // ── 6. Event Dots for Calendar ──
+      // ── 7. Event Dots for Calendar ──
       var allEventDates = collectEventDates();
       renderCalendar(calViewYear, calViewMonth, allEventDates);
 
     }).catch(function() {
+      var perfEl = document.getElementById('mc-stat-performance');
+      if (perfEl) perfEl.textContent = '100% • Optimal';
+      var perfRing = document.getElementById('mc-stat-ring-performance');
+      if (perfRing) perfRing.style.setProperty('--percentage', 100);
+      var perfRingPct = document.getElementById('mc-ring-pct-performance');
+      if (perfRingPct) perfRingPct.textContent = '100%';
+
+      var prodHeroEl = document.getElementById('mc-stat-productivity-hero');
+      if (prodHeroEl) prodHeroEl.textContent = '100% velocity';
+      var prodRing = document.getElementById('mc-stat-ring-productivity');
+      if (prodRing) prodRing.style.setProperty('--percentage', 100);
+      var prodRingPct = document.getElementById('mc-ring-pct-productivity');
+      if (prodRingPct) prodRingPct.textContent = '100%';
+
+      var attEl = document.getElementById('mc-stat-attendance');
+      if (attEl) attEl.innerHTML = '100% • <span style="color:var(--success);font-weight:700;">On Track</span>';
+      var attRing = document.getElementById('mc-stat-ring-attendance');
+      if (attRing) attRing.style.setProperty('--percentage', 100);
+      var attRingPct = document.getElementById('mc-ring-pct-attendance');
+      if (attRingPct) attRingPct.textContent = '100%';
+
       var focusEl = document.getElementById('mc-stat-focus');
-      if (focusEl) focusEl.textContent = 'All deliverables on schedule ✔';
-      var critEl = document.getElementById('mc-stat-critical');
-      if (critEl) critEl.textContent = 'No critical risks detected ✔';
+      if (focusEl) focusEl.textContent = 'All deliverables on schedule';
+      var aiStatEl = document.getElementById('mc-stat-ai');
+      if (aiStatEl) aiStatEl.textContent = 'All deliverables on schedule';
     });
   }
 
@@ -504,9 +628,14 @@
       ? window.VerdeServices.Crm.getLeads()
       : Promise.resolve(JSON.parse(localStorage.getItem('verde_os_crm_leads') || '[]'));
 
-    Promise.all([pMeetings, pLeads]).then(function(results) {
+    var pPartners = (window.VerdeServices && window.VerdeServices.Crm && window.VerdeServices.Crm.getPartners)
+      ? window.VerdeServices.Crm.getPartners()
+      : Promise.resolve(JSON.parse(localStorage.getItem('verde_os_crm_partners') || '[]'));
+
+    Promise.all([pMeetings, pLeads, pPartners]).then(function(results) {
       var baseMeetings = results[0] || [];
       var leads = results[1] || [];
+      var partners = results[2] || [];
 
       var allMeetings = [];
       baseMeetings.forEach(function(m) {
@@ -514,7 +643,7 @@
           allMeetings.push({
             time: m.time || '10:00',
             title: m.purpose || m.title || 'Meeting',
-            sub: m.client || m.attendees || 'Team',
+            sub: (m.isPartner ? '[Partner] ' : '') + (m.client || m.attendees || 'Team'),
             status: m.status || 'Confirmed',
             date: m.date || ''
           });
@@ -529,6 +658,22 @@
                 time: m.time || '14:00',
                 title: m.notes || m.purpose || 'Client Discussion',
                 sub: lead.company || lead.name || 'Client',
+                status: m.status || 'Scheduled',
+                date: m.date || ''
+              });
+            }
+          });
+        }
+      });
+
+      partners.forEach(function(partner) {
+        if (partner.meetings && partner.meetings.length > 0) {
+          partner.meetings.forEach(function(m) {
+            if (m.status !== 'Completed' && m.status !== 'Cancelled') {
+              allMeetings.push({
+                time: m.time || '11:00',
+                title: m.notes || m.purpose || 'Partner Sync',
+                sub: (partner.company || partner.contactPerson) + ' (Partner)',
                 status: m.status || 'Scheduled',
                 date: m.date || ''
               });
@@ -784,15 +929,15 @@
     } catch(e) {}
 
     try {
-      var rawNotifs = localStorage.getItem('verde_os_notifications');
-      if (rawNotifs) {
-        var notifs = JSON.parse(rawNotifs);
-        notifs.filter(function(n) { return !n.read && (n.type === 'alert' || (n.title && n.title.toLowerCase().includes('leave'))); }).forEach(function(n) {
+      var rawLeaves = localStorage.getItem('verde_os_team_leaves');
+      if (rawLeaves) {
+        var leaves = JSON.parse(rawLeaves);
+        leaves.filter(function(l) { return l.status === 'Pending'; }).forEach(function(l) {
           approvals.push({
-            id: n.id,
+            id: l.id,
             type: 'leave',
-            title: n.title || 'Leave Request',
-            sub: n.subtitle || n.desc || 'Pending administrative review'
+            title: 'Leave Request (' + l.type + ')',
+            sub: l.empId + ' - ' + l.days + ' days'
           });
         });
       }
@@ -801,7 +946,7 @@
     if (badge) badge.textContent = approvals.length;
 
     if (approvals.length === 0) {
-      container.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:20px 0;text-align:center;">No pending approvals ✔</div>';
+      container.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:20px 0;text-align:center;">No pending approvals</div>';
       return;
     }
 
@@ -848,7 +993,7 @@
           var remaining = container.querySelectorAll('.mc-approval-item').length;
           if (badge) badge.textContent = remaining;
           if (remaining === 0) {
-            container.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:20px 0;text-align:center;">No pending approvals ✔</div>';
+            container.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:20px 0;text-align:center;">No pending approvals</div>';
           }
           syncDashboardWithFinance();
         });
@@ -872,7 +1017,7 @@
           var remaining = container.querySelectorAll('.mc-approval-item').length;
           if (badge) badge.textContent = remaining;
           if (remaining === 0) {
-            container.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:20px 0;text-align:center;">No pending approvals ✔</div>';
+            container.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:20px 0;text-align:center;">No pending approvals</div>';
           }
           syncDashboardWithFinance();
         });
