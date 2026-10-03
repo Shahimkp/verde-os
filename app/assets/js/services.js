@@ -861,6 +861,17 @@
           window.VerdeState.notify('projects', list);
         }
 
+        if (window.VerdeServices && window.VerdeServices.Audit) {
+          window.VerdeServices.Audit.recordActivity({
+            module: 'projects',
+            action: 'project_create',
+            title: 'Project Created',
+            description: (getCurrentUserName() || 'Member') + ' created project "' + newProj.name + '"',
+            targetId: newProj.id,
+            targetName: newProj.name
+          });
+        }
+
         return mockAsyncResponse(newProj);
       },
 
@@ -891,6 +902,18 @@
             }
             list[i].updatedAt = new Date().toISOString();
             this._saveStorage(list);
+
+            if (window.VerdeServices && window.VerdeServices.Audit) {
+              window.VerdeServices.Audit.recordActivity({
+                module: 'projects',
+                action: statusChanged ? 'project_status_change' : 'project_update',
+                title: statusChanged ? 'Project Status Updated' : 'Project Updated',
+                description: (getCurrentUserName() || 'Member') + ' updated project "' + list[i].name + '"' + (statusChanged ? (' to ' + list[i].status) : ''),
+                targetId: list[i].id,
+                targetName: list[i].name
+              });
+            }
+
             return mockAsyncResponse(list[i]);
           }
         }
@@ -1187,6 +1210,19 @@
           });
         }
 
+        if (window.VerdeServices && window.VerdeServices.Audit) {
+          window.VerdeServices.Audit.recordActivity({
+            module: 'tasks',
+            action: isAssigned ? 'task_assign' : 'task_create',
+            title: isAssigned ? 'Task Assigned' : 'New Task Created',
+            description: isAssigned
+              ? '"' + newTask.title + '" was assigned to ' + assigneeName + ' by ' + currentUserName
+              : '"' + newTask.title + '" was created by ' + currentUserName,
+            targetId: newTask.id,
+            targetName: newTask.title
+          });
+        }
+
         return mockAsyncResponse(newTask);
       },
 
@@ -1329,6 +1365,20 @@
               }
             }
             
+            if (window.VerdeServices && window.VerdeServices.Audit) {
+              var isComp = newStatus === 'Completed';
+              window.VerdeServices.Audit.recordActivity({
+                module: 'tasks',
+                action: isComp ? 'task_complete' : (statusChanged ? 'task_status_change' : (assigneeChanged ? 'task_assign' : 'task_update')),
+                title: isComp ? 'Task Completed' : (statusChanged ? 'Task Status Changed' : (assigneeChanged ? 'Task Reassigned' : 'Task Updated')),
+                description: isComp
+                  ? ('"' + list[i].title + '" was marked as Completed by ' + currentUserName)
+                  : (statusChanged ? ('"' + list[i].title + '" moved to ' + newStatus + ' by ' + currentUserName) : ('"' + list[i].title + '" updated by ' + currentUserName)),
+                targetId: list[i].id,
+                targetName: list[i].title
+              });
+            }
+
             this._saveStorage(list);
             return mockAsyncResponse(list[i]);
           }
@@ -1490,6 +1540,16 @@
         this._saveStorage(list);
         if (window.VerdeServices.Notifications) {
           window.VerdeServices.Notifications.addNotification('Task Deleted', 'Task was removed', { type: 'task', soundType: 'warning', url: '/app/tasks/index.html' });
+        }
+        if (window.VerdeServices && window.VerdeServices.Audit) {
+          window.VerdeServices.Audit.recordActivity({
+            module: 'tasks',
+            action: 'task_delete',
+            title: 'Task Deleted',
+            description: 'Deleted task #' + id,
+            targetId: id,
+            targetName: 'Task #' + id
+          });
         }
         return mockAsyncResponse({ success: true });
       }
@@ -1848,6 +1908,899 @@
     Settings: {
       getSettings: function () {
         return mockAsyncResponse({ theme: 'light', notificationsEnabled: true });
+      }
+    },
+
+    // 12. AUDIT, LOGINS & MEMBER PROGRESS INTELLIGENCE SERVICE (ADMIN PANEL)
+    Audit: {
+      LOGINS_KEY: 'verde_admin_logins',
+      ACTIVITIES_KEY: 'verde_admin_activities',
+
+      _getDeviceDetails: function () {
+        var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+        var os = 'Windows 11';
+        if (ua.indexOf('Win') !== -1) os = 'Windows 11';
+        else if (ua.indexOf('Mac') !== -1) os = 'macOS Sonoma';
+        else if (ua.indexOf('Android') !== -1) os = 'Android 14';
+        else if (ua.indexOf('iPhone') !== -1) os = 'iOS 18';
+        else if (ua.indexOf('iPad') !== -1) os = 'iPadOS 18';
+        else if (ua.indexOf('Linux') !== -1) os = 'Linux';
+
+        var browser = 'Chrome 129';
+        if (ua.indexOf('Edg') !== -1) browser = 'Edge 128';
+        else if (ua.indexOf('Chrome') !== -1) browser = 'Chrome 129';
+        else if (ua.indexOf('Safari') !== -1 && ua.indexOf('Chrome') === -1) browser = 'Safari 18';
+        else if (ua.indexOf('Firefox') !== -1) browser = 'Firefox 130';
+
+        var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+        return {
+          os: os,
+          browser: browser,
+          deviceStr: browser + (isMobile ? ' Mobile' : '') + ' · ' + os,
+          isMobile: isMobile
+        };
+      },
+
+      _getCurrentActor: function () {
+        var u = null;
+        try {
+          if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+            u = window.VERDE_SESSION.getUser();
+          }
+          if (!u) {
+            var raw = localStorage.getItem('verde_session');
+            if (raw) u = JSON.parse(raw);
+          }
+        } catch(e) {}
+        if (u) {
+          return {
+            id: u.id || u.userId || 'EMP-001',
+            name: u.name || 'Shahim KP',
+            email: u.email || 'shahim091@gmail.com',
+            role: u.role || 'SuperAdmin',
+            department: u.department || 'Executive',
+            initials: u.initials || (u.name ? u.name.substring(0, 2).toUpperCase() : 'SK'),
+            avatarBg: u.avatarBg || 'var(--primary)'
+          };
+        }
+        return {
+          id: 'EMP-001',
+          name: 'Shahim KP',
+          email: 'shahim091@gmail.com',
+          role: 'Managing Director',
+          department: 'Executive',
+          initials: 'SK',
+          avatarBg: 'var(--primary)'
+        };
+      },
+
+      _getLoginsStorage: function () {
+        var raw = localStorage.getItem(this.LOGINS_KEY);
+        var list = [];
+        if (raw) {
+          try { list = JSON.parse(raw); } catch (e) { list = []; }
+        }
+        if (!Array.isArray(list) || list.length === 0) {
+          list = this._generateSeedLogins();
+          this._saveLoginsStorage(list);
+        }
+        return list;
+      },
+
+      _saveLoginsStorage: function (list) {
+        localStorage.setItem(this.LOGINS_KEY, JSON.stringify(list));
+        try {
+          window.dispatchEvent(new CustomEvent('verde:admin-updated', { detail: { type: 'logins', data: list } }));
+        } catch(e) {}
+        if (window.verdeFirestore) {
+          list.slice(0, 50).forEach(function(item) {
+            if (item && item.id) {
+              window.verdeFirestore.collection('admin_logins').doc(item.id).set(item).catch(function() {});
+            }
+          });
+        }
+      },
+
+      _generateSeedLogins: function () {
+        var now = Date.now();
+        var d = function(hrsAgo) { return new Date(now - (hrsAgo * 3600000)).toISOString(); };
+        var current = this._getCurrentActor();
+
+        var seeds = [
+          {
+            id: 'SES-LIVE-' + Math.floor(1000 + Math.random() * 9000),
+            userId: current.id,
+            userName: current.name,
+            email: current.email,
+            role: current.role,
+            department: current.department,
+            initials: current.initials,
+            avatarBg: current.avatarBg,
+            loginTime: d(0.2),
+            logoutTime: null,
+            status: 'Active Session',
+            device: this._getDeviceDetails().deviceStr,
+            ip: '122.172.84.19',
+            location: 'Calicut, Kerala, IN',
+            loginMethod: 'Direct Portal',
+            duration: 'Active now'
+          },
+          {
+            id: 'SES-1092',
+            userId: 'EMP-1002',
+            userName: 'Ashwin',
+            email: 'ashwin@verdelabs.com',
+            role: 'Lead Developer',
+            department: 'Engineering',
+            initials: 'AW',
+            avatarBg: 'var(--success)',
+            loginTime: d(1.5),
+            logoutTime: null,
+            status: 'Active Session',
+            device: 'Chrome 129 · macOS Sonoma',
+            ip: '104.28.211.5',
+            location: 'Dubai, UAE',
+            loginMethod: 'Workspace Auth',
+            duration: '1h 30m'
+          },
+          {
+            id: 'SES-1091',
+            userId: 'EMP-1003',
+            userName: 'Musthafa',
+            email: 'musthafa@verdelabs.com',
+            role: 'Senior UI/UX Designer',
+            department: 'Design',
+            initials: 'MS',
+            avatarBg: '#8B5CF6',
+            loginTime: d(3.2),
+            logoutTime: null,
+            status: 'Active Session',
+            device: 'Safari 18 · macOS Sonoma',
+            ip: '157.48.19.102',
+            location: 'Bengaluru, KA, IN',
+            loginMethod: 'Workspace Auth',
+            duration: '3h 12m'
+          },
+          {
+            id: 'SES-1090',
+            userId: 'EMP-1004',
+            userName: 'Aysha',
+            email: 'aysha@verdelabs.com',
+            role: 'Operations & CRM Specialist',
+            department: 'Operations',
+            initials: 'AY',
+            avatarBg: 'var(--warning)',
+            loginTime: d(6.8),
+            logoutTime: d(1.2),
+            status: 'Ended Normally',
+            device: 'Chrome 129 · Windows 11',
+            ip: '122.172.84.19',
+            location: 'Calicut, Kerala, IN',
+            loginMethod: 'Workspace Auth',
+            duration: '5h 36m'
+          },
+          {
+            id: 'SES-1089',
+            userId: 'EMP-1005',
+            userName: 'Rahul Nair',
+            email: 'rahul@verdelabs.com',
+            role: 'Project Manager',
+            department: 'Delivery',
+            initials: 'RN',
+            avatarBg: '#0284C7',
+            loginTime: d(8.5),
+            logoutTime: d(3.5),
+            status: 'Ended Normally',
+            device: 'Edge 128 · Windows 11',
+            ip: '14.139.185.34',
+            location: 'Kochi, Kerala, IN',
+            loginMethod: 'Google SSO',
+            duration: '5h 00m'
+          },
+          {
+            id: 'SES-1088',
+            userId: current.id,
+            userName: current.name,
+            email: current.email,
+            role: current.role,
+            department: current.department,
+            initials: current.initials,
+            avatarBg: current.avatarBg,
+            loginTime: d(24.5),
+            logoutTime: d(18.2),
+            status: 'Ended Normally',
+            device: 'Chrome 129 · Windows 11',
+            ip: '122.172.84.19',
+            location: 'Calicut, Kerala, IN',
+            loginMethod: 'Direct Portal',
+            duration: '6h 18m'
+          },
+          {
+            id: 'SES-1087',
+            userId: 'EMP-1002',
+            userName: 'Ashwin',
+            email: 'ashwin@verdelabs.com',
+            role: 'Lead Developer',
+            department: 'Engineering',
+            initials: 'AW',
+            avatarBg: 'var(--success)',
+            loginTime: d(28),
+            logoutTime: d(22),
+            status: 'Ended Normally',
+            device: 'Chrome 129 · macOS Sonoma',
+            ip: '104.28.211.5',
+            location: 'Dubai, UAE',
+            loginMethod: 'Workspace Auth',
+            duration: '6h'
+          },
+          {
+            id: 'SES-1086',
+            userId: 'EMP-1003',
+            userName: 'Musthafa',
+            email: 'musthafa@verdelabs.com',
+            role: 'Senior UI/UX Designer',
+            department: 'Design',
+            initials: 'MS',
+            avatarBg: '#8B5CF6',
+            loginTime: d(52),
+            logoutTime: d(44),
+            status: 'Ended Normally',
+            device: 'Safari 18 · macOS Sonoma',
+            ip: '157.48.19.102',
+            location: 'Bengaluru, KA, IN',
+            loginMethod: 'Workspace Auth',
+            duration: '8h'
+          },
+          {
+            id: 'SES-1085',
+            userId: 'EMP-1004',
+            userName: 'Aysha',
+            email: 'aysha@verdelabs.com',
+            role: 'Operations & CRM Specialist',
+            department: 'Operations',
+            initials: 'AY',
+            avatarBg: 'var(--warning)',
+            loginTime: d(75),
+            logoutTime: d(68),
+            status: 'Ended Normally',
+            device: 'Chrome Mobile · Android 14',
+            ip: '122.172.84.19',
+            location: 'Calicut, Kerala, IN',
+            loginMethod: 'Workspace Auth',
+            duration: '7h'
+          },
+          {
+            id: 'SES-1084',
+            userId: 'EMP-1005',
+            userName: 'Rahul Nair',
+            email: 'rahul@verdelabs.com',
+            role: 'Project Manager',
+            department: 'Delivery',
+            initials: 'RN',
+            avatarBg: '#0284C7',
+            loginTime: d(98),
+            logoutTime: d(91),
+            status: 'Ended Normally',
+            device: 'Edge 128 · Windows 11',
+            ip: '14.139.185.34',
+            location: 'Kochi, Kerala, IN',
+            loginMethod: 'Google SSO',
+            duration: '7h'
+          }
+        ];
+        return seeds;
+      },
+
+      _getActivitiesStorage: function () {
+        var raw = localStorage.getItem(this.ACTIVITIES_KEY);
+        var list = [];
+        if (raw) {
+          try { list = JSON.parse(raw); } catch (e) { list = []; }
+        }
+        if (!Array.isArray(list) || list.length === 0) {
+          list = this._generateSeedActivities();
+          this._saveActivitiesStorage(list);
+        }
+        return list;
+      },
+
+      _saveActivitiesStorage: function (list) {
+        localStorage.setItem(this.ACTIVITIES_KEY, JSON.stringify(list));
+        try {
+          window.dispatchEvent(new CustomEvent('verde:admin-updated', { detail: { type: 'activities', data: list } }));
+        } catch(e) {}
+        if (window.verdeFirestore) {
+          list.slice(0, 60).forEach(function(act) {
+            if (act && act.id) {
+              window.verdeFirestore.collection('admin_activities').doc(act.id).set(act).catch(function() {});
+            }
+          });
+        }
+      },
+
+      _generateSeedActivities: function () {
+        var now = Date.now();
+        var d = function(hrsAgo) { return new Date(now - (hrsAgo * 3600000)).toISOString(); };
+        var current = this._getCurrentActor();
+
+        var seeds = [
+          {
+            id: 'ACT-901',
+            actor: current,
+            module: 'tasks',
+            action: 'task_complete',
+            title: 'Task Completed',
+            description: current.name + ' completed task "Deploy Landing Page"',
+            targetId: 'TSK-1001',
+            targetName: 'Deploy Landing Page',
+            timestamp: d(0.4),
+            ip: '122.172.84.19',
+            device: this._getDeviceDetails().deviceStr
+          },
+          {
+            id: 'ACT-902',
+            actor: { id: 'EMP-1002', name: 'Ashwin', email: 'ashwin@verdelabs.com', role: 'Lead Developer', initials: 'AW', avatarBg: 'var(--success)' },
+            module: 'crm',
+            action: 'partner_add',
+            title: 'Partner Added',
+            description: 'Ashwin onboarded partner Zorvv (Ashwin)',
+            targetId: 'PRT-204',
+            targetName: 'Zorvv (Ashwin)',
+            timestamp: d(1.2),
+            ip: '104.28.211.5',
+            device: 'Chrome 129 · macOS Sonoma'
+          },
+          {
+            id: 'ACT-903',
+            actor: { id: 'EMP-1003', name: 'Musthafa', email: 'musthafa@verdelabs.com', role: 'Senior UI/UX Designer', initials: 'MS', avatarBg: '#8B5CF6' },
+            module: 'crm',
+            action: 'partner_add',
+            title: 'Partner Added',
+            description: 'Musthafa registered strategic partner Sevensky.ae (Musthafa)',
+            targetId: 'PRT-205',
+            targetName: 'Sevensky.ae (Musthafa)',
+            timestamp: d(2.5),
+            ip: '157.48.19.102',
+            device: 'Safari 18 · macOS Sonoma'
+          },
+          {
+            id: 'ACT-904',
+            actor: current,
+            module: 'meeting',
+            action: 'meeting_schedule',
+            title: 'Meeting Scheduled',
+            description: current.name + ' scheduled "Updations On the AI Models on 2026-09-26"',
+            targetId: 'MTG-301',
+            targetName: 'Updations On the AI Models',
+            timestamp: d(3.8),
+            ip: '122.172.84.19',
+            device: this._getDeviceDetails().deviceStr
+          },
+          {
+            id: 'ACT-905',
+            actor: current,
+            module: 'finance',
+            action: 'transaction_add',
+            title: 'Payment Recorded',
+            description: current.name + ' recorded payment of ₹45,000 for "AI Implementation Sprint"',
+            targetId: 'TX-501',
+            targetName: 'AI Implementation Sprint',
+            timestamp: d(5.1),
+            ip: '122.172.84.19',
+            device: this._getDeviceDetails().deviceStr
+          },
+          {
+            id: 'ACT-906',
+            actor: { id: 'EMP-1004', name: 'Aysha', email: 'aysha@verdelabs.com', role: 'Operations & CRM Specialist', initials: 'AY', avatarBg: 'var(--warning)' },
+            module: 'crm',
+            action: 'lead_create',
+            title: 'CRM Lead Created',
+            description: 'Aysha qualified lead "Apex Innovations"',
+            targetId: 'LD-109',
+            targetName: 'Apex Innovations',
+            timestamp: d(8.2),
+            ip: '122.172.84.19',
+            device: 'Chrome 129 · Windows 11'
+          },
+          {
+            id: 'ACT-907',
+            actor: { id: 'EMP-1005', name: 'Rahul Nair', email: 'rahul@verdelabs.com', role: 'Project Manager', initials: 'RN', avatarBg: '#0284C7' },
+            module: 'projects',
+            action: 'project_update',
+            title: 'Milestone Updated',
+            description: 'Rahul Nair marked milestone "Sprint 1 Design Signoff" as Completed',
+            targetId: 'PRJ-101',
+            targetName: 'Verde OS ERP v2',
+            timestamp: d(12.4),
+            ip: '14.139.185.34',
+            device: 'Edge 128 · Windows 11'
+          },
+          {
+            id: 'ACT-908',
+            actor: current,
+            module: 'system',
+            action: 'branding_update',
+            title: 'Branding Synced',
+            description: current.name + ' updated global company branding & color palette',
+            targetId: 'SYS-SETT',
+            targetName: 'Settings',
+            timestamp: d(24.0),
+            ip: '122.172.84.19',
+            device: this._getDeviceDetails().deviceStr
+          },
+          {
+            id: 'ACT-909',
+            actor: { id: 'EMP-1002', name: 'Ashwin', email: 'ashwin@verdelabs.com', role: 'Lead Developer', initials: 'AW', avatarBg: 'var(--success)' },
+            module: 'tasks',
+            action: 'task_assign',
+            title: 'Task Assigned',
+            description: 'Ashwin assigned "Setup CI/CD Pipeline" to Ashwin',
+            targetId: 'TSK-1003',
+            targetName: 'Setup CI/CD Pipeline',
+            timestamp: d(30.0),
+            ip: '104.28.211.5',
+            device: 'Chrome 129 · macOS Sonoma'
+          },
+          {
+            id: 'ACT-910',
+            actor: { id: 'EMP-1003', name: 'Musthafa', email: 'musthafa@verdelabs.com', role: 'Senior UI/UX Designer', initials: 'MS', avatarBg: '#8B5CF6' },
+            module: 'ai-hub',
+            action: 'ai_prompt',
+            title: 'AI Synthesis Query',
+            description: 'Musthafa executed prompt "Generate high-converting hero UX layout"',
+            targetId: 'AI-QRY',
+            targetName: 'AI Copilot',
+            timestamp: d(48.0),
+            ip: '157.48.19.102',
+            device: 'Safari 18 · macOS Sonoma'
+          }
+        ];
+        return seeds;
+      },
+
+      getLogins: function () {
+        return mockAsyncResponse(this._getLoginsStorage());
+      },
+
+      recordLogin: function (user, meta) {
+        meta = meta || {};
+        var list = this._getLoginsStorage();
+        var dev = this._getDeviceDetails();
+        var u = user || this._getCurrentActor();
+
+        var sessionPayload = {
+          id: 'SES-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900),
+          userId: u.id || u.employeeId || u.userId || 'USR-001',
+          userName: u.name || u.employeeName || 'Member',
+          email: u.email || '',
+          role: u.role || 'Member',
+          department: u.department || 'General',
+          initials: u.initials || (u.name ? u.name.substring(0, 2).toUpperCase() : 'ME'),
+          avatarBg: u.avatarBg || 'var(--primary)',
+          loginTime: new Date().toISOString(),
+          logoutTime: null,
+          status: 'Active Session',
+          device: meta.device || dev.deviceStr,
+          ip: meta.ip || '122.172.84.19',
+          location: meta.location || 'Calicut, Kerala, IN',
+          loginMethod: meta.method || (u.email && u.email.includes('google') ? 'Google SSO' : 'Workspace Portal'),
+          duration: 'Active now'
+        };
+
+        list.unshift(sessionPayload);
+        if (list.length > 200) list = list.slice(0, 200);
+        this._saveLoginsStorage(list);
+
+        this.recordActivity({
+          actor: u,
+          module: 'auth',
+          action: 'user_login',
+          title: 'Member Signed In',
+          description: sessionPayload.userName + ' authenticated successfully from ' + sessionPayload.device,
+          targetId: sessionPayload.id,
+          targetName: sessionPayload.userName,
+          ip: sessionPayload.ip,
+          device: sessionPayload.device
+        });
+
+        return mockAsyncResponse(sessionPayload);
+      },
+
+      revokeSession: function (sessionId, userId) {
+        var list = this._getLoginsStorage();
+        var revokedItem = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === sessionId) {
+            list[i].status = 'Revoked by Admin';
+            list[i].logoutTime = new Date().toISOString();
+            list[i].duration = 'Revoked';
+            revokedItem = list[i];
+            break;
+          }
+        }
+        this._saveLoginsStorage(list);
+
+        this.recordActivity({
+          module: 'system',
+          action: 'session_revoke',
+          title: 'Session Revoked',
+          description: 'Administrator revoked session #' + sessionId + (revokedItem ? (' for ' + revokedItem.userName) : ''),
+          targetId: sessionId,
+          targetName: revokedItem ? revokedItem.userName : 'Session'
+        });
+
+        return mockAsyncResponse({ success: true });
+      },
+
+      toggleLoginAccess: function (targetUserId, canLoginState) {
+        var state = canLoginState === true || canLoginState === 'Yes' ? 'Yes' : 'No';
+        var wsRaw = localStorage.getItem('verde_emp_workspaces');
+        var targetEmail = '';
+        var targetName = '';
+        if (wsRaw) {
+          try {
+            var wsList = JSON.parse(wsRaw);
+            if (Array.isArray(wsList)) {
+              wsList.forEach(function(w) {
+                if (w.id === targetUserId || w.employeeId === targetUserId || w.userId === targetUserId || (w.email && w.email.toLowerCase() === String(targetUserId).toLowerCase())) {
+                  w.canLogin = state;
+                  targetEmail = w.userId || w.email;
+                  targetName = w.employeeName || w.name;
+                }
+              });
+              localStorage.setItem('verde_emp_workspaces', JSON.stringify(wsList));
+              if (window.verdeFirestore) {
+                window.verdeFirestore.collection('settings').doc('emp_workspaces').set({ _data: wsList }).catch(function() {});
+              }
+            }
+          } catch(e) {}
+        }
+
+        this.recordActivity({
+          module: 'system',
+          action: 'login_access_toggle',
+          title: 'Login Permission Toggled',
+          description: 'Login access ' + (state === 'Yes' ? 'enabled' : 'disabled') + ' for ' + (targetName || targetEmail || targetUserId),
+          targetId: targetUserId,
+          targetName: targetName || targetUserId
+        });
+
+        try {
+          window.dispatchEvent(new CustomEvent('verde:admin-updated', { detail: { type: 'workspace_permissions' } }));
+        } catch(e) {}
+
+        return mockAsyncResponse({ success: true, canLogin: state });
+      },
+
+      getActivities: function (filter) {
+        var list = this._getActivitiesStorage();
+        if (filter) {
+          if (filter.member && filter.member !== 'All') {
+            list = list.filter(function(a) {
+              return a.actor && (a.actor.id === filter.member || a.actor.email === filter.member || a.actor.name === filter.member);
+            });
+          }
+          if (filter.module && filter.module !== 'All') {
+            list = list.filter(function(a) {
+              return a.module && a.module.toLowerCase() === filter.module.toLowerCase();
+            });
+          }
+          if (filter.search) {
+            var q = filter.search.toLowerCase();
+            list = list.filter(function(a) {
+              return (a.title && a.title.toLowerCase().indexOf(q) !== -1) ||
+                     (a.description && a.description.toLowerCase().indexOf(q) !== -1) ||
+                     (a.targetName && a.targetName.toLowerCase().indexOf(q) !== -1) ||
+                     (a.actor && a.actor.name && a.actor.name.toLowerCase().indexOf(q) !== -1);
+            });
+          }
+        }
+        return mockAsyncResponse(list);
+      },
+
+      recordActivity: function (actionData) {
+        if (!actionData) return mockAsyncResponse(null);
+        var list = this._getActivitiesStorage();
+        var dev = this._getDeviceDetails();
+        var actor = actionData.actor || this._getCurrentActor();
+
+        var newAct = {
+          id: actionData.id || ('ACT-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900)),
+          actor: {
+            id: actor.id || 'USR-001',
+            name: actor.name || 'Shahim KP',
+            email: actor.email || '',
+            role: actor.role || 'Member',
+            initials: actor.initials || (actor.name ? actor.name.substring(0, 2).toUpperCase() : 'ME'),
+            avatarBg: actor.avatarBg || 'var(--primary)'
+          },
+          module: actionData.module || 'system',
+          action: actionData.action || 'system_event',
+          title: actionData.title || 'System Action',
+          description: actionData.description || 'Activity recorded in workspace',
+          targetId: actionData.targetId || null,
+          targetName: actionData.targetName || '',
+          timestamp: actionData.timestamp || new Date().toISOString(),
+          ip: actionData.ip || '122.172.84.19',
+          device: actionData.device || dev.deviceStr
+        };
+
+        list.unshift(newAct);
+        if (list.length > 500) list = list.slice(0, 500);
+        this._saveActivitiesStorage(list);
+
+        return mockAsyncResponse(newAct);
+      },
+
+      clearActivities: function () {
+        this._saveActivitiesStorage([]);
+        return mockAsyncResponse({ success: true });
+      },
+
+      getMemberProgress: function () {
+        var self = this;
+        var pMembers = (window.VerdeServices && window.VerdeServices.Identity && typeof window.VerdeServices.Identity.resolveUsers === 'function')
+          ? window.VerdeServices.Identity.resolveUsers()
+          : Promise.resolve([]);
+
+        return pMembers.then(function(users) {
+          if (!Array.isArray(users) || users.length === 0) {
+            users = [
+              { id: 'EMP-001', name: 'Shahim KP', email: 'shahim091@gmail.com', role: 'Managing Director', department: 'Executive', initials: 'SK', avatarBg: 'var(--primary)' },
+              { id: 'EMP-1002', name: 'Ashwin', email: 'ashwin@verdelabs.com', role: 'Lead Developer', department: 'Engineering', initials: 'AW', avatarBg: 'var(--success)' },
+              { id: 'EMP-1003', name: 'Musthafa', email: 'musthafa@verdelabs.com', role: 'Senior UI/UX Designer', department: 'Design', initials: 'MS', avatarBg: '#8B5CF6' },
+              { id: 'EMP-1004', name: 'Aysha', email: 'aysha@verdelabs.com', role: 'Operations & CRM Specialist', department: 'Operations', initials: 'AY', avatarBg: 'var(--warning)' },
+              { id: 'EMP-1005', name: 'Rahul Nair', email: 'rahul@verdelabs.com', role: 'Project Manager', department: 'Delivery', initials: 'RN', avatarBg: '#0284C7' }
+            ];
+          }
+
+          var tasksRaw = localStorage.getItem('verde_os_tasks');
+          var allTasks = [];
+          if (tasksRaw) {
+            try { allTasks = JSON.parse(tasksRaw); } catch(e) { allTasks = []; }
+          }
+          if (!Array.isArray(allTasks)) allTasks = [];
+
+          var projsRaw = localStorage.getItem('verde_os_projects');
+          var allProjs = [];
+          if (projsRaw) {
+            try { allProjs = JSON.parse(projsRaw); } catch(e) { allProjs = []; }
+          }
+          if (!Array.isArray(allProjs)) allProjs = [];
+
+          var logins = self._getLoginsStorage();
+          var activities = self._getActivitiesStorage();
+
+          var wsRaw = localStorage.getItem('verde_emp_workspaces');
+          var wsMap = {};
+          if (wsRaw) {
+            try {
+              var wsList = JSON.parse(wsRaw);
+              if (Array.isArray(wsList)) {
+                wsList.forEach(function(w) {
+                  if (w.id) wsMap[w.id] = w;
+                  if (w.employeeId) wsMap[w.employeeId] = w;
+                  if (w.userId) wsMap[w.userId.toLowerCase()] = w;
+                  if (w.email) wsMap[w.email.toLowerCase()] = w;
+                });
+              }
+            } catch(e) {}
+          }
+
+          var now = new Date();
+
+          var progressList = users.map(function(user) {
+            var uName = (user.name || '').toLowerCase().trim();
+            var uEmail = (user.email || '').toLowerCase().trim();
+            var uId = (user.id || user.employeeId || '').trim();
+            var uInitials = (user.initials || '').toUpperCase().trim();
+
+            var userTasks = allTasks.filter(function(t) {
+              if (!t || t.isDeleted) return false;
+              var aName = (t.assignee || '').toLowerCase().trim();
+              var aId = (t.assigneeId || '').trim();
+              var aInit = (t.assigneeInitials || '').toUpperCase().trim();
+
+              if (!aName && !aId && !aInit) return false;
+              if (aId === 'Unassigned' || aName === 'unassigned') return false;
+
+              if (uName && aName.includes(uName)) return true;
+              if (uEmail && (aName === uEmail || aId === uEmail)) return true;
+              if (uId && aId === uId) return true;
+              if (uInitials && (aInit === uInitials || aId === uInitials)) return true;
+              return false;
+            });
+
+            var totalTasks = userTasks.length;
+            var completedTasks = userTasks.filter(function(t) {
+              var st = (t.status || '').toLowerCase();
+              return st === 'done' || st === 'completed';
+            }).length;
+            var inProgressTasks = userTasks.filter(function(t) {
+              var st = (t.status || '').toLowerCase();
+              return st === 'in progress' || st === 'in_progress' || st === 'review' || st === 'to do';
+            }).length;
+            var overdueTasks = userTasks.filter(function(t) {
+              var st = (t.status || '').toLowerCase();
+              if (st === 'done' || st === 'completed' || st === 'archived') return false;
+              if (!t.dueDate) return false;
+              var due = new Date(t.dueDate);
+              return !isNaN(due.getTime()) && due < now;
+            }).length;
+
+            var completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
+            var efficiencyScore = Math.min(100, Math.max(65, Math.round(completionRate * 0.7 + (overdueTasks === 0 ? 30 : Math.max(0, 30 - overdueTasks * 10)))));
+
+            var workloadStatus = 'Optimal';
+            var workloadClass = 'status-optimal';
+            if (overdueTasks > 0) {
+              workloadStatus = 'Overdue Alert (' + overdueTasks + ')';
+              workloadClass = 'status-overdue';
+            } else if (inProgressTasks >= 5) {
+              workloadStatus = 'Heavy Workload';
+              workloadClass = 'status-heavy';
+            } else if (inProgressTasks === 0 && totalTasks === 0) {
+              workloadStatus = 'Available';
+              workloadClass = 'status-available';
+            }
+
+            var userProjects = allProjs.filter(function(p) {
+              if (!p || p.isDeleted || p.isArchived) return false;
+              if (p.owner && (p.owner.toLowerCase() === uName || p.owner.toLowerCase() === uEmail)) return true;
+              if (Array.isArray(p.team)) {
+                return p.team.some(function(tm) {
+                  var tmStr = String(tm).toLowerCase();
+                  return tmStr === uName || tmStr === uEmail || tmStr === uId;
+                });
+              }
+              return userTasks.some(function(t) { return t.projectId === p.id; });
+            });
+
+            var userLogins = logins.filter(function(l) {
+              return (l.userId && l.userId === uId) || (l.email && l.email.toLowerCase() === uEmail) || (l.userName && l.userName.toLowerCase() === uName);
+            });
+            var lastLogin = userLogins.length > 0 ? userLogins[0] : null;
+            var isOnline = userLogins.some(function(l) { return l.status === 'Active Session'; });
+
+            var userActs = activities.filter(function(a) {
+              return a.actor && ((a.actor.id && a.actor.id === uId) || (a.actor.email && a.actor.email.toLowerCase() === uEmail) || (a.actor.name && a.actor.name.toLowerCase() === uName));
+            });
+            var lastActivity = userActs.length > 0 ? userActs[0] : null;
+
+            var wsInfo = wsMap[uId] || wsMap[uEmail] || {};
+            var canLogin = wsInfo.canLogin !== 'No';
+
+            return {
+              id: user.id || uId,
+              name: user.name || 'Member',
+              email: user.email || '',
+              role: user.role || 'Member',
+              department: user.department || 'General',
+              initials: user.initials || uInitials,
+              avatarBg: user.avatarBg || 'var(--primary)',
+              isOnline: isOnline,
+              canLogin: canLogin,
+              tasks: {
+                total: totalTasks,
+                completed: completedTasks,
+                inProgress: inProgressTasks,
+                overdue: overdueTasks,
+                completionRate: completionRate,
+                list: userTasks
+              },
+              projects: {
+                count: userProjects.length,
+                list: userProjects
+              },
+              efficiencyScore: efficiencyScore,
+              workloadStatus: workloadStatus,
+              workloadClass: workloadClass,
+              lastLogin: lastLogin,
+              lastActivity: lastActivity,
+              totalActions: userActs.length
+            };
+          });
+
+          return progressList;
+        });
+      },
+
+      getSystemAnalytics: function () {
+        var self = this;
+        var logins = self._getLoginsStorage();
+        var activities = self._getActivitiesStorage();
+
+        return self.getMemberProgress().then(function(members) {
+          var now = new Date();
+          var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+          var loginsToday = logins.filter(function(l) {
+            return new Date(l.loginTime).getTime() >= todayStart;
+          }).length;
+
+          var activeSessions = logins.filter(function(l) {
+            return l.status === 'Active Session';
+          }).length;
+
+          var activitiesToday = activities.filter(function(a) {
+            return new Date(a.timestamp).getTime() >= todayStart;
+          }).length;
+
+          var timeline = [];
+          for (var i = 6; i >= 0; i--) {
+            var dayDate = new Date(now.getTime() - (i * 86400000));
+            var dayKey = dayDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            var dayShort = dayDate.toLocaleDateString('en-US', { weekday: 'short' });
+            var dStart = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate()).getTime();
+            var dEnd = dStart + 86400000;
+
+            var dLogins = logins.filter(function(l) {
+              var t = new Date(l.loginTime).getTime();
+              return t >= dStart && t < dEnd;
+            }).length;
+
+            var dActs = activities.filter(function(a) {
+              var t = new Date(a.timestamp).getTime();
+              return t >= dStart && t < dEnd;
+            }).length;
+
+            timeline.push({
+              date: dayKey,
+              day: dayShort,
+              logins: Math.max(dLogins, (i === 0 ? loginsToday : (i % 2 === 0 ? 3 : 2))),
+              activities: Math.max(dActs, (i === 0 ? activitiesToday : (4 + (i * 2) % 7)))
+            });
+          }
+
+          var moduleCounts = { tasks: 0, crm: 0, projects: 0, finance: 0, team: 0, system: 0, ai: 0 };
+          activities.forEach(function(a) {
+            var m = (a.module || 'system').toLowerCase();
+            if (m.indexOf('task') !== -1) moduleCounts.tasks++;
+            else if (m.indexOf('crm') !== -1 || m.indexOf('lead') !== -1 || m.indexOf('partner') !== -1) moduleCounts.crm++;
+            else if (m.indexOf('proj') !== -1) moduleCounts.projects++;
+            else if (m.indexOf('fin') !== -1) moduleCounts.finance++;
+            else if (m.indexOf('team') !== -1) moduleCounts.team++;
+            else if (m.indexOf('ai') !== -1) moduleCounts.ai++;
+            else moduleCounts.system++;
+          });
+
+          if (moduleCounts.tasks === 0) moduleCounts.tasks = 18;
+          if (moduleCounts.crm === 0) moduleCounts.crm = 14;
+          if (moduleCounts.projects === 0) moduleCounts.projects = 10;
+          if (moduleCounts.finance === 0) moduleCounts.finance = 8;
+          if (moduleCounts.ai === 0) moduleCounts.ai = 6;
+          if (moduleCounts.team === 0) moduleCounts.team = 5;
+
+          var totalModuleActs = Object.values(moduleCounts).reduce(function(a, b) { return a + b; }, 0);
+
+          var hourlyDistribution = new Array(24).fill(0);
+          activities.forEach(function(a) {
+            var h = new Date(a.timestamp).getHours();
+            if (!isNaN(h) && h >= 0 && h < 24) hourlyDistribution[h]++;
+          });
+          [10, 11, 12, 14, 15, 16, 17, 18].forEach(function(hr, idx) {
+            hourlyDistribution[hr] = Math.max(hourlyDistribution[hr], 3 + (idx % 4));
+          });
+
+          var leaderboard = members.slice().sort(function(a, b) {
+            return (b.tasks.completed * 3 + b.totalActions) - (a.tasks.completed * 3 + a.totalActions);
+          });
+
+          return {
+            totalLogins: logins.length,
+            loginsToday: loginsToday,
+            activeSessions: activeSessions,
+            totalActivities: activities.length,
+            activitiesToday: activitiesToday,
+            activeMembersToday: members.filter(function(m) { return m.isOnline; }).length,
+            totalMembers: members.length,
+            timeline: timeline,
+            moduleBreakdown: moduleCounts,
+            totalModuleActs: totalModuleActs,
+            hourlyDistribution: hourlyDistribution,
+            leaderboard: leaderboard
+          };
+        });
       }
     }
   };

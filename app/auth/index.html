@@ -2,9 +2,10 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <title>VERDE OS Ã‚Â· Sign In</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Verde Labs · Sign In</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
@@ -13,1052 +14,45 @@
   <link rel="stylesheet" href="../assets/css/layout.css" />
   <link rel="stylesheet" href="../assets/css/components.css" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <link rel="stylesheet" href="./auth.css" />
+  <link rel="stylesheet" href="./auth.css?v=3" />
+  <link rel="stylesheet" href="./style.css?v=3" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css?v=3" />
+  <!-- Permanent removal of bottom navigation bar on login page -->
   <style>
-    /* Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
-   VERDE OS Ã¢â‚¬â€ AUTHENTICATION EXPERIENCE
-   Premium Ã‚Â· Minimal Ã‚Â· Apple-level polish
-   Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
-
-
-
-
-    html {
-      font-size: 16px;
-      -webkit-text-size-adjust: 100%
-    }
-
-    body {
-      font-family: var(--font);
-      color: var(--text-1);
-      background: var(--bg);
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      line-height: 1.5;
-      overflow: hidden;
-      height: 100vh
-    }
-
-    button,
-    input {
-      font-family: inherit;
-      font-size: inherit
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none
-    }
-
-    ::selection {
-      background: var(--primary);
-      color: #fff
-    }
-
-    /* Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
-   SPLIT LAYOUT
-   Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
-    .auth-shell {
-      display: flex;
-      height: 100vh;
-      width: 100%
-    }
-
-    /* Ã¢â€â‚¬Ã¢â€â‚¬ LEFT PANEL Ã¢â€â‚¬Ã¢â€â‚¬ */
-    .auth-left {
-      flex: 1;
-      background: #FAFAFF;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      padding: 60px 56px;
-      position: relative;
-      overflow: hidden;
-      min-width: 0;
-    }
-
-    /* Subtle geometric accents */
-    .auth-left::before {
-      content: '';
-      position: absolute;
-      top: -80px;
-      right: -80px;
-      width: 280px;
-      height: 280px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(0, 0, 138, 0.03) 0%, transparent 70%);
-      pointer-events: none;
-    }
-
-    .auth-left::after {
-      content: '';
-      position: absolute;
-      bottom: -60px;
-      left: -60px;
-      width: 220px;
-      height: 220px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(59, 130, 246, 0.03) 0%, transparent 70%);
-      pointer-events: none;
-    }
-
-    /* Decorative geometric dots */
-    .geo-dots {
-      position: absolute;
-      top: 48px;
-      right: 48px;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 12px;
-      opacity: 0.15;
-    }
-
-    .geo-dots span {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: var(--primary)
-    }
-
-    .geo-lines {
-      position: absolute;
-      bottom: 80px;
-      left: 48px;
-      opacity: 0.08;
-    }
-
-    .geo-lines span {
-      display: block;
-      height: 1px;
-      background: var(--primary);
-      margin-bottom: 8px;
-      border-radius: 1px
-    }
-
-    .auth-left-content {
-      max-width: 420px;
-      width: 100%;
-      position: relative;
-      z-index: 1
-    }
-
-    /* Logo */
-    .auth-logo {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 48px
-    }
-
-    .auth-logo-mark {
-      width: 44px;
-      height: 44px;
-      background: var(--primary);
-      border-radius: var(--r-md);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-weight: 900;
-      font-size: 18px;
-      letter-spacing: -0.5px;
-      box-shadow: 0 2px 8px rgba(0, 0, 138, 0.2);
-    }
-
-    .auth-logo-text {
-      display: flex;
-      flex-direction: column
-    }
-
-    .auth-logo-name {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text-1);
-      letter-spacing: -.4px
-    }
-
-    .auth-logo-sub {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-3);
-      letter-spacing: 1.5px;
-      text-transform: uppercase
-    }
-
-    /* Headline */
-    .auth-headline {
-      font-size: 36px;
-      font-weight: 900;
-      color: var(--text-1);
-      letter-spacing: -1px;
-      line-height: 1.15;
-      margin-bottom: 12px
-    }
-
-    .auth-headline span {
-      color: var(--primary)
-    }
-
-    .auth-subheadline {
-      font-size: 16px;
-      font-weight: 400;
-      color: var(--text-2);
-      line-height: 1.6;
-      margin-bottom: 48px
-    }
-
-    /* Feature highlights */
-    .auth-features {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      margin-bottom: 64px
-    }
-
-    .auth-feature {
-      display: flex;
-      align-items: center;
-      gap: 14px
-    }
-
-    .auth-feature-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: var(--r-sm);
-      background: var(--bg);
-      border: 1px solid var(--border-l);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .auth-feature-icon svg {
-      width: 16px;
-      height: 16px;
-      color: var(--primary);
-      stroke-width: 1.75
-    }
-
-    .auth-feature-text {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-2)
-    }
-
-    /* Footer */
-    .auth-left-footer {
-      position: absolute;
-      bottom: 32px;
-      left: 56px;
-      right: 56px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .auth-left-footer span {
-      font-size: 11px;
-      color: var(--text-3);
-      font-weight: 500
-    }
-
-    /* Ã¢â€â‚¬Ã¢â€â‚¬ RIGHT PANEL Ã¢â€â‚¬Ã¢â€â‚¬ */
-    .auth-right {
-      flex: 1;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 60px 56px;
-      position: relative;
-      min-width: 0;
-    }
-
-    /* Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
-   AUTH FORM VIEWS
-   Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
-    .auth-form-wrap {
-      width: 100%;
-      max-width: 380px;
-      position: relative
-    }
-
-    /* View Container Ã¢â‚¬â€ handles transitions */
-    .auth-view {
-      opacity: 1;
-      transform: translateY(0);
-      transition: opacity 0.3s ease, transform 0.3s ease;
-      position: relative;
-    }
-
-    .auth-view.hidden {
-      opacity: 0;
-      transform: translateY(8px);
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      pointer-events: none;
-    }
-
-    /* Header */
-    .auth-form-header {
-      margin-bottom: 32px
-    }
-
-    .auth-form-title {
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--text-1);
-      letter-spacing: -.5px;
-      margin-bottom: 4px
-    }
-
-    .auth-form-subtitle {
-      font-size: 14px;
-      color: var(--text-2);
-      font-weight: 400;
-      line-height: 1.5
-    }
-
-    /* Form Elements */
-    .form-group {
-      margin-bottom: 20px
-    }
-
-    .form-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-1);
-      margin-bottom: 6px
-    }
-
-    .form-input {
-      width: 100%;
-      padding: 11px 14px;
-      font-size: 14px;
-      color: var(--text-1);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--r-md);
-      outline: none;
-      transition: all var(--ease);
-      line-height: 1.5;
-    }
-
-    .form-input::placeholder {
-      color: var(--text-3)
-    }
-
-    .form-input:hover {
-      border-color: #D1D5DB
-    }
-
-    .form-input:focus {
-      border-color: var(--primary);
-      box-shadow: var(--shadow-focus)
-    }
-
-    .form-input.error {
-      border-color: var(--danger)
-    }
-
-    .form-input.error:focus {
-      box-shadow: var(--shadow-focus-danger)
-    }
-
-    /* Input with icon */
-    .form-input-wrap {
-      position: relative
-    }
-
-    .form-input-wrap .form-input {
-      padding-left: 40px
-    }
-
-    .form-input-wrap .input-icon {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 16px;
-      height: 16px;
-      color: var(--text-3);
-      pointer-events: none;
-      transition: color var(--ease);
-    }
-
-    .form-input-wrap:focus-within .input-icon {
-      color: var(--primary)
-    }
-
-    .form-input-wrap .input-action {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 28px;
-      height: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: none;
-      background: none;
-      cursor: pointer;
-      color: var(--text-3);
-      border-radius: 6px;
-      transition: all var(--ease);
-    }
-
-    .form-input-wrap .input-action:hover {
-      background: var(--bg-2);
-      color: var(--text-2)
-    }
-
-    .form-input-wrap .input-action svg {
-      width: 16px;
-      height: 16px
-    }
-
-    /* Error message */
-    .form-error {
-      font-size: 12px;
-      color: var(--danger);
-      font-weight: 500;
-      margin-top: 5px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      opacity: 0;
-      height: 0;
-      overflow: hidden;
-      transition: all 0.2s ease;
-    }
-
-    .form-error.show {
-      opacity: 1;
-      height: auto;
-      margin-top: 5px
-    }
-
-    .form-error svg {
-      width: 12px;
-      height: 12px;
-      flex-shrink: 0
-    }
-
-    /* Remember / Forgot row */
-    .form-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 24px
-    }
-
-    .form-check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer
-    }
-
-    .form-checkbox {
-      width: 16px;
-      height: 16px;
-      border: 2px solid var(--border);
-      border-radius: 4px;
-      appearance: none;
-      cursor: pointer;
-      transition: all var(--ease);
-      position: relative;
-      flex-shrink: 0;
-    }
-
-    .form-checkbox:checked {
-      background: var(--primary);
-      border-color: var(--primary)
-    }
-
-    .form-checkbox:checked::after {
-      content: '';
-      position: absolute;
-      left: 4px;
-      top: 1px;
-      width: 4px;
-      height: 8px;
-      border: solid #fff;
-      border-width: 0 2px 2px 0;
-      transform: rotate(45deg);
-    }
-
-    .form-checkbox:focus-visible {
-      box-shadow: var(--shadow-focus)
-    }
-
-    .form-check-label {
-      font-size: 13px;
-      color: var(--text-2);
-      font-weight: 500;
-      cursor: pointer
-    }
-
-    .form-forgot {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--primary);
-      cursor: pointer;
-      transition: color var(--ease);
-      border: none;
-      background: none;
-    }
-
-    .form-forgot:hover {
-      color: var(--primary-h)
-    }
-
-    /* Primary Button */
-    .btn-auth {
-      width: 100%;
-      padding: 12px 24px;
-      font-size: 15px;
-      font-weight: 700;
-      color: #fff;
-      background: var(--primary);
-      border: none;
-      border-radius: var(--r-md);
-      cursor: pointer;
-      transition: all var(--ease);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      position: relative;
-      overflow: hidden;
-      letter-spacing: -.1px;
-    }
-
-    .btn-auth:hover {
-      background: var(--primary-h);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 0, 138, 0.2);
-    }
-
-    .btn-auth:active {
-      transform: translateY(0);
-      box-shadow: none
-    }
-
-    .btn-auth:focus-visible {
-      box-shadow: var(--shadow-focus)
-    }
-
-    .btn-auth:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
-      box-shadow: none
-    }
-
-    .btn-auth svg {
-      width: 16px;
-      height: 16px
-    }
-
-    /* Loading state */
-    .btn-auth.loading .btn-label {
-      opacity: 0
-    }
-
-    .btn-auth .btn-spinner {
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      border: 2.5px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #fff;
-      border-radius: 50%;
-      animation: spin .6s linear infinite;
-      display: none;
-    }
-
-    .btn-auth.loading .btn-spinner {
-      display: block
-    }
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg)
-      }
-    }
-
-    /* Divider */
-    .auth-divider {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin: 24px 0;
-    }
-
-    .auth-divider span {
-      font-size: 12px;
-      color: var(--text-3);
-      font-weight: 500;
-      white-space: nowrap
-    }
-
-    .auth-divider::before,
-    .auth-divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--border-l);
-    }
-
-    /* SSO Button */
-    .btn-sso {
-      width: 100%;
-      padding: 11px 24px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-1);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--r-md);
-      cursor: pointer;
-      transition: all var(--ease);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .btn-sso:hover {
-      background: var(--bg-2);
-      border-color: #D1D5DB
-    }
-
-    .btn-sso svg {
-      width: 18px;
-      height: 18px
-    }
-
-    /* Trust indicators */
-    .auth-trust {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      margin-top: 32px;
-    }
-
-    .auth-trust-item {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    .auth-trust-item svg {
-      width: 12px;
-      height: 12px;
-      color: var(--text-3)
-    }
-
-    /* Right panel footer */
-    .auth-right-footer {
-      position: absolute;
-      bottom: 32px;
-      left: 56px;
-      right: 56px;
-      text-align: center;
-    }
-
-    .auth-right-footer span {
-      font-size: 11px;
-      color: var(--text-3);
-      font-weight: 400
-    }
-
-    /* Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
-   SUCCESS / RESET STATES
-   Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
-    .state-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: var(--r-lg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 20px;
-    }
-
-    .state-icon svg {
-      width: 24px;
-      height: 24px;
-      stroke-width: 1.75
-    }
-
-    /* Alert Banner */
-    .auth-alert {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 12px 14px;
-      border-radius: var(--r-md);
-      font-size: 13px;
-      font-weight: 500;
-      line-height: 1.5;
-      margin-bottom: 20px;
-      opacity: 0;
-      max-height: 0;
-      overflow: hidden;
-      transition: all 0.3s ease;
-    }
-
-    .auth-alert.show {
-      opacity: 1;
-      max-height: 100px;
-      margin-bottom: 20px
-    }
-
-    .auth-alert svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      margin-top: 1px
-    }
-
-    .auth-alert-error {
-      background: var(--danger-50);
-      color: #991B1B;
-      border: 1px solid #FEE2E2
-    }
-
-    .auth-alert-success {
-      background: var(--success-50);
-      color: #065F46;
-      border: 1px solid #D1FAE5
-    }
-
-    .auth-alert-warning {
-      background: var(--warning-50);
-      color: #92400E;
-      border: 1px solid #FDE68A
-    }
-
-    /* Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
-   LOADING TRANSITION SCREEN
-   Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
-    .loading-screen {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.4s ease;
-    }
-
-    .loading-screen.active {
-      opacity: 1;
-      pointer-events: all
-    }
-
-    .loading-logo {
-      width: 56px;
-      height: 56px;
-      background: var(--primary);
-      border-radius: var(--r-lg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-weight: 900;
-      font-size: 22px;
-      letter-spacing: -0.5px;
-      margin-bottom: 28px;
-      animation: logoPulse 2s ease infinite;
-      box-shadow: 0 4px 20px rgba(0, 0, 138, 0.15);
-    }
-
-    @keyframes logoPulse {
-
-      0%,
-      100% {
-        transform: scale(1);
-        box-shadow: 0 4px 20px rgba(0, 0, 138, 0.15)
-      }
-
-      50% {
-        transform: scale(1.04);
-        box-shadow: 0 6px 30px rgba(0, 0, 138, 0.25)
-      }
-    }
-
-    .loading-brand {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text-1);
-      letter-spacing: -.3px;
-      margin-bottom: 4px
-    }
-
-    .loading-sub {
-      font-size: 13px;
-      color: var(--text-3);
-      font-weight: 400;
-      margin-bottom: 32px
-    }
-
-    .loading-bar-track {
-      width: 200px;
-      height: 3px;
-      background: var(--bg-3);
-      border-radius: var(--r-full);
-      overflow: hidden;
-    }
-
-    .loading-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--primary);
-      border-radius: var(--r-full);
-      transition: width 2.5s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .loading-screen.active .loading-bar-fill {
-      width: 100%
-    }
-
-    .loading-status {
-      margin-top: 16px;
-      font-size: 12px;
-      color: var(--text-3);
-      font-weight: 500;
-      letter-spacing: .2px;
-    }
-
-    /* Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
-   OFFLINE / MAINTENANCE STATES (FULL SCREEN)
-   Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
-    .full-state {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 90;
-      text-align: center;
-      padding: 40px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.4s ease;
-    }
-
-    .full-state.active {
-      opacity: 1;
-      pointer-events: all
-    }
-
-    .full-state-icon {
-      width: 72px;
-      height: 72px;
-      border-radius: var(--r-xl);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 24px;
-    }
-
-    .full-state-icon svg {
-      width: 32px;
-      height: 32px;
-      stroke-width: 1.5
-    }
-
-    .full-state-title {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--text-1);
-      letter-spacing: -.4px;
-      margin-bottom: 8px
-    }
-
-    .full-state-desc {
-      font-size: 14px;
-      color: var(--text-2);
-      max-width: 360px;
-      line-height: 1.6;
-      margin-bottom: 28px
-    }
-
-    .full-state-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 24px;
-      font-size: 14px;
-      font-weight: 600;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: var(--r-md);
-      cursor: pointer;
-      transition: all var(--ease);
-    }
-
-    .full-state-btn:hover {
-      background: var(--primary-h);
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md)
-    }
-
-    .full-state-btn svg {
-      width: 16px;
-      height: 16px
-    }
-
-    .full-state-meta {
-      margin-top: 24px;
-      font-size: 11px;
-      color: var(--text-3);
-      font-weight: 500
-    }
-
-    .full-state-logo {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 40px;
-    }
-
-    .full-state-logo-mark {
-      width: 32px;
-      height: 32px;
-      background: var(--primary);
-      border-radius: var(--r-sm);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-weight: 900;
-      font-size: 13px;
-    }
-
-    .full-state-logo-name {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-1)
-    }
-
-    /* Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
-   RESPONSIVE
-   Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â */
-    @media(max-width:1024px) {
-      .auth-left {
-        padding: 48px 40px
-      }
-
-      .auth-right {
-        padding: 48px 40px
-      }
-
-      .auth-headline {
-        font-size: 30px
-      }
-
-      .auth-left-footer {
-        left: 40px;
-        right: 40px;
-        bottom: 24px
-      }
-
-      .auth-right-footer {
-        left: 40px;
-        right: 40px;
-        bottom: 24px
-      }
-    }
-
-    @media(max-width:860px) {
-      .auth-shell {
-        flex-direction: column
-      }
-
-      .auth-left {
-        flex: none;
-        padding: 32px 32px 24px;
-        min-height: auto;
-      }
-
-      .auth-left-content {
-        max-width: 100%
-      }
-
-      .auth-headline {
-        font-size: 24px;
-        margin-bottom: 8px
-      }
-
-      .auth-subheadline {
-        font-size: 14px;
-        margin-bottom: 24px
-      }
-
-      .auth-features {
-        flex-direction: row;
-        gap: 16px;
-        flex-wrap: wrap;
-        margin-bottom: 0
-      }
-
-      .auth-left-footer {
-        display: none
-      }
-
-      .geo-dots,
-      .geo-lines {
-        display: none
-      }
-
-      .auth-right {
-        flex: 1;
-        padding: 32px
-      }
-    }
-
-    @media(max-width:480px) {
-      .auth-right {
-        padding: 24px 20px
-      }
-
-      .auth-form-wrap {
-        max-width: 100%
-      }
-
-      .auth-trust {
-        flex-direction: column;
-        gap: 8px
-      }
+    .mobile-bottom-nav,
+    #mobile-bottom-nav,
+    nav[aria-label="Mobile Navigation"],
+    .mobile-nav-item {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      max-height: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+      opacity: 0 !important;
+      position: fixed !important;
+      bottom: -9999px !important;
+      left: -9999px !important;
+      z-index: -9999 !important;
     }
   </style>
 </head>
 
-<body>
+<body class="auth-page">
 
-  <!-- Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â MAIN AUTH SHELL Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â -->
+  <!-- ─────────────────────── MAIN AUTH SHELL ─────────────────────── -->
   <div class="auth-shell" id="authShell">
 
     <!-- Ã¢â€â‚¬Ã¢â€â‚¬ LEFT PANEL Ã¢â€â‚¬Ã¢â€â‚¬ -->
@@ -1082,7 +76,7 @@
 
         <!-- Logo -->
         <div class="auth-logo">
-          <div class="auth-logo-mark">V</div>
+          <div class="auth-logo-mark" style="overflow: hidden; padding: 0;"><img src="../assets/icons/icon-96-v2.png?v=2" alt="VERDE" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;" /></div>
           <div class="auth-logo-text">
             <span class="auth-logo-name">VERDE LABS</span>
             <span class="auth-logo-sub">Digital Solutions</span>
@@ -1090,7 +84,7 @@
         </div>
 
         <!-- Headline -->
-        <h1 class="auth-headline">Welcome to<br /><span>VERDE OS</span></h1>
+        <h1 class="auth-headline">Welcome to<br /><span>Verde Labs</span></h1>
         <p class="auth-subheadline">The Operating System for Modern Execution.</p>
 
         <!-- Features -->
@@ -1131,7 +125,7 @@
 
       <!-- Footer -->
       <div class="auth-left-footer">
-        <span>Ã‚Â© 2026 VERDE LABS</span>
+        <span>&copy; 2026 VERDE LABS</span>
         <span>All rights reserved</span>
       </div>
 
@@ -1141,11 +135,11 @@
     <div class="auth-right">
       <div class="auth-form-wrap">
 
-        <!-- Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â VIEW: LOGIN Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â -->
+        <!-- ─── VIEW: LOGIN ─── -->
         <div class="auth-view" id="view-login">
           <div class="auth-form-header">
             <h2 class="auth-form-title">Welcome back</h2>
-            <p class="auth-form-subtitle">Sign in to your VERDE OS workspace</p>
+            <p class="auth-form-subtitle">Sign in to your Verde Labs workspace</p>
           </div>
 
           <!-- Error Alert -->
@@ -1157,6 +151,17 @@
               <line x1="9" y1="9" x2="15" y2="15" />
             </svg>
             <span id="login-error-text">Invalid email or password. Please try again.</span>
+          </div>
+
+          <!-- Notification Verification Notice (Bank App style) -->
+          <div id="notifBanner" style="display:none; background:rgba(0,0,138,0.08); border:1px solid rgba(0,0,138,0.22); border-radius:12px; padding:12px 16px; margin-bottom:18px;">
+            <div style="display:flex; align-items:center; gap:8px; color:var(--primary, #00008A); font-weight:700; font-size:13px; margin-bottom:3px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>Authentication Required</span>
+            </div>
+            <p style="font-size:12px; color:var(--text-2, #64748b); line-height:1.4; margin:0;">
+              Please enter your credentials to open this notification securely.
+            </p>
           </div>
 
           <form id="loginForm" onsubmit="handleLogin(event)">
@@ -1215,7 +220,7 @@
 
             <!-- Submit -->
               <button type="submit" class="btn-auth" id="loginBtn">
-                <span class="btn-label">Sign in to VERDE OS</span>
+                <span class="btn-label">Sign in to Verde Labs</span>
                 <span class="btn-spinner"></span>
               </button>
             </form>
@@ -1263,7 +268,7 @@
           </div>
         </div>
 
-        <!-- Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â VIEW: FORGOT PASSWORD Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â -->
+        <!-- ─── VIEW: FORGOT PASSWORD ─── -->
         <div class="auth-view hidden" id="view-forgot">
           <div class="auth-form-header">
             <div class="state-icon" style="background:var(--primary-50);color:var(--primary)">
@@ -1298,10 +303,10 @@
           <button
             style="width:100%;margin-top:16px;padding:10px;font-size:13px;font-weight:600;color:var(--text-2);background:none;border:none;cursor:pointer;border-radius:var(--r-md);transition:all .2s ease"
             onmouseover="this.style.background='var(--bg-2)'" onmouseout="this.style.background='none'"
-            onclick="showView('login')">Ã¢â€ Â Back to Sign In</button>
+            onclick="showView('login')">&larr; Back to Sign In</button>
         </div>
 
-        <!-- Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â VIEW: RESET LINK SENT Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â -->
+        <!-- ═══ VIEW: RESET LINK SENT ═══ -->
         <div class="auth-view hidden" id="view-reset-sent">
           <div style="text-align:center">
             <div class="state-icon" style="background:var(--success-50);color:var(--success);margin:0 auto 20px">
@@ -1324,7 +329,7 @@
             <button
               style="width:100%;padding:10px;font-size:13px;font-weight:600;color:var(--text-2);background:none;border:none;cursor:pointer;border-radius:var(--r-md);transition:all .2s ease"
               onmouseover="this.style.background='var(--bg-2)'" onmouseout="this.style.background='none'"
-              onclick="showView('login')">Ã¢â€ Â Back to Sign In</button>
+              onclick="showView('login')">&larr; Back to Sign In</button>
           </div>
         </div>
 
@@ -1337,22 +342,22 @@
 
   </div>
 
-  <!-- Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â LOADING SCREEN Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â -->
+  <!-- ─────────────────────── LOADING SCREEN ─────────────────────── -->
   <div class="loading-screen" id="loadingScreen">
     <div class="loading-logo">V</div>
-    <div class="loading-brand">VERDE OS</div>
+    <div class="loading-brand">Verde Labs</div>
     <div class="loading-sub">by VERDE LABS</div>
     <div class="loading-bar-track">
       <div class="loading-bar-fill" id="loadingBar"></div>
     </div>
-    <div class="loading-status" id="loadingStatus">Preparing your workspaceÃ¢â‚¬Â¦</div>
+    <div class="loading-status" id="loadingStatus">Preparing your workspace...</div>
   </div>
 
-  <!-- Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â OFFLINE STATE Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â -->
+  <!-- ─────────────────────── OFFLINE STATE ─────────────────────── -->
   <div class="full-state" id="offlineState">
     <div class="full-state-logo">
       <div class="full-state-logo-mark">V</div>
-      <span class="full-state-logo-name">VERDE OS</span>
+      <span class="full-state-logo-name">Verde Labs</span>
     </div>
     <div class="full-state-icon" style="background:var(--warning-50);color:var(--warning)">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -1367,7 +372,7 @@
       </svg>
     </div>
     <div class="full-state-title">You're offline</div>
-    <div class="full-state-desc">VERDE OS requires an internet connection. Check your network and try again.</div>
+    <div class="full-state-desc">Verde Labs requires an internet connection. Check your network and try again.</div>
     <button class="full-state-btn" onclick="location.reload()">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round">
@@ -1376,14 +381,14 @@
       </svg>
       Try Again
     </button>
-    <div class="full-state-meta">VERDE LABS Ã‚Â· Internal Platform</div>
+    <div class="full-state-meta">VERDE LABS &middot; Internal Platform</div>
   </div>
 
-  <!-- Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢  MAINTENANCE STATE Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢ Ã¢â€¢  -->
+  <!-- ─────────────────────── MAINTENANCE STATE ─────────────────────── -->
   <div class="full-state" id="maintenanceState">
     <div class="full-state-logo">
       <div class="full-state-logo-mark">V</div>
-      <span class="full-state-logo-name">VERDE OS</span>
+      <span class="full-state-logo-name">Verde Labs</span>
     </div>
     <div class="full-state-icon" style="background:var(--primary-50);color:var(--primary)">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -1394,7 +399,7 @@
       </svg>
     </div>
     <div class="full-state-title">Scheduled Maintenance</div>
-    <div class="full-state-desc">VERDE OS is currently undergoing scheduled maintenance. We'll be back shortly. Thank
+    <div class="full-state-desc">Verde Labs is currently undergoing scheduled maintenance. We'll be back shortly. Thank
       you for your patience.</div>
     <div style="font-size:13px;color:var(--text-2);font-weight:500;margin-bottom:20px">
       Estimated downtime: <strong>30 minutes</strong>
@@ -1407,10 +412,10 @@
       </svg>
       Refresh
     </button>
-    <div class="full-state-meta">VERDE LABS Ã‚Â· System Status</div>
+    <div class="full-state-meta">VERDE LABS &middot; System Status</div>
   </div>
 
-  <!-- Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â JAVASCRIPT Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â -->
+  <!-- ─────────────────────── JAVASCRIPT ─────────────────────── -->
   <script>
     // Ã¢â€â‚¬Ã¢â€â‚¬ View Management Ã¢â€â‚¬Ã¢â€â‚¬
     function showView(viewName) {
@@ -1458,74 +463,122 @@
       }
 
       window.verdeAuth.signInWithEmailAndPassword(emailInput, pw)
-        .then((userCredential) => {
+        .then(async (userCredential) => {
+          // Pre-fetch workspaces and permissions from Firestore so current user has latest access rules
+          if (window.verdeFirestore) {
+            try {
+              const wsDoc = await window.verdeFirestore.collection('settings').doc('emp_workspaces').get();
+              if (wsDoc.exists) {
+                const wsData = wsDoc.data();
+                const wsList = (wsData && wsData._data !== undefined) ? wsData._data : (wsData.data || wsData);
+                if (Array.isArray(wsList)) {
+                  localStorage.setItem('verde_emp_workspaces', JSON.stringify(wsList));
+                }
+              }
+              const permDoc = await window.verdeFirestore.collection('settings').doc('permissions').get();
+              if (permDoc.exists) {
+                const pData = permDoc.data();
+                const pObj = (pData && pData._data !== undefined) ? pData._data : (pData.data || pData);
+                localStorage.setItem('verde_permissions', JSON.stringify(pObj));
+              }
+            } catch (syncErr) {
+              console.warn('[VERDE OS] Could not pre-fetch remote permissions on login:', syncErr);
+            }
+          }
+
           let storedWorkspaces = [];
           try {
             const w = localStorage.getItem('verde_emp_workspaces');
             if (w) storedWorkspaces = JSON.parse(w);
           } catch(err) {}
           
-          const matchedWs = storedWorkspaces.find(w => w.userId === emailInput);
+          const userEmail = (emailInput || (userCredential.user && userCredential.user.email) || '').toLowerCase();
+          const matchedWs = storedWorkspaces.find(w => {
+            return (w.userId && w.userId.toLowerCase() === userEmail) ||
+                   (w.email && w.email.toLowerCase() === userEmail) ||
+                   w.employeeId === (userCredential.user && userCredential.user.uid);
+          });
           
-          if (emailInput !== 'shahim.admin' && emailInput !== 'shahim.admin@verdelabs.com') {
-            if (!matchedWs) {
+          const isAdmin = userEmail === 'shahim091@gmail.com' ||
+                          userEmail === 'shahim.admin' ||
+                          userEmail === 'shahim.admin@verdelabs.com';
+          
+          if (isAdmin) {
+             // SuperAdmin bypass
+             const sessionPayload = {
+              id: (userCredential.user && userCredential.user.uid) || 'admin_001',
+              name: (userCredential.user && userCredential.user.displayName) || 'Shahim',
+              initials: 'SH',
+              role: 'SuperAdmin',
+              department: 'Executive',
+              workspaceId: 'ws_admin',
+              workspace: 'VERDE LABS SuperAdmin',
+              userId: emailInput,
+              email: userEmail,
+              avatarUrl: (userCredential.user && userCredential.user.photoURL) || '',
+              loggedIn: true,
+              lastActive: new Date().toISOString()
+            };
+            localStorage.setItem('verde_session', JSON.stringify(sessionPayload));
+            try {
+              localStorage.setItem('verde_device_user', JSON.stringify(sessionPayload));
+              if (sessionPayload.email) localStorage.setItem('verde_last_user_email', sessionPayload.email);
+              if (window.VerdeServices && window.VerdeServices.Audit) {
+                window.VerdeServices.Audit.recordLogin(sessionPayload);
+              }
+            } catch(e) {}
+          } else if (matchedWs) {
+            if (matchedWs.canLogin === 'No') {
               btn.classList.remove('loading');
               btn.disabled = false;
-              document.getElementById('login-error-text').textContent = 'Workspace not found for this email.';
+              document.getElementById('login-error-text').textContent = 'Access Denied: Login is disabled for this workspace. Contact your administrator.';
               document.getElementById('login-error').classList.add('show');
-              // Optionally log them back out of Firebase since they don't have a workspace
               window.verdeAuth.signOut();
+              localStorage.removeItem('verde_session');
               return;
             }
 
-            if (matchedWs.canLogin !== 'Yes') {
+            if (matchedWs.status && matchedWs.status !== 'Active') {
               btn.classList.remove('loading');
               btn.disabled = false;
-              document.getElementById('login-error-text').textContent = 'Login is disabled for this workspace.';
+              document.getElementById('login-error-text').textContent = 'Access Suspended: This workspace portal is disabled. Contact your administrator.';
               document.getElementById('login-error').classList.add('show');
               window.verdeAuth.signOut();
-              return;
-            }
-
-            if (matchedWs.status !== 'Active') {
-              btn.classList.remove('loading');
-              btn.disabled = false;
-              document.getElementById('login-error-text').textContent = 'This workspace portal is disabled. Contact your administrator.';
-              document.getElementById('login-error').classList.add('show');
-              window.verdeAuth.signOut();
+              localStorage.removeItem('verde_session');
               return;
             }
             
             const sessionPayload = {
-              id: matchedWs.employeeId,
+              id: matchedWs.employeeId || (userCredential.user && userCredential.user.uid),
               name: matchedWs.employeeName || matchedWs.name,
               initials: (matchedWs.employeeName || matchedWs.name || 'UN').substring(0, 2).toUpperCase(),
-              role: matchedWs.role,
-              department: matchedWs.department,
-              workspaceId: matchedWs.id,
-              workspace: matchedWs.name,
-              userId: matchedWs.userId,
+              role: matchedWs.role || 'Member',
+              department: matchedWs.department || 'General',
+              workspaceId: matchedWs.id || 'ws_default',
+              workspace: matchedWs.name || 'VERDE LABS',
+              userId: matchedWs.userId || emailInput,
+              email: userEmail,
               avatarUrl: '',
               loggedIn: true,
               lastActive: new Date().toISOString()
             };
             localStorage.setItem('verde_session', JSON.stringify(sessionPayload));
+            try {
+              localStorage.setItem('verde_device_user', JSON.stringify(sessionPayload));
+              if (sessionPayload.email) localStorage.setItem('verde_last_user_email', sessionPayload.email);
+              if (window.VerdeServices && window.VerdeServices.Audit) {
+                window.VerdeServices.Audit.recordLogin(sessionPayload);
+              }
+            } catch(e) {}
           } else {
-             // Admin bypass
-             const sessionPayload = {
-              id: 'admin_001',
-              name: 'Shahim',
-              initials: 'SH',
-              role: 'SuperAdmin',
-              department: 'Management',
-              workspaceId: 'ws_admin',
-              workspace: 'VERDE LABS SuperAdmin',
-              userId: 'shahim.admin',
-              avatarUrl: '',
-              loggedIn: true,
-              lastActive: new Date().toISOString()
-            };
-            localStorage.setItem('verde_session', JSON.stringify(sessionPayload));
+            // STRICT SECURITY: Non-admin without an allocated active workspace cannot access the system
+            btn.classList.remove('loading');
+            btn.disabled = false;
+            document.getElementById('login-error-text').textContent = 'Access Denied: No active workspace found for this account. Contact your administrator.';
+            document.getElementById('login-error').classList.add('show');
+            window.verdeAuth.signOut();
+            localStorage.removeItem('verde_session');
+            return;
           }
 
           btn.classList.remove('loading');
@@ -1539,40 +592,160 @@
         });
     }
 
-    // Ã¢â€â‚¬Ã¢â€â‚¬ Forgot Password Handler Ã¢â€â‚¬Ã¢â€â‚¬
+    // —— Forgot Password Handler ——
     function handleForgot(e) {
       e.preventDefault();
       const btn = document.getElementById('resetBtn');
-      const email = document.getElementById('resetEmail').value;
+      const email = document.getElementById('resetEmail').value.trim();
+
+      if (!email) return;
 
       btn.classList.add('loading');
       btn.disabled = true;
 
-      setTimeout(() => {
-        btn.classList.remove('loading');
-        btn.disabled = false;
-        document.getElementById('resetEmailDisplay').textContent = email;
-        showView('reset-sent');
-      }, 1200);
+      if (window.verdeAuth) {
+        window.verdeAuth.sendPasswordResetEmail(email)
+          .then(() => {
+            btn.classList.remove('loading');
+            btn.disabled = false;
+            document.getElementById('resetEmailDisplay').textContent = email;
+            showView('reset-sent');
+          })
+          .catch((error) => {
+            btn.classList.remove('loading');
+            btn.disabled = false;
+            document.getElementById('login-error-text').textContent = error.message;
+            document.getElementById('login-error').classList.add('show');
+          });
+      } else {
+        // Fallback if Firebase Auth not loaded
+        setTimeout(() => {
+          btn.classList.remove('loading');
+          btn.disabled = false;
+          document.getElementById('resetEmailDisplay').textContent = email;
+          showView('reset-sent');
+        }, 1200);
+      }
     }
 
-    // Ã¢â€â‚¬Ã¢â€â‚¬ SSO Handler Ã¢â€â‚¬Ã¢â€â‚¬
-    function handleSSO() {
-      // Simulate SSO redirect
-      showLoadingScreen();
+    // ── SSO Handler ──
+    async function handleSSO() {
+      if (window.verdeAuth && window.firebase) {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        try {
+          const result = await window.verdeAuth.signInWithPopup(provider);
+          const user = result.user;
+          const userEmail = (user.email || '').toLowerCase();
+          const isAdmin = userEmail === 'shahim091@gmail.com' ||
+                          userEmail === 'shahim.admin' ||
+                          userEmail === 'shahim.admin@verdelabs.com';
+
+          let storedWorkspaces = [];
+          if (window.verdeFirestore) {
+            try {
+              const wsDoc = await window.verdeFirestore.collection('settings').doc('emp_workspaces').get();
+              if (wsDoc.exists) {
+                const wsData = wsDoc.data();
+                const wsList = (wsData && wsData._data !== undefined) ? wsData._data : (wsData.data || wsData);
+                if (Array.isArray(wsList)) {
+                  storedWorkspaces = wsList;
+                  localStorage.setItem('verde_emp_workspaces', JSON.stringify(wsList));
+                }
+              } else {
+                localStorage.setItem('verde_emp_workspaces', JSON.stringify([]));
+              }
+            } catch(e) {}
+          }
+          if (storedWorkspaces.length === 0) {
+            try {
+              storedWorkspaces = JSON.parse(localStorage.getItem('verde_emp_workspaces') || '[]');
+            } catch(e) {}
+          }
+
+          const matchedWs = storedWorkspaces.find(w => {
+            return (w.userId && w.userId.toLowerCase() === userEmail) ||
+                   (w.email && w.email.toLowerCase() === userEmail) ||
+                   w.employeeId === user.uid;
+          });
+
+          if (isAdmin) {
+            const sessionPayload = {
+              id: user.uid || 'admin_001',
+              name: user.displayName || 'Shahim',
+              initials: 'SH',
+              role: 'SuperAdmin',
+              department: 'Executive',
+              workspaceId: 'ws_admin',
+              workspace: 'VERDE LABS SuperAdmin',
+              userId: userEmail,
+              email: userEmail,
+              avatarUrl: user.photoURL || '',
+              loggedIn: true,
+              lastActive: new Date().toISOString()
+            };
+            localStorage.setItem('verde_session', JSON.stringify(sessionPayload));
+            try {
+              localStorage.setItem('verde_device_user', JSON.stringify(sessionPayload));
+              if (sessionPayload.email) localStorage.setItem('verde_last_user_email', sessionPayload.email);
+              if (window.VerdeServices && window.VerdeServices.Audit) {
+                window.VerdeServices.Audit.recordLogin(sessionPayload);
+              }
+            } catch(e) {}
+            showLoadingScreen();
+          } else if (matchedWs && matchedWs.canLogin !== 'No' && matchedWs.status === 'Active') {
+            const sessionPayload = {
+              id: matchedWs.employeeId || user.uid,
+              name: matchedWs.employeeName || matchedWs.name || user.displayName,
+              initials: (matchedWs.employeeName || matchedWs.name || userEmail).substring(0, 2).toUpperCase(),
+              role: matchedWs.role || 'Member',
+              department: matchedWs.department || 'General',
+              workspaceId: matchedWs.id || 'ws_default',
+              workspace: matchedWs.name || 'VERDE LABS',
+              userId: matchedWs.userId || userEmail,
+              email: userEmail,
+              avatarUrl: user.photoURL || '',
+              loggedIn: true,
+              lastActive: new Date().toISOString()
+            };
+            localStorage.setItem('verde_session', JSON.stringify(sessionPayload));
+            try {
+              localStorage.setItem('verde_device_user', JSON.stringify(sessionPayload));
+              if (sessionPayload.email) localStorage.setItem('verde_last_user_email', sessionPayload.email);
+              if (window.VerdeServices && window.VerdeServices.Audit) {
+                window.VerdeServices.Audit.recordLogin(sessionPayload);
+              }
+            } catch(e) {}
+            showLoadingScreen();
+          } else {
+            window.verdeAuth.signOut();
+            localStorage.removeItem('verde_session');
+            document.getElementById('login-error-text').textContent = 'Access Denied: No active workspace found for this account. Contact your administrator.';
+            document.getElementById('login-error').classList.add('show');
+          }
+        } catch (error) {
+          console.error('SSO sign-in failed', error);
+          if (error.code === 'auth/popup-closed-by-user') {
+            return;
+          }
+          document.getElementById('login-error-text').textContent = error.message || 'Google SSO sign-in failed.';
+          document.getElementById('login-error').classList.add('show');
+        }
+      } else {
+        showLoadingScreen();
+      }
     }
 
-    // Ã¢â€â‚¬Ã¢â€â‚¬ Loading Screen Ã¢â€â‚¬Ã¢â€â‚¬
+    // ── Loading Screen ──
     function showLoadingScreen() {
       const screen = document.getElementById('loadingScreen');
       const status = document.getElementById('loadingStatus');
       screen.classList.add('active');
 
       const messages = [
-        'AuthenticatingÃ¢â‚¬Â¦',
-        'Loading your workspaceÃ¢â‚¬Â¦',
-        'Preparing Mission ControlÃ¢â‚¬Â¦',
-        'Almost readyÃ¢â‚¬Â¦'
+        'Authenticating...',
+        'Loading your workspace...',
+        'Preparing Mission Control...',
+        'Almost ready...'
       ];
 
       let i = 0;
@@ -1585,16 +758,28 @@
           clearInterval(interval);
           // In production, redirect to dashboard
           setTimeout(() => {
-            status.textContent = 'Welcome to VERDE OS Ã¢Å“â€œ';
+            status.textContent = 'Welcome to Verde Labs';
             setTimeout(() => {
-              window.location.href = '../dashboard/index.html';
+              var targetDest = '../dashboard/index.html';
+              try {
+                var params = new URLSearchParams(window.location.search);
+                var r = params.get('redirect') || sessionStorage.getItem('verde_auth_redirect');
+                if (r && typeof r === 'string') {
+                  var dec = decodeURIComponent(r);
+                  if (dec.startsWith('/app/') || dec.startsWith('../') || dec.startsWith('./')) {
+                    targetDest = dec;
+                    sessionStorage.removeItem('verde_auth_redirect');
+                  }
+                }
+              } catch(e) {}
+              window.location.href = targetDest;
             }, 800);
           }, 500);
         }
       }, 700);
     }
 
-    // Ã¢â€â‚¬Ã¢â€â‚¬ Keyboard shortcut: Escape to go back Ã¢â€â‚¬Ã¢â€â‚¬
+    // ── Keyboard shortcut: Escape to go back ──
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         showView('login');
@@ -1608,13 +793,75 @@
       const state = params.get('state');
       if (state === 'offline') document.getElementById('offlineState').classList.add('active');
       if (state === 'maintenance') document.getElementById('maintenanceState').classList.add('active');
+
+      const err = params.get('error');
+      if (err) {
+        let msg = 'Access Denied: Please contact your workspace administrator.';
+        if (err === 'no_workspace') {
+          msg = 'Access Denied: No active workspace found for your account. Contact your administrator.';
+        } else if (err === 'deactivated') {
+          msg = 'Access Suspended: Your workspace portal has been deactivated by the administrator.';
+        } else if (err === 'login_disabled') {
+          msg = 'Access Denied: Login access has been disabled for your workspace by the administrator.';
+        }
+        const errEl = document.getElementById('login-error');
+        const errText = document.getElementById('login-error-text');
+        if (errEl && errText) {
+          errText.textContent = msg;
+          errEl.classList.add('show');
+        }
+      }
+
+      // Check for incoming notification deep link or security verification requirement
+      const isFromNotif = params.get('from') === 'notification' || window.location.search.includes('from_notif');
+      const redirectTarget = params.get('redirect') || sessionStorage.getItem('verde_auth_redirect');
+      if (isFromNotif || redirectTarget) {
+        const notifBanner = document.getElementById('notifBanner');
+        if (notifBanner) notifBanner.style.display = 'block';
+        const sub = document.querySelector('.auth-form-subtitle');
+        if (sub) sub.textContent = 'Sign in to access your notification securely';
+
+        // Pre-fill email from registered device user or last user
+        try {
+          const emailInput = document.getElementById('email');
+          const pwInput = document.getElementById('password');
+          let savedEmail = localStorage.getItem('verde_last_user_email');
+          if (!savedEmail) {
+            const du = JSON.parse(localStorage.getItem('verde_device_user') || 'null');
+            if (du && du.email) savedEmail = du.email;
+          }
+          if (savedEmail && emailInput && !emailInput.value) {
+            emailInput.value = savedEmail;
+            if (pwInput) setTimeout(() => pwInput.focus(), 250);
+          }
+        } catch(e) {}
+      }
     })();
   </script>
 
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
-  <script src="../assets/js/app.js?v=2"></script>
+  <script src="../assets/js/services.js?v=7"></script>
+  <script src="../assets/js/session.js?v=4"></script>
+  <!-- components.js and navigation.js removed so bottom nav is never rendered on login -->
+  <script src="../assets/js/app.js?v=4"></script>
+  <script>
+    // MutationObserver to aggressively eliminate any bottom navigation bar on login page
+    (function () {
+      function killBottomNav() {
+        var items = document.querySelectorAll('.mobile-bottom-nav, #mobile-bottom-nav, nav[aria-label="Mobile Navigation"]');
+        for (var i = 0; i < items.length; i++) {
+          items[i].remove();
+        }
+      }
+      killBottomNav();
+      document.addEventListener('DOMContentLoaded', killBottomNav);
+      window.addEventListener('load', killBottomNav);
+      if (window.MutationObserver && document.documentElement) {
+        new MutationObserver(function () {
+          killBottomNav();
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      }
+    })();
+  </script>
 </body>
 
 </html>

@@ -157,7 +157,8 @@
       'ai-hub': 'VERDE Copilot',
       'workspace': 'Organization Workspace',
       'marketing': 'Digital Marketing Command Center',
-      'team-chat': 'Internal Chat'
+      'team-chat': 'Internal Chat',
+      'admin': 'Admin Panel & Governance'
     };
 
     let activePageKey = 'dashboard';
