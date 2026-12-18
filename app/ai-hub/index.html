@@ -2,480 +2,29 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Hub · VERDE OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>AI Hub · Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
-  <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <style>
-    .ai-layout {
-      padding: 0 0 64px 0;
-      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    /* Page Header */
-    .ai-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 48px;
-    }
-
-    .ai-header-title {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: var(--text-1);
-      margin-bottom: 8px;
-    }
-
-    .ai-header-desc {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    .ai-toolbar {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .ai-search {
-      display: flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      width: 240px;
-    }
-
-    .ai-search input {
-      border: none;
-      background: transparent;
-      outline: none;
-      width: 100%;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-left: 8px;
-    }
-
-    .ai-search input::placeholder {
-      color: var(--text-3);
-    }
-
-    .ai-status-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      background: var(--success-10);
-      color: var(--success);
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .status-pulse {
-      width: 8px;
-      height: 8px;
-      background: var(--success);
-      border-radius: 50%;
-      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-      0% {
-        transform: scale(0.95);
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-      }
-
-      70% {
-        transform: scale(1);
-        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
-      }
-
-      100% {
-        transform: scale(0.95);
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-      }
-    }
-
-    /* Core Layouts */
-    .ai-section {
-      margin-bottom: 64px;
-    }
-
-    .ai-section-header {
-      margin-bottom: 24px;
-    }
-
-    .ai-section-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .ai-split-grid {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-
-    .ai-half-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-
-    /* Generic Box */
-    .ai-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      transition: transform 250ms ease, box-shadow 250ms ease;
-      overflow: hidden;
-    }
-
-    .ai-box:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .ai-box-header {
-      padding: 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .ai-box-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    /* AI Assistant Interface */
-    .ai-chat-area {
-      flex: 1;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      min-height: 400px;
-    }
-
-    .chat-bubble {
-      max-width: 80%;
-      padding: 16px;
-      border-radius: 12px;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .chat-system {
-      background: var(--bg-2);
-      color: var(--text-1);
-      align-self: flex-start;
-      border-bottom-left-radius: 4px;
-    }
-
-    .chat-user {
-      background: var(--primary);
-      color: #fff;
-      align-self: flex-end;
-      border-bottom-right-radius: 4px;
-    }
-
-    .chat-timestamp {
-      font-size: 11px;
-      color: var(--text-3);
-      margin-top: 8px;
-    }
-
-    .ai-input-area {
-      padding: 24px;
-      border-top: 1px solid var(--border);
-      background: var(--bg);
-    }
-
-    .ai-suggestions {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-
-    .ai-pill {
-      padding: 6px 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-2);
-      cursor: pointer;
-      transition: all 150ms ease;
-    }
-
-    .ai-pill:hover {
-      border-color: var(--primary);
-      color: var(--primary);
-      background: var(--primary-10);
-    }
-
-    .ai-input-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .ai-input-wrapper input {
-      width: 100%;
-      padding: 16px 48px 16px 16px;
-      border-radius: 12px;
-      border: 1px solid var(--border-hover);
-      background: var(--surface);
-      font-size: 14px;
-      color: var(--text-1);
-      outline: none;
-      transition: border-color 150ms ease;
-    }
-
-    .ai-input-wrapper input:focus {
-      border-color: var(--primary);
-    }
-
-    .ai-submit-btn {
-      position: absolute;
-      right: 12px;
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: opacity 150ms ease;
-    }
-
-    .ai-submit-btn:hover {
-      opacity: 0.9;
-    }
-
-    /* Lists */
-    .ai-list {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .ai-list-item {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .ai-list-item:last-child {
-      border-bottom: none;
-    }
-
-    .ai-item-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .ai-item-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-2);
-    }
-
-    .ai-item-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-1);
-    }
-
-    .ai-item-sub {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-      margin-top: 4px;
-    }
-
-    /* AI Tools Grid */
-    .ai-tools-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-    }
-
-    .ai-tool-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-    }
-
-    .ai-tool-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--border-hover);
-    }
-
-    .ai-tool-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .ai-tool-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: var(--primary-10);
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .ai-tool-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .ai-tool-desc {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-2);
-      line-height: 1.5;
-      flex: 1;
-    }
-
-    /* Toggle Switch */
-    .toggle-switch {
-      position: relative;
-      width: 40px;
-      height: 24px;
-    }
-
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: var(--border);
-      transition: .2s;
-      border-radius: 24px;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 16px;
-      width: 16px;
-      left: 4px;
-      bottom: 4px;
-      background-color: white;
-      transition: .2s;
-      border-radius: 50%;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
-
-    input:checked+.slider {
-      background-color: var(--primary);
-    }
-
-    input:checked+.slider:before {
-      transform: translateX(16px);
-    }
-
-    /* Badges */
-    .badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
-      display: inline-block;
-    }
-
-    .badge-success {
-      background: var(--success-10);
-      color: var(--success);
-    }
-
-    .badge-warning {
-      background: var(--warning-10);
-      color: var(--warning);
-    }
-
-    .badge-danger {
-      background: var(--danger-10);
-      color: var(--danger);
-    }
-
-    .badge-primary {
-      background: var(--primary-10);
-      color: var(--primary);
-    }
-
-    .badge-neutral {
-      background: var(--bg-2);
-      color: var(--text-2);
-    }
-
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
 </head>
 
 <body>
@@ -491,7 +40,7 @@
           <header class="ai-header">
             <div>
               <h1 class="ai-header-title">AI Hub</h1>
-              <div class="ai-header-desc">Manage prompts, history, and AI tools for VERDE OS.</div>
+              <div class="ai-header-desc">Manage prompts, history, and AI tools for Verde Labs.</div>
             </div>
             <div class="ai-toolbar">
               <div class="ai-status-badge">
@@ -587,7 +136,7 @@
               
               <div class="ai-chat-area" id="ai-chat-container" style="flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:24px; max-height:500px;">
                 <div class="chat-bubble chat-system">
-                  Hello, I am your VERDE OS Copilot. How can I assist you today?
+                  Hello, I am your Verde Labs Copilot. How can I assist you today?
                   <div class="chat-timestamp">Now</div>
                 </div>
               </div>
@@ -1141,13 +690,13 @@
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
   <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js"></script>
   <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
   <script src="../assets/js/app.js"></script>
   <script src="./script.js"></script>
 </body>

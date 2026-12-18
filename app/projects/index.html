@@ -2,470 +2,29 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Projects · VERDE OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Projects � Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
-  <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <style>
-    .projects-layout {
-      padding: 0 0 64px 0;
-      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    /* Page Header */
-    .proj-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 48px;
-    }
-
-    .proj-header-title {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: var(--text-1);
-      margin-bottom: 8px;
-    }
-
-    .proj-header-desc {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    .proj-toolbar {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .proj-search {
-      display: flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      width: 240px;
-    }
-
-    .proj-search input {
-      border: none;
-      background: transparent;
-      outline: none;
-      width: 100%;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-left: 8px;
-    }
-
-    .proj-search input::placeholder {
-      color: var(--text-3);
-    }
-
-    /* KPI Grid */
-    .proj-kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-      margin-bottom: 48px;
-    }
-
-    .proj-kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .proj-kpi-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .proj-kpi-value {
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: -1px;
-      color: var(--text-1);
-      line-height: 1;
-    }
-
-    .proj-kpi-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    /* Sections */
-    .proj-section {
-      margin-bottom: 48px;
-    }
-
-    .proj-section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-    }
-
-    .proj-section-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text-1);
-      letter-spacing: -0.3px;
-    }
-
-    /* Projects Grid */
-    .proj-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-    }
-
-    .proj-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-      box-shadow: var(--shadow-sm);
-      cursor: pointer;
-    }
-
-    .proj-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--border-hover);
-    }
-
-    .proj-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-
-    .proj-card-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text-1);
-      margin-bottom: 4px;
-    }
-
-    .proj-card-client {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-3);
-    }
-
-    .proj-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
-
-    .badge-active {
-      background: var(--success-10);
-      color: var(--success);
-    }
-
-    .badge-risk {
-      background: var(--warning-10);
-      color: var(--warning);
-    }
-
-    .badge-completed {
-      background: var(--text-3);
-      color: #fff;
-    }
-
-    .proj-progress-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .proj-progress-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-2);
-    }
-
-    .proj-progress {
-      background: var(--bg-2);
-      border-radius: 4px;
-      height: 6px;
-      overflow: hidden;
-    }
-
-    .proj-progress-bar {
-      height: 100%;
-      background: var(--primary);
-      border-radius: 4px;
-    }
-
-    .proj-card-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-2);
-      border-top: 1px dashed var(--border);
-      padding-top: 16px;
-    }
-
-    .proj-avatars {
-      display: flex;
-    }
-
-    .proj-avatar {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 2px solid var(--surface);
-      background: var(--primary);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 9px;
-      font-weight: 800;
-      margin-left: -8px;
-    }
-
-    .proj-avatar:first-child {
-      margin-left: 0;
-    }
-
-    .proj-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    /* Half Grid for Timeline & Activity */
-    .proj-half-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-    }
-
-    /* Box Container */
-    .proj-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 250ms ease, box-shadow 250ms ease;
-    }
-
-    .proj-box:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .proj-box-header {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border);
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .proj-list {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .proj-list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .proj-list-item:last-child {
-      border-bottom: none;
-    }
-
-    .proj-list-content {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .proj-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--bg-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-2);
-    }
-
-    .proj-item-text {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-1);
-    }
-
-    .proj-item-sub {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    /* Project Details Slide-over Panel */
-    .proj-panel {
-      position: fixed;
-      top: 0;
-      right: -650px;
-      width: 650px;
-      height: 100vh;
-      background: var(--surface);
-      box-shadow: -4px 0 24px rgba(0, 0, 0, 0.05);
-      border-left: 1px solid var(--border);
-      z-index: 1000;
-      transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .proj-panel.active {
-      right: 0;
-    }
-
-    .proj-panel-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(15, 23, 42, 0.2);
-      backdrop-filter: blur(2px);
-      z-index: 999;
-      display: none;
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
-
-    .proj-panel-overlay.active {
-      display: block;
-      opacity: 1;
-    }
-
-    .proj-panel-header {
-      padding: 24px 32px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-
-    .proj-panel-title {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text-1);
-      margin-bottom: 4px;
-    }
-
-    .proj-panel-tabs {
-      display: flex;
-      gap: 24px;
-      padding: 0 32px;
-      border-bottom: 1px solid var(--border);
-      overflow-x: auto;
-    }
-
-    .proj-tab {
-      padding: 16px 0;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-3);
-      cursor: pointer;
-      position: relative;
-      white-space: nowrap;
-    }
-
-    .proj-tab.active {
-      color: var(--primary);
-    }
-
-    .proj-tab.active::after {
-      content: '';
-      position: absolute;
-      bottom: -1px;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: var(--primary);
-      border-radius: 2px 2px 0 0;
-    }
-
-    .proj-panel-body {
-      padding: 32px;
-      flex: 1;
-      overflow-y: auto;
-    }
-
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .member-avatar {
-      width: 48px;
-      height: 48px;
-      min-width: 48px;
-      min-height: 48px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      font-weight: 800;
-      font-size: 16px;
-      color: #fff;
-    }
-
-    .member-info {
-      min-width: 0;
-      flex: 1;
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css?v=47" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
 </head>
 
 <body>
@@ -492,46 +51,83 @@
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
                 <input type="text" id="proj-search-input" placeholder="Search projects..." />
+                <button id="proj-search-clear-btn" onclick="clearProjSearch()"
+                  style="display:none; background:none; border:none; color:var(--text-3); cursor:pointer; padding:0 4px; font-size:14px;"
+                  title="Clear search">?</button>
               </div>
+              <button class="btn btn-ghost" id="btn-my-projects"
+                style="background:var(--surface); border:1px solid var(--border); transition:all 0.2s ease;"
+                title="Show only my projects" onclick="toggleMyProjects()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  style="margin-right:6px;">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                My Projects
+              </button>
               <div style="position:relative;">
-                <button class="btn btn-ghost" id="proj-filter-btn" style="background:var(--surface); border:1px solid var(--border);">
+                <button class="btn btn-ghost" id="proj-filter-btn" onclick="toggleFilterMenu()"
+                  style="background:var(--surface); border:1px solid var(--border);">
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                     style="margin-right:6px;">
                     <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                   </svg>
-                  Filters
+                  <span id="proj-filter-btn-label">Filters</span>
                 </button>
-                <div id="proj-filter-menu" style="display:none; position:absolute; top:100%; right:0; margin-top:8px; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow-md); z-index:100; min-width:180px; padding:8px;">
-                  <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; margin:8px 8px 4px 8px;">Status</div>
-                  <div class="dropdown-item" onclick="setProjFilter('status', 'Active')">Active</div>
-                  <div class="dropdown-item" onclick="setProjFilter('status', 'On Hold')">On Hold</div>
-                  <div class="dropdown-item" onclick="setProjFilter('status', 'Completed')">Completed</div>
-                  <div class="dropdown-item" onclick="setProjFilter('status', 'Archived')">Archived</div>
-                  <div class="dropdown-item" onclick="setProjFilter('status', 'Cancelled')">Cancelled</div>
-                  
-                  <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; margin:8px 8px 4px 8px;">Priority</div>
-                  <div class="dropdown-item" onclick="setProjFilter('priority', 'High')">High Priority</div>
-                  <div class="dropdown-item" onclick="setProjFilter('priority', 'Medium')">Medium</div>
-                  <div class="dropdown-item" onclick="setProjFilter('priority', 'Low')">Low</div>
-                  
+                <div id="proj-filter-menu"
+                  style="display:none; position:absolute; top:100%; right:0; margin-top:8px; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow-md); z-index:100; min-width:200px; padding:8px;">
+                  <div
+                    style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; margin:8px 8px 4px 8px;">
+                    Status</div>
+                  <div class="dropdown-item" data-filter-type="status" data-filter-val="Active"
+                    onclick="setProjFilter('status', 'Active')"><span>Active</span></div>
+                  <div class="dropdown-item" data-filter-type="status" data-filter-val="On Hold"
+                    onclick="setProjFilter('status', 'On Hold')"><span>On Hold</span></div>
+                  <div class="dropdown-item" data-filter-type="status" data-filter-val="Completed"
+                    onclick="setProjFilter('status', 'Completed')"><span>Completed</span></div>
+                  <div class="dropdown-item" data-filter-type="status" data-filter-val="Archived"
+                    onclick="setProjFilter('status', 'Archived')"><span>Archived</span></div>
+                  <div class="dropdown-item" data-filter-type="status" data-filter-val="Cancelled"
+                    onclick="setProjFilter('status', 'Cancelled')"><span>Cancelled</span></div>
+
+                  <div
+                    style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; margin:8px 8px 4px 8px;">
+                    Priority</div>
+                  <div class="dropdown-item" data-filter-type="priority" data-filter-val="High"
+                    onclick="setProjFilter('priority', 'High')"><span>High Priority</span></div>
+                  <div class="dropdown-item" data-filter-type="priority" data-filter-val="Medium"
+                    onclick="setProjFilter('priority', 'Medium')"><span>Medium</span></div>
+                  <div class="dropdown-item" data-filter-type="priority" data-filter-val="Low"
+                    onclick="setProjFilter('priority', 'Low')"><span>Low</span></div>
+
                   <div style="border-top:1px solid var(--border); margin:8px 0;"></div>
-                  <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; margin:8px 8px 4px 8px;">Sort By</div>
-                  <div class="dropdown-item" onclick="setProjSort('createdAt')">Newest</div>
-                  <div class="dropdown-item" onclick="setProjSort('createdAt_asc')">Oldest</div>
-                  <div class="dropdown-item" onclick="setProjSort('dueDate')">Deadline</div>
-                  <div class="dropdown-item" onclick="setProjSort('priority')">Priority</div>
-                  <div class="dropdown-item" onclick="setProjSort('progress')">Progress</div>
-                  <div class="dropdown-item" onclick="setProjSort('name')">Alphabetically</div>
-                  
+                  <div
+                    style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; margin:8px 8px 4px 8px;">
+                    Sort By</div>
+                  <div class="dropdown-item" data-sort-val="createdAt" onclick="setProjSort('createdAt')">
+                    <span>Newest</span></div>
+                  <div class="dropdown-item" data-sort-val="createdAt_asc" onclick="setProjSort('createdAt_asc')">
+                    <span>Oldest</span></div>
+                  <div class="dropdown-item" data-sort-val="dueDate" onclick="setProjSort('dueDate')">
+                    <span>Deadline</span></div>
+                  <div class="dropdown-item" data-sort-val="priority" onclick="setProjSort('priority')">
+                    <span>Priority</span></div>
+                  <div class="dropdown-item" data-sort-val="progress" onclick="setProjSort('progress')">
+                    <span>Progress</span></div>
+                  <div class="dropdown-item" data-sort-val="name" onclick="setProjSort('name')">
+                    <span>Alphabetically</span></div>
+
                   <div style="border-top:1px solid var(--border); margin:8px 0;"></div>
-                  <div class="dropdown-item" onclick="setProjFilter(null, null)" style="color:var(--danger); font-weight:600;">Clear Filters</div>
+                  <div class="dropdown-item" onclick="setProjFilter(null, null)"
+                    style="color:var(--danger); font-weight:600;"><span>Clear Filters</span></div>
                 </div>
               </div>
               <div class="btn-group"
                 style="display:flex; border:1px solid var(--border); border-radius:8px; background:var(--surface); padding:4px;">
-                <button class="btn btn-sm btn-ghost"
-                  style="background:var(--bg-2); border-radius:4px; padding:4px 8px;">
+                <button class="btn btn-sm btn-ghost" id="btn-view-grid" onclick="setProjView('grid')" title="Grid View"
+                  style="background:var(--bg-2); border-radius:4px; padding:4px 8px; color:var(--text-1);">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2">
                     <rect x="3" y="3" width="7" height="7"></rect>
@@ -540,7 +136,8 @@
                     <rect x="3" y="14" width="7" height="7"></rect>
                   </svg>
                 </button>
-                <button class="btn btn-sm btn-ghost" style="border-radius:4px; padding:4px 8px; color:var(--text-3);">
+                <button class="btn btn-sm btn-ghost" id="btn-view-list" onclick="setProjView('list')" title="List View"
+                  style="border-radius:4px; padding:4px 8px; color:var(--text-3); background:transparent;">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2">
                     <line x1="8" y1="6" x2="21" y2="6"></line>
@@ -552,7 +149,8 @@
                   </svg>
                 </button>
               </div>
-              <button class="btn btn-primary" onclick="window.location.href='../create-project/index.html'">+ New Project</button>
+              <button class="btn btn-primary" onclick="window.location.href='../create-project/index.html'">+ New
+                Project</button>
             </div>
           </header>
 
@@ -560,19 +158,19 @@
           <section class="proj-kpi-grid">
             <div class="proj-kpi-card" onclick="setProjFilter(null, null)" style="cursor:pointer;">
               <div class="proj-kpi-value" id="kpi-total">0</div>
-              <div class="proj-kpi-label">Active Projects</div>
+              <div class="proj-kpi-label">Total Projects</div>
             </div>
             <div class="proj-kpi-card" onclick="setProjFilter('status', 'Completed')" style="cursor:pointer;">
               <div class="proj-kpi-value" id="kpi-completed">0</div>
               <div class="proj-kpi-label">Completed</div>
             </div>
-            <div class="proj-kpi-card" onclick="setProjFilter('status', 'Review')" style="cursor:pointer;">
+            <div class="proj-kpi-card" onclick="setProjFilter('status', 'At Risk')" style="cursor:pointer;">
               <div class="proj-kpi-value" id="kpi-risk" style="color:var(--warning);">0</div>
-              <div class="proj-kpi-label">Review</div>
+              <div class="proj-kpi-label">At Risk</div>
             </div>
-            <div class="proj-kpi-card" onclick="setProjFilter('status', 'In Progress')" style="cursor:pointer;">
+            <div class="proj-kpi-card" onclick="setProjFilter('status', 'Active')" style="cursor:pointer;">
               <div class="proj-kpi-value" id="kpi-active" style="color:var(--primary);">0</div>
-              <div class="proj-kpi-label">In Progress</div>
+              <div class="proj-kpi-label">Active</div>
             </div>
           </section>
 
@@ -585,11 +183,15 @@
             <!-- UX States (Hidden by default) -->
             <div style="display:none;" class="empty-state">
               <div class="empty-state-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
               </div>
               <div class="empty-state-title">No Projects Found</div>
               <div class="empty-state-desc">Get started by creating a new project or assigning clients.</div>
-              <button class="btn btn-primary" style="margin-top:16px;" onclick="window.location.href='../create-project/index.html'">+ New Project</button>
+              <button class="btn btn-primary" style="margin-top:16px;"
+                onclick="window.location.href='../create-project/index.html'">+ New Project</button>
             </div>
 
             <div style="display:none; margin-top:24px; gap:24px;" class="proj-grid">
@@ -599,12 +201,21 @@
             </div>
 
             <div style="display:none; margin-top:24px;" class="alert alert-danger">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
               <span>Failed to load projects. Please try again.</span>
             </div>
 
             <div style="display:none; margin-top:24px;" class="alert alert-success">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
               <span>Project successfully archived.</span>
             </div>
           </section>
@@ -618,55 +229,10 @@
               <div class="proj-list">
 
                 <div class="proj-list-item">
-                  <div class="proj-list-content">
-                    <div class="proj-icon" style="color:var(--primary); background:var(--primary-10);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polyline points="12 6 12 12 16 14"></polyline>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="proj-item-text">UI Design Handoff (GreenLeaf)</div>
-                      <div class="proj-item-sub">Deadline: Tomorrow</div>
-                    </div>
+                  <div style="padding:24px 16px; text-align:center; color:var(--text-3); font-size:12px;">
+                    No upcoming deadlines
                   </div>
                 </div>
-
-                <div class="proj-list-item">
-                  <div class="proj-list-content">
-                    <div class="proj-icon">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="proj-item-text">Backend API Integration (BlueWave)</div>
-                      <div class="proj-item-sub">Deliverable: Aug 02</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="proj-list-item">
-                  <div class="proj-list-content">
-                    <div class="proj-icon">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <polygon
-                          points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-                        </polygon>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="proj-item-text">Content Migration (Cabo Travels)</div>
-                      <div class="proj-item-sub">Milestone: Aug 10</div>
-                    </div>
-                  </div>
-                </div>
-
               </div>
             </div>
 
@@ -675,475 +241,572 @@
               <div class="proj-box-header">Recent Activity</div>
               <div class="proj-list">
 
-                <div class="proj-list-item" style="padding: 12px 24px;">
-                  <div class="proj-list-content">
-                    <div class="proj-icon" style="width:28px; height:28px; color:var(--success);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </div>
-                    <div class="proj-item-text" style="font-size:12px;">Task Completed: Homepage wireframes (Cabo
-                      Travels)</div>
-                  </div>
+                <div style="padding:24px 16px; text-align:center; color:var(--text-3); font-size:12px;">
+                  No recent activity
                 </div>
-
-                <div class="proj-list-item" style="padding: 12px 24px;">
-                  <div class="proj-list-content">
-                    <div class="proj-icon" style="width:28px; height:28px; color:var(--info);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                      </svg>
-                    </div>
-                    <div class="proj-item-text" style="font-size:12px;">File Uploaded: brand-guidelines-v2.pdf
-                      (GreenLeaf)</div>
-                  </div>
-                </div>
-
-                <div class="proj-list-item" style="padding: 12px 24px;">
-                  <div class="proj-list-content">
-                    <div class="proj-icon" style="width:28px; height:28px; color:var(--success);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                      </svg>
-                    </div>
-                    <div class="proj-item-text" style="font-size:12px;">Client Approved: User flows (Vertex Systems)</div>
-                  </div>
-                </div>
-
-                <div class="proj-list-item" style="padding: 12px 24px;">
-                  <div class="proj-list-content">
-                    <div class="proj-icon" style="width:28px; height:28px;">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <path
-                          d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z">
-                        </path>
-                      </svg>
-                    </div>
-                    <div class="proj-item-text" style="font-size:12px;">Comment Added: "Please revise hero section"
-                      (BlueWave)</div>
-                  </div>
-                </div>
-
-                <div class="proj-list-item" style="padding: 12px 24px;">
-                  <div class="proj-list-content">
-                    <div class="proj-icon" style="width:28px; height:28px; color:var(--warning);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <polygon
-                          points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-                        </polygon>
-                      </svg>
-                    </div>
-                    <div class="proj-item-text" style="font-size:12px;">Milestone Reached: Phase 1 sign-off (Cabo
-                      Travels)</div>
-                  </div>
-                </div>
-
-                <div class="proj-list-item" style="padding: 12px 24px;">
-                  <div class="proj-list-content">
-                    <div class="proj-icon" style="width:28px; height:28px; color:var(--success);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </div>
-                    <div class="proj-item-text" style="font-size:12px;">Task Completed: DB schema design (BlueWave)
-                    </div>
-                  </div>
-                </div>
-
               </div>
             </div>
 
           </div>
 
-        </div>
+
       </main>
-
     </div>
   </div>
 
-  <!-- 6. Project Details Slide-over Panel -->
-  <div class="proj-panel-overlay" id="projOverlay" onclick="closeProject()"></div>
-  <div class="proj-panel" id="projPanel">
-    <div class="proj-panel-header">
-      <div style="flex: 1;">
-        <div class="proj-panel-title">
-          <span id="drawer-proj-title">Project Name</span>
-          <input type="text" id="edit-proj-title" class="input" style="display:none; font-size:18px; font-weight:800; padding:4px 8px; width:100%;" />
-        </div>
-        <div class="proj-card-client" id="drawer-proj-client-container" style="display:flex; align-items:center; gap:12px; margin-top:12px; padding:12px; background:var(--bg-2); border-radius:8px; border:1px solid var(--border);">
-          <div class="proj-avatar" id="drawer-client-logo" style="width:36px; height:36px; font-size:14px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; border-radius:50%; flex-shrink:0;">CL</div>
-          <div style="flex:1;">
-            <div style="font-size:14px; font-weight:800; color:var(--text-1);" id="drawer-proj-client">Client Name</div>
-            <div style="font-size:11px; color:var(--text-3); margin-top:4px;" id="drawer-client-meta">Contact &bull; Industry</div>
-          </div>
-          <div style="text-align:right; display:none;" id="drawer-client-contact">
-            <div style="font-size:11px; color:var(--text-2);" id="drawer-client-email">email@domain.com</div>
-            <div style="font-size:11px; color:var(--text-2);" id="drawer-client-phone">+1 555-0123</div>
-          </div>
-          <input type="text" id="edit-proj-client" class="input" style="display:none; font-size:13px; font-weight:600; padding:4px 8px; width:100%;" />
-        </div>
-      </div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button class="btn btn-sm btn-ghost" id="drawer-client-btn" onclick="openClientProfile()" style="display:none; border:1px solid var(--info-10); color:var(--info);">Client Profile</button>
-        <button class="btn btn-sm btn-ghost" id="drawer-mark-completed-btn" onclick="markProjectCompleted()" style="border:1px solid var(--success-10); color:var(--success);">Complete</button>
-        <button class="btn btn-sm btn-ghost" id="drawer-reopen-btn" onclick="reopenProject()" style="display:none; border:1px solid var(--warning-10); color:var(--warning);">Reopen</button>
-        <button class="btn btn-sm btn-ghost" id="drawer-restore-btn" onclick="restoreProject()" style="display:none; border:1px solid var(--info-10); color:var(--info);">Restore</button>
-        <button class="btn btn-sm btn-ghost" id="drawer-duplicate-btn" onclick="duplicateCurrentProject()" style="border:1px solid var(--border);" title="Duplicate Project">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-        </button>
-        <button class="btn btn-sm btn-ghost" id="drawer-edit-btn" onclick="toggleProjectEditMode()" style="border:1px solid var(--border);">Edit</button>
-        <button class="btn btn-sm btn-ghost" id="drawer-save-btn" onclick="saveProjectEdits()" style="display:none; border:1px solid var(--primary); background:var(--primary); color:white;">Save</button>
-        <button class="btn btn-sm btn-ghost" id="drawer-archive-btn" onclick="archiveCurrentProject()" style="border:1px solid var(--border);" title="Archive Project">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
-        </button>
-        <button class="btn btn-sm btn-ghost" onclick="deleteCurrentProject()" style="border:1px solid var(--danger-10); color:var(--danger);" title="Delete Project">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-        </button>
-        <button class="btn btn-ghost" onclick="closeProject()" style="padding:8px; margin-left:8px;">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-    </div>    <div class="proj-panel-tabs">
-      <div class="proj-tab active" id="tab-analytics" onclick="switchProjTab('analytics')">Analytics</div>
-      <div class="proj-tab" id="tab-overview" onclick="switchProjTab('overview')">Overview</div>
-      <div class="proj-tab" id="tab-milestones" onclick="switchProjTab('milestones')">Milestones</div>
-      <div class="proj-tab" id="tab-files" onclick="switchProjTab('files')">Files</div>
-      <div class="proj-tab" id="tab-timeline" onclick="switchProjTab('timeline')">Timeline</div>
-      <div class="proj-tab" id="tab-team" onclick="switchProjTab('team')">Team Members</div>
-      <div class="proj-tab" id="tab-notes" onclick="switchProjTab('notes')">Notes</div>
-    </div>
-    <div class="proj-panel-body" style="position:relative;">
-      
-      <!-- Analytics Tab -->
-      <div id="view-analytics" style="display:flex; flex-direction:column; gap:24px;">
-        <!-- Quick Actions -->
-        <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;">
-          <button class="btn btn-sm btn-ghost" style="border:1px solid var(--border); white-space:nowrap;" onclick="toggleProjectEditMode()">✏️ Edit Project</button>
-          <button class="btn btn-sm btn-ghost" style="border:1px solid var(--border); white-space:nowrap;" onclick="markProjectCompleted()">✅ Complete</button>
-          <button class="btn btn-sm btn-ghost" style="border:1px solid var(--border); white-space:nowrap;" onclick="archiveCurrentProject()">📦 Archive</button>
-          <button class="btn btn-sm btn-ghost" style="border:1px solid var(--border); white-space:nowrap;" onclick="openClientProfile()">👤 Open Client</button>
-          <button class="btn btn-sm btn-ghost" style="border:1px solid var(--border); white-space:nowrap;" onclick="switchProjTab('team'); openTeamModal();">👥 Assign Team</button>
-          <button class="btn btn-sm btn-ghost" style="border:1px solid var(--border); white-space:nowrap;" onclick="switchProjTab('milestones'); showAddMilestoneForm();">📍 Add Milestone</button>
-        </div>
-
-        <!-- KPI Grid -->
-        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:16px;">
-          <div class="proj-box" style="padding:16px; text-align:center;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Overall Progress</div>
-            <div style="font-size:20px; font-weight:800; color:var(--primary); margin-top:8px;" id="analytics-progress">0%</div>
-          </div>
-          <div class="proj-box" style="padding:16px; text-align:center;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Days Remaining</div>
-            <div style="font-size:20px; font-weight:800; color:var(--text-1); margin-top:8px;" id="analytics-days">0</div>
-          </div>
-          <div class="proj-box" style="padding:16px; text-align:center;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Project Health</div>
-            <div style="margin-top:8px;" id="analytics-health"><span class="badge badge-neutral">Unknown</span></div>
-          </div>
-          <div class="proj-box" style="padding:16px; text-align:center;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Deadline Status</div>
-            <div style="margin-top:8px;" id="analytics-deadline"><span class="badge badge-neutral">No Date</span></div>
-          </div>
-        </div>
-
-        <!-- Budget & Milestones -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
-          <div class="proj-box" style="padding:20px;">
-            <h4 style="font-size:14px; font-weight:800; margin-bottom:16px;">Budget Tracker</h4>
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
-              <span style="color:var(--text-2);">Used: <strong id="analytics-budget-used" style="color:var(--text-1);">₹0</strong></span>
-              <span style="color:var(--text-2);">Est: <strong id="analytics-budget-est" style="color:var(--text-1);">₹0</strong></span>
-            </div>
-            <div class="proj-progress" style="height:8px; border-radius:8px; background:var(--bg-3);">
-              <div class="proj-progress-bar" id="analytics-budget-bar" style="width:0%; border-radius:8px; background:var(--primary);"></div>
-            </div>
-            <div style="margin-top:12px; font-size:12px; color:var(--text-3); text-align:right;">Remaining: <strong id="analytics-budget-rem" style="color:var(--success);">₹0</strong></div>
-          </div>
-
-          <div class="proj-box" style="padding:20px;">
-            <h4 style="font-size:14px; font-weight:800; margin-bottom:16px;">Milestone Status</h4>
-            <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; color:var(--text-2);">
-              <span>Completed</span><strong id="analytics-ms-completed" style="color:var(--success);">0</strong>
-            </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; color:var(--text-2);">
-              <span>Pending</span><strong id="analytics-ms-pending" style="color:var(--warning);">0</strong>
-            </div>
-            <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-2);">
-              <span>Overdue</span><strong id="analytics-ms-overdue" style="color:var(--danger);">0</strong>
-            </div>
-          </div>
-        </div>
-
-        <!-- Insights -->
-        <div class="proj-box" style="padding:20px; background:var(--primary-10); border-color:var(--primary-10);">
-          <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
-            <div style="color:var(--primary);">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-            </div>
-            <h4 style="font-size:14px; font-weight:800; color:var(--primary);">Project Insights</h4>
-          </div>
-          <div id="analytics-insights" style="display:flex; flex-direction:column; gap:8px;">
-            <!-- Dynamic Insights -->
-          </div>
-        </div>
-
-        <!-- Bottom Grid: Statistics & Recent Activity -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
-          <!-- Statistics -->
-          <div class="proj-box" style="padding:20px;">
-            <h4 style="font-size:14px; font-weight:800; margin-bottom:16px;">Statistics</h4>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-              <div>
-                <div style="font-size:18px; font-weight:800;" id="stat-tasks">0</div>
-                <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Milestones</div>
+  <!-- ========================================================================== -->
+  <!-- ROOT LEVEL VIEWPORT OVERLAYS (Imunne to parent transforms & scrollbars)    -->
+  <!-- ========================================================================== -->
+          <!-- 6. Project Details Slide-over Panel -->
+          <div class="proj-panel-overlay" id="projOverlay" onclick="closeProject()"></div>
+          <div class="proj-panel" id="projPanel">
+            <div class="proj-panel-header">
+              <div style="flex: 1;">
+                <div class="proj-panel-title">
+                  <span id="drawer-proj-title">Project Name</span>
+                  <input type="text" id="edit-proj-title" class="input"
+                    style="display:none; font-size:18px; font-weight:800; padding:4px 8px; width:100%;" />
+                </div>
+                <div class="proj-card-client" id="drawer-proj-client-container"
+                  style="display:flex; align-items:center; gap:12px; margin-top:12px; padding:12px; background:var(--bg-2); border-radius:8px; border:1px solid var(--border);">
+                  <div class="proj-avatar" id="drawer-client-logo"
+                    style="width:36px; height:36px; font-size:14px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; border-radius:50%; flex-shrink:0;">
+                    CL</div>
+                  <div style="flex:1;">
+                    <div style="font-size:14px; font-weight:800; color:var(--text-1);" id="drawer-proj-client">Client
+                      Name</div>
+                    <div style="font-size:11px; color:var(--text-3); margin-top:4px;" id="drawer-client-meta">Contact
+                      &bull; Industry</div>
+                  </div>
+                  <div style="text-align:right; display:none;" id="drawer-client-contact">
+                    <div style="font-size:11px; color:var(--text-2);" id="drawer-client-email">email@domain.com</div>
+                    <div style="font-size:11px; color:var(--text-2);" id="drawer-client-phone">+1 555-0123</div>
+                  </div>
+                  <input type="text" id="edit-proj-client" class="input"
+                    style="display:none; font-size:13px; font-weight:600; padding:4px 8px; width:100%;" />
+                </div>
               </div>
-              <div>
-                <div style="font-size:18px; font-weight:800;" id="stat-members">0</div>
-                <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Team Members</div>
-              </div>
-              <div>
-                <div style="font-size:18px; font-weight:800;" id="stat-files">0</div>
-                <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Files Uploaded</div>
-              </div>
-              <div>
-                <div style="font-size:18px; font-weight:800;" id="stat-notes">0</div>
-                <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Notes Added</div>
-              </div>
-              <div>
-                <div style="font-size:18px; font-weight:800;" id="stat-timeline">0</div>
-                <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Timeline Entries</div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button class="btn btn-sm btn-ghost" id="drawer-client-btn" onclick="openClientProfile()"
+                  style="display:none; border:1px solid var(--info-10); color:var(--info);">Client Profile</button>
+                <button class="btn btn-sm btn-ghost" id="drawer-mark-completed-btn" onclick="markProjectCompleted()"
+                  style="border:1px solid var(--success-10); color:var(--success);">Complete</button>
+                <button class="btn btn-sm btn-ghost" id="drawer-reopen-btn" onclick="reopenProject()"
+                  style="display:none; border:1px solid var(--warning-10); color:var(--warning);">Reopen</button>
+                <button class="btn btn-sm btn-ghost" id="drawer-restore-btn" onclick="restoreProject()"
+                  style="display:none; border:1px solid var(--info-10); color:var(--info);">Restore</button>
+                <button class="btn btn-sm btn-ghost" id="drawer-duplicate-btn" onclick="duplicateCurrentProject()"
+                  style="border:1px solid var(--border);" title="Duplicate Project">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                </button>
+                <button class="btn btn-sm btn-ghost" id="drawer-edit-btn" onclick="toggleProjectEditMode()"
+                  style="border:1px solid var(--border);">Edit</button>
+                <button class="btn btn-sm btn-ghost" id="drawer-save-btn" onclick="saveProjectEdits()"
+                  style="display:none; border:1px solid var(--primary); background:var(--primary); color:white;">Save</button>
+                <button class="btn btn-sm btn-ghost" id="drawer-cancel-edit-btn" onclick="toggleProjectEditMode(false)"
+                  style="display:none; border:1px solid var(--border);">Cancel</button>
+                <button class="btn btn-sm btn-ghost" id="drawer-archive-btn" onclick="archiveCurrentProject()"
+                  style="border:1px solid var(--border);" title="Archive Project">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                    <rect x="1" y="3" width="22" height="5"></rect>
+                    <line x1="10" y1="12" x2="14" y2="12"></line>
+                  </svg>
+                </button>
+                <button class="btn btn-sm btn-ghost" onclick="deleteCurrentProject()"
+                  style="border:1px solid var(--danger-10); color:var(--danger);" title="Delete Project">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                </button>
+                <button class="btn btn-ghost" onclick="closeProject()" style="padding:8px; margin-left:8px;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
               </div>
             </div>
-          </div>
-
-          <!-- Recent Activity -->
-          <div class="proj-box" style="padding:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-              <h4 style="font-size:14px; font-weight:800;">Recent Activity</h4>
-              <button class="btn btn-sm btn-ghost" style="color:var(--primary); padding:0;" onclick="switchProjTab('timeline')">View All</button>
+            <div class="proj-panel-tabs">
+              <div class="proj-tab active" id="tab-analytics" onclick="switchProjTab('analytics')">Analytics</div>
+              <div class="proj-tab" id="tab-overview" onclick="switchProjTab('overview')">Overview</div>
+              <div class="proj-tab" id="tab-milestones" onclick="switchProjTab('milestones')">Milestones</div>
+              <div class="proj-tab" id="tab-files" onclick="switchProjTab('files')">Files</div>
+              <div class="proj-tab" id="tab-timeline" onclick="switchProjTab('timeline')">Timeline</div>
+              <div class="proj-tab" id="tab-team" onclick="switchProjTab('team')">Team Members</div>
+              <div class="proj-tab" id="tab-notes" onclick="switchProjTab('notes')">Notes</div>
             </div>
-            <div id="analytics-activity" style="display:flex; flex-direction:column; gap:12px; max-height:200px; overflow-y:auto; padding-right:8px;">
-              <!-- Dynamic Recent Activity -->
+            <div class="proj-panel-body" style="position:relative;">
+
+              <!-- Analytics Tab -->
+              <div id="view-analytics" style="display:flex; flex-direction:column; gap:24px;">
+                <!-- Quick Actions -->
+                <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;">
+                  <button class="btn btn-sm btn-ghost"
+                    style="border:1px solid var(--border); white-space:nowrap; display:inline-flex; align-items:center;"
+                    onclick="toggleProjectEditMode()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>Edit Project
+                  </button>
+                  <button class="btn btn-sm btn-ghost"
+                    style="border:1px solid var(--border); white-space:nowrap; display:inline-flex; align-items:center;"
+                    onclick="markProjectCompleted()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>Complete
+                  </button>
+                  <button class="btn btn-sm btn-ghost"
+                    style="border:1px solid var(--border); white-space:nowrap; display:inline-flex; align-items:center;"
+                    onclick="archiveCurrentProject()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;">
+                      <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                      <rect x="1" y="3" width="22" height="5"></rect>
+                      <line x1="10" y1="12" x2="14" y2="12"></line>
+                    </svg>Archive
+                  </button>
+                  <button class="btn btn-sm btn-ghost"
+                    style="border:1px solid var(--danger-10); color:var(--danger); white-space:nowrap; display:inline-flex; align-items:center;"
+                    onclick="deleteCurrentProject()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>Delete Project
+                  </button>
+                  <button class="btn btn-sm btn-ghost"
+                    style="border:1px solid var(--border); white-space:nowrap; display:inline-flex; align-items:center;"
+                    onclick="openClientProfile()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>Open Client
+                  </button>
+                  <button class="btn btn-sm btn-ghost"
+                    style="border:1px solid var(--border); white-space:nowrap; display:inline-flex; align-items:center;"
+                    onclick="switchProjTab('team'); openTeamModal();">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>Assign Team
+                  </button>
+                  <button class="btn btn-sm btn-ghost"
+                    style="border:1px solid var(--border); white-space:nowrap; display:inline-flex; align-items:center;"
+                    onclick="switchProjTab('milestones'); showAddMilestoneForm();">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>Add Milestone
+                  </button>
+                </div>
+
+                <!-- KPI Grid -->
+                <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:16px;">
+                  <div class="proj-box" style="padding:16px; text-align:center;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Overall
+                      Progress</div>
+                    <div style="font-size:20px; font-weight:800; color:var(--primary); margin-top:8px;"
+                      id="analytics-progress">0%</div>
+                  </div>
+                  <div class="proj-box" style="padding:16px; text-align:center;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Days
+                      Remaining</div>
+                    <div style="font-size:20px; font-weight:800; color:var(--text-1); margin-top:8px;"
+                      id="analytics-days">0</div>
+                  </div>
+                  <div class="proj-box" style="padding:16px; text-align:center;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Project
+                      Health</div>
+                    <div style="margin-top:8px;" id="analytics-health"><span class="badge badge-neutral">Unknown</span>
+                    </div>
+                  </div>
+                  <div class="proj-box" style="padding:16px; text-align:center;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">
+                      Deadline Status</div>
+                    <div style="margin-top:8px;" id="analytics-deadline"><span class="badge badge-neutral">No
+                        Date</span></div>
+                  </div>
+                </div>
+
+                <!-- Budget & Milestones -->
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+                  <div class="proj-box" style="padding:20px;">
+                    <h4 style="font-size:14px; font-weight:800; margin-bottom:16px;">Budget Tracker</h4>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
+                      <span style="color:var(--text-2);">Used: <strong id="analytics-budget-used"
+                          style="color:var(--text-1);">?0</strong></span>
+                      <span style="color:var(--text-2);">Est: <strong id="analytics-budget-est"
+                          style="color:var(--text-1);">?0</strong></span>
+                    </div>
+                    <div class="proj-progress" style="height:8px; border-radius:8px; background:var(--bg-3);">
+                      <div class="proj-progress-bar" id="analytics-budget-bar"
+                        style="width:0%; border-radius:8px; background:var(--primary);"></div>
+                    </div>
+                    <div style="margin-top:12px; font-size:12px; color:var(--text-3); text-align:right;">Remaining:
+                      <strong id="analytics-budget-rem" style="color:var(--success);">?0</strong></div>
+                  </div>
+
+                  <div class="proj-box" style="padding:20px;">
+                    <h4 style="font-size:14px; font-weight:800; margin-bottom:16px;">Milestone Status</h4>
+                    <div
+                      style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; color:var(--text-2);">
+                      <span>Completed</span><strong id="analytics-ms-completed" style="color:var(--success);">0</strong>
+                    </div>
+                    <div
+                      style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px; color:var(--text-2);">
+                      <span>Pending</span><strong id="analytics-ms-pending" style="color:var(--warning);">0</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-2);">
+                      <span>Overdue</span><strong id="analytics-ms-overdue" style="color:var(--danger);">0</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Insights -->
+                <div class="proj-box"
+                  style="padding:20px; background:var(--primary-10); border-color:var(--primary-10);">
+                  <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+                    <div style="color:var(--primary);">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                      </svg>
+                    </div>
+                    <h4 style="font-size:14px; font-weight:800; color:var(--primary);">Project Insights</h4>
+                  </div>
+                  <div id="analytics-insights" style="display:flex; flex-direction:column; gap:8px;">
+                    <!-- Dynamic Insights -->
+                  </div>
+                </div>
+
+                <!-- Bottom Grid: Statistics & Recent Activity -->
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+                  <!-- Statistics -->
+                  <div class="proj-box" style="padding:20px;">
+                    <h4 style="font-size:14px; font-weight:800; margin-bottom:16px;">Statistics</h4>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                      <div>
+                        <div style="font-size:18px; font-weight:800;" id="stat-tasks">0</div>
+                        <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Milestones</div>
+                      </div>
+                      <div>
+                        <div style="font-size:18px; font-weight:800;" id="stat-members">0</div>
+                        <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Team Members</div>
+                      </div>
+                      <div>
+                        <div style="font-size:18px; font-weight:800;" id="stat-files">0</div>
+                        <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Files Uploaded</div>
+                      </div>
+                      <div>
+                        <div style="font-size:18px; font-weight:800;" id="stat-notes">0</div>
+                        <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Notes Added</div>
+                      </div>
+                      <div>
+                        <div style="font-size:18px; font-weight:800;" id="stat-timeline">0</div>
+                        <div style="font-size:11px; color:var(--text-3); text-transform:uppercase;">Timeline Entries
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Recent Activity -->
+                  <div class="proj-box" style="padding:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                      <h4 style="font-size:14px; font-weight:800;">Recent Activity</h4>
+                      <button class="btn btn-sm btn-ghost" style="color:var(--primary); padding:0;"
+                        onclick="switchProjTab('timeline')">View All</button>
+                    </div>
+                    <div id="analytics-activity"
+                      style="display:flex; flex-direction:column; gap:12px; max-height:200px; overflow-y:auto; padding-right:8px;">
+                      <!-- Dynamic Recent Activity -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Overview Tab -->
+              <div id="view-overview" style="display:none; flex-direction:column; gap:32px;">
+                <div>
+                  <div
+                    style="font-size:12px; font-weight:700; color:var(--text-3); text-transform:uppercase; margin-bottom:8px;">
+                    Description</div>
+                  <div style="font-size:14px; font-weight:500; color:var(--text-2); line-height:1.6;"
+                    id="drawer-proj-desc">--</div>
+                  <textarea id="edit-proj-desc" class="input"
+                    style="display:none; font-size:14px; font-weight:500; width:100%; min-height:80px; resize:vertical;"></textarea>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px;">
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Status
+                    </div>
+                    <div style="font-size:14px; font-weight:700; color:var(--success); margin-top:4px;"
+                      id="drawer-proj-status">Active</div>
+                    <select id="edit-proj-status" class="input" style="display:none; margin-top:4px; width:100%;">
+                      <option value="Active">Active</option>
+                      <option value="On Hold">On Hold</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Archived">Archived</option>
+                      <option value="Cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">
+                      Priority</div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;"
+                      id="drawer-proj-priority">Medium</div>
+                    <select id="edit-proj-priority" class="input" style="display:none; margin-top:4px; width:100%;">
+                      <option value="High">High Priority</option>
+                      <option value="Medium">Medium</option>
+                      <option value="Low">Low</option>
+                    </select>
+                  </div>
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Due
+                      Date</div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;"
+                      id="drawer-proj-date">Aug 30, 2026</div>
+                    <input type="date" id="edit-proj-date" class="input"
+                      style="display:none; margin-top:4px; width:100%;" />
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px;">
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">
+                      Managing Lead / Owner</div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;"
+                      id="drawer-proj-owner">Shahim</div>
+                    <input type="text" id="edit-proj-owner" class="input"
+                      style="display:none; margin-top:4px; width:100%;" />
+                  </div>
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">
+                      Department</div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;"
+                      id="drawer-proj-dept">Engineering</div>
+                    <input type="text" id="edit-proj-dept" class="input"
+                      style="display:none; margin-top:4px; width:100%;" />
+                  </div>
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Tags
+                    </div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;"
+                      id="drawer-proj-tags">API, Frontend</div>
+                    <input type="text" id="edit-proj-tags" class="input"
+                      style="display:none; margin-top:4px; width:100%;" />
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px;">
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Sales
+                      Representative</div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;"
+                      id="drawer-proj-salesperson">Direct Inbound</div>
+                  </div>
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Created
+                      Date</div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;"
+                      id="drawer-proj-created">Aug 01, 2026</div>
+                  </div>
+                  <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Last
+                      Updated</div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;"
+                      id="drawer-proj-updated">Aug 15, 2026</div>
+                  </div>
+                </div>
+
+                <div class="proj-box" style="padding:24px; transition:none; cursor:default;">
+                  <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+                    <span style="font-size:14px; font-weight:800; color:var(--text-1);">Progress Overview</span>
+                    <span style="font-size:14px; font-weight:800; color:var(--text-1);"
+                      id="drawer-proj-progress-pct">65%</span>
+                  </div>
+                  <div style="font-size:12px; color:var(--text-3); margin-bottom:8px;" id="drawer-proj-tasks-summary">0
+                    / 0 Tasks Completed</div>
+                  <div class="proj-progress" style="height:8px; border-radius:8px;" id="drawer-proj-progress-wrap">
+                    <div class="proj-progress-bar" id="drawer-proj-progress-bar" style="width:65%; border-radius:8px;">
+                    </div>
+                  </div>
+                  <div
+                    style="display:flex; justify-content:space-between; margin-top:16px; font-size:13px; font-weight:600; color:var(--text-2);">
+                    <div id="drawer-proj-budget">Est. Budget: ?45,000.00</div>
+                    <div id="drawer-proj-team">Team: SH, MI</div>
+                  </div>
+                  <div id="edit-proj-budget-wrap" style="display:none; margin-top:12px;">
+                    <label
+                      style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Budget</label>
+                    <input type="number" id="edit-proj-budget" class="input" style="width:100%; margin-top:4px;" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Milestones Tab -->
+              <div id="view-milestones" style="display:none; flex-direction:column; gap:24px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div style="font-size:14px; font-weight:800;">Milestones</div>
+                  <button class="btn btn-sm" onclick="showAddMilestoneForm()">Add Milestone</button>
+                </div>
+                <div id="add-milestone-form"
+                  style="display:none; padding:16px; border:1px solid var(--border); border-radius:8px; background:var(--bg-2);">
+                  <div style="display:flex; flex-direction:column; gap:12px;">
+                    <input type="text" id="ms-title" class="input" placeholder="Milestone Title" />
+                    <textarea id="ms-desc" class="input" placeholder="Description"
+                      style="min-height:60px; resize:vertical;"></textarea>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                      <input type="text" id="ms-assignee" class="input" placeholder="Assignee (e.g. SH)" />
+                      <input type="date" id="ms-date" class="input" />
+                    </div>
+                    <div style="display:flex; gap:8px; justify-content:flex-end;">
+                      <button class="btn btn-sm btn-ghost" onclick="hideAddMilestoneForm()">Cancel</button>
+                      <button class="btn btn-sm btn-primary" onclick="submitMilestone()">Save</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="drawer-milestones-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+              </div>
+
+              <!-- Files Tab -->
+              <div id="view-files" style="display:none; flex-direction:column; gap:24px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div style="font-size:14px; font-weight:800;">Project Files</div>
+                  <button class="btn btn-sm" onclick="document.getElementById('mock-file-upload').click()">Upload
+                    File</button>
+                  <input type="file" id="mock-file-upload" style="display:none;"
+                    onchange="handleMockFileUpload(event)" />
+                </div>
+                <div id="drawer-files-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+              </div>
+
+              <!-- Timeline Tab -->
+              <div id="view-timeline" style="display:none; flex-direction:column; gap:24px;">
+                <div style="font-size:14px; font-weight:800;">Activity Timeline</div>
+                <div id="drawer-timeline-list"
+                  style="display:flex; flex-direction:column; gap:16px; position:relative; padding-left:16px; border-left:2px solid var(--border);">
+                </div>
+              </div>
+
+              <!-- Team Members Tab -->
+              <div id="view-team" style="display:none; flex-direction:column; gap:24px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div style="font-size:14px; font-weight:800;">Team Assignment</div>
+                </div>
+                <div id="drawer-team-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+              </div>
+
+              <!-- Notes Tab -->
+              <div id="view-notes" style="display:none; flex-direction:column; gap:24px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div style="font-size:14px; font-weight:800;">Internal Notes</div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <textarea id="new-note-text" class="input" placeholder="Write a note..."
+                    style="min-height:80px; resize:vertical;"></textarea>
+                  <div style="display:flex; justify-content:flex-end;">
+                    <button class="btn btn-sm btn-primary" onclick="submitNote()">Add Note</button>
+                  </div>
+                </div>
+                <div id="drawer-notes-list" style="display:flex; flex-direction:column; gap:16px; margin-top:16px;">
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Overview Tab -->
-      <div id="view-overview" style="display:none; flex-direction:column; gap:32px;">
-        <div>
-          <div
-            style="font-size:12px; font-weight:700; color:var(--text-3); text-transform:uppercase; margin-bottom:8px;">
-            Description</div>
-          <div style="font-size:14px; font-weight:500; color:var(--text-2); line-height:1.6;" id="drawer-proj-desc">Full redesign and development of Cabo Travels website.</div>
-          <textarea id="edit-proj-desc" class="input" style="display:none; font-size:14px; font-weight:500; width:100%; min-height:80px; resize:vertical;"></textarea>
-        </div>
+          <!-- Team Assignment Modal -->
+          <div id="team-assign-modal" class="modal-overlay">
+            <div class="modal-content" style="max-width: 500px; width: 100%; padding: 24px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h3 style="font-size:18px; font-weight:800; color:var(--text-1); margin:0;">Assign Team Members</h3>
+                <button class="btn btn-ghost btn-sm" onclick="closeTeamModal()" style="font-size:16px;">?</button>
+              </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px;">
-          <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Status</div>
-            <div style="font-size:14px; font-weight:700; color:var(--success); margin-top:4px;" id="drawer-proj-status">Active</div>
-            <select id="edit-proj-status" class="input" style="display:none; margin-top:4px; width:100%;">
-              <option value="Active">Active</option>
-              <option value="On Hold">On Hold</option>
-              <option value="Completed">Completed</option>
-              <option value="Archived">Archived</option>
-              <option value="Cancelled">Cancelled</option>
-            </select>
-          </div>
-          <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Priority</div>
-            <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;" id="drawer-proj-priority">Medium</div>
-            <select id="edit-proj-priority" class="input" style="display:none; margin-top:4px; width:100%;">
-              <option value="High">High Priority</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
-          </div>
-          <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Due Date</div>
-            <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;" id="drawer-proj-date">Aug 30, 2026</div>
-            <input type="date" id="edit-proj-date" class="input" style="display:none; margin-top:4px; width:100%;" />
-          </div>
-        </div>
+              <!-- Search Box -->
+              <div style="margin-bottom: 16px;">
+                <input type="text" id="team-search-input" class="input" placeholder="Search employees..."
+                  style="width: 100%;" onkeyup="renderEmployeeList()">
+              </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px;">
-          <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Owner</div>
-            <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;" id="drawer-proj-owner">Shahim</div>
-            <input type="text" id="edit-proj-owner" class="input" style="display:none; margin-top:4px; width:100%;" />
-          </div>
-          <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Department</div>
-            <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;" id="drawer-proj-dept">Engineering</div>
-            <input type="text" id="edit-proj-dept" class="input" style="display:none; margin-top:4px; width:100%;" />
-          </div>
-          <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Tags</div>
-            <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;" id="drawer-proj-tags">API, Frontend</div>
-            <input type="text" id="edit-proj-tags" class="input" style="display:none; margin-top:4px; width:100%;" />
-          </div>
-        </div>
+              <!-- Filters -->
+              <div
+                style="display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:16px; scrollbar-width:none;">
+                <button class="btn btn-sm team-filter-btn active" data-filter="All" onclick="setTeamFilter('All')"
+                  style="white-space:nowrap;">All</button>
+                <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Engineering"
+                  onclick="setTeamFilter('Engineering')" style="white-space:nowrap;">Engineering</button>
+                <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Design"
+                  onclick="setTeamFilter('Design')" style="white-space:nowrap;">Design</button>
+                <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Marketing"
+                  onclick="setTeamFilter('Marketing')" style="white-space:nowrap;">Marketing</button>
+                <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Sales"
+                  onclick="setTeamFilter('Sales')" style="white-space:nowrap;">Sales</button>
+                <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Finance"
+                  onclick="setTeamFilter('Finance')" style="white-space:nowrap;">Finance</button>
+                <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Management"
+                  onclick="setTeamFilter('Management')" style="white-space:nowrap;">Management</button>
+              </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
-          <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Created Date</div>
-            <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;" id="drawer-proj-created">Aug 01, 2026</div>
-          </div>
-          <div class="proj-box" style="padding:20px; transition:none; cursor:default;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Last Updated</div>
-            <div style="font-size:14px; font-weight:700; color:var(--text-1); margin-top:4px;" id="drawer-proj-updated">Aug 15, 2026</div>
-          </div>
-        </div>
+              <!-- Employee List -->
+              <div id="team-modal-list"
+                style="max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; padding-right: 4px;">
+                <!-- Dynamically rendered -->
+              </div>
 
-        <div class="proj-box" style="padding:24px; transition:none; cursor:default;">
-          <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
-            <span style="font-size:14px; font-weight:800; color:var(--text-1);">Progress Overview</span>
-            <span style="font-size:14px; font-weight:800; color:var(--text-1);" id="drawer-proj-progress-pct">65%</span>
-          </div>
-          <div style="font-size:12px; color:var(--text-3); margin-bottom:8px;" id="drawer-proj-tasks-summary">0 / 0 Tasks Completed</div>
-          <div class="proj-progress" style="height:8px; border-radius:8px;" id="drawer-proj-progress-wrap">
-            <div class="proj-progress-bar" id="drawer-proj-progress-bar" style="width:65%; border-radius:8px;"></div>
-          </div>
-          <div
-            style="display:flex; justify-content:space-between; margin-top:16px; font-size:13px; font-weight:600; color:var(--text-2);">
-            <div id="drawer-proj-budget">Est. Budget: ₹45,000.00</div>
-            <div id="drawer-proj-team">Team: SH, MI</div>
-          </div>
-          <div id="edit-proj-budget-wrap" style="display:none; margin-top:12px;">
-            <label style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase;">Budget</label>
-            <input type="number" id="edit-proj-budget" class="input" style="width:100%; margin-top:4px;" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Milestones Tab -->
-      <div id="view-milestones" style="display:none; flex-direction:column; gap:24px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div style="font-size:14px; font-weight:800;">Milestones</div>
-          <button class="btn btn-sm" onclick="showAddMilestoneForm()">Add Milestone</button>
-        </div>
-        <div id="add-milestone-form" style="display:none; padding:16px; border:1px solid var(--border); border-radius:8px; background:var(--bg-2);">
-          <div style="display:flex; flex-direction:column; gap:12px;">
-            <input type="text" id="ms-title" class="input" placeholder="Milestone Title" />
-            <textarea id="ms-desc" class="input" placeholder="Description" style="min-height:60px; resize:vertical;"></textarea>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-              <input type="text" id="ms-assignee" class="input" placeholder="Assignee (e.g. SH)" />
-              <input type="date" id="ms-date" class="input" />
-            </div>
-            <div style="display:flex; gap:8px; justify-content:flex-end;">
-              <button class="btn btn-sm btn-ghost" onclick="hideAddMilestoneForm()">Cancel</button>
-              <button class="btn btn-sm btn-primary" onclick="submitMilestone()">Save</button>
+              <div style="display:flex; justify-content:flex-end; gap:12px;">
+                <button class="btn btn-ghost btn-sm" onclick="closeTeamModal()"
+                  style="border:1px solid var(--border);">Cancel</button>
+                <button class="btn btn-sm btn-primary" onclick="assignSelectedMembers()">Assign Selected
+                  Members</button>
+              </div>
             </div>
           </div>
-        </div>
-        <div id="drawer-milestones-list" style="display:flex; flex-direction:column; gap:12px;"></div>
-      </div>
 
-      <!-- Files Tab -->
-      <div id="view-files" style="display:none; flex-direction:column; gap:24px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div style="font-size:14px; font-weight:800;">Project Files</div>
-          <button class="btn btn-sm" onclick="document.getElementById('mock-file-upload').click()">Upload File</button>
-          <input type="file" id="mock-file-upload" style="display:none;" onchange="handleMockFileUpload(event)" />
-        </div>
-        <div id="drawer-files-list" style="display:flex; flex-direction:column; gap:12px;"></div>
-      </div>
-
-      <!-- Timeline Tab -->
-      <div id="view-timeline" style="display:none; flex-direction:column; gap:24px;">
-        <div style="font-size:14px; font-weight:800;">Activity Timeline</div>
-        <div id="drawer-timeline-list" style="display:flex; flex-direction:column; gap:16px; position:relative; padding-left:16px; border-left:2px solid var(--border);"></div>
-      </div>
-
-      <!-- Team Members Tab -->
-      <div id="view-team" style="display:none; flex-direction:column; gap:24px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div style="font-size:14px; font-weight:800;">Team Assignment</div>
-        </div>
-        <div id="drawer-team-list" style="display:flex; flex-direction:column; gap:12px;"></div>
-      </div>
-
-      <!-- Notes Tab -->
-      <div id="view-notes" style="display:none; flex-direction:column; gap:24px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div style="font-size:14px; font-weight:800;">Internal Notes</div>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <textarea id="new-note-text" class="input" placeholder="Write a note..." style="min-height:80px; resize:vertical;"></textarea>
-          <div style="display:flex; justify-content:flex-end;">
-            <button class="btn btn-sm btn-primary" onclick="submitNote()">Add Note</button>
-          </div>
-        </div>
-        <div id="drawer-notes-list" style="display:flex; flex-direction:column; gap:16px; margin-top:16px;"></div>
-      </div>
-    </div>
-  </div>
 
   <div id="statusbar-container"></div>
   <div id="overlays-container"></div>
-  
-  <!-- Team Assignment Modal -->
-  <div id="team-assign-modal" class="modal-overlay">
-    <div class="modal-content" style="max-width: 500px; width: 100%; padding: 24px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 style="font-size:18px; font-weight:800; color:var(--text-1); margin:0;">Assign Team Members</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeTeamModal()" style="font-size:16px;">✕</button>
-      </div>
-      
-      <!-- Search Box -->
-      <div style="margin-bottom: 16px;">
-        <input type="text" id="team-search-input" class="input" placeholder="Search employees..." style="width: 100%;" onkeyup="renderEmployeeList()">
-      </div>
-      
-      <!-- Filters -->
-      <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:16px; scrollbar-width:none;">
-        <button class="btn btn-sm team-filter-btn active" data-filter="All" onclick="setTeamFilter('All')" style="white-space:nowrap;">All</button>
-        <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Engineering" onclick="setTeamFilter('Engineering')" style="white-space:nowrap;">Engineering</button>
-        <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Design" onclick="setTeamFilter('Design')" style="white-space:nowrap;">Design</button>
-        <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Marketing" onclick="setTeamFilter('Marketing')" style="white-space:nowrap;">Marketing</button>
-        <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Sales" onclick="setTeamFilter('Sales')" style="white-space:nowrap;">Sales</button>
-        <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Finance" onclick="setTeamFilter('Finance')" style="white-space:nowrap;">Finance</button>
-        <button class="btn btn-sm btn-ghost team-filter-btn" data-filter="Management" onclick="setTeamFilter('Management')" style="white-space:nowrap;">Management</button>
-      </div>
-      
-      <!-- Employee List -->
-      <div id="team-modal-list" style="max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; padding-right: 4px;">
-        <!-- Dynamically rendered -->
-      </div>
-      
-      <div style="display:flex; justify-content:flex-end; gap:12px;">
-        <button class="btn btn-ghost btn-sm" onclick="closeTeamModal()" style="border:1px solid var(--border);">Cancel</button>
-        <button class="btn btn-sm btn-primary" onclick="assignSelectedMembers()">Assign Selected Members</button>
-      </div>
-    </div>
-  </div>
 
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
   <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js"></script>
-  <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="script.js"></script>
+  <script src="../assets/js/supabase/supabase.js?v=134"></script>
+  <script src="../assets/js/supabase/config.js?v=134"></script>
+  <script src="../assets/js/supabase/service.js?v=143"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="../assets/js/firebase/config.js?v=134"></script>
+  <script src="../assets/js/firebase/service.js?v=134"></script>
+  <script src="../assets/js/services.js?v=134"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
+  <script src="../assets/js/wifi-attendance.js?v=123"></script>
+  <script src="../assets/js/app.js?v=134"></script>
+  <script src="script.js?v=134"></script>
 </body>
 
 </html>

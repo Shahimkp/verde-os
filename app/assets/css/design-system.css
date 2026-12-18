@@ -693,8 +693,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(2px);
+  background-color: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -716,12 +715,12 @@
   width: 100%;
   max-width: 500px;
   padding: var(--spacing-6);
-  transform: scale(0.95) translateY(10px);
-  transition: transform var(--transition-bounce);
+  transform: none;
+  transition: opacity var(--transition-normal);
 }
 
 .ds-modal.show .ds-modal-content {
-  transform: scale(1) translateY(0);
+  transform: none;
 }
 
 .ds-modal-header {

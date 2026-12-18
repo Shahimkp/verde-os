@@ -1,0 +1,335 @@
+/* Wizard Container & Stepper Styling */
+.wiz-container {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-bottom: 48px;
+}
+
+.wiz-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.wiz-stepper-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 16px);
+  padding: 16px 24px;
+  margin-bottom: 32px;
+  box-shadow: var(--shadow-sm);
+}
+
+.wiz-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+  transition: all 200ms ease;
+  cursor: pointer;
+}
+
+.step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--text-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+  transition: all 200ms ease;
+}
+
+.step-item.active {
+  color: var(--primary);
+}
+
+.step-item.active .step-num {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.step-item.done {
+  color: var(--success-text);
+}
+
+.step-item.done .step-num {
+  background: var(--success);
+  color: #ffffff;
+}
+
+.step-div {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+  margin: 0 16px;
+}
+
+/* Wizard Content Panels */
+.step-content {
+  display: none;
+  animation: fadeUp 250ms ease-out forwards;
+}
+
+.step-content.active {
+  display: block;
+}
+
+.wiz-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 16px);
+  padding: 36px;
+  box-shadow: var(--shadow-sm);
+}
+
+.wiz-card-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-1);
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+
+.wiz-card-subtitle {
+  font-size: 13px;
+  color: var(--text-3);
+  margin-bottom: 28px;
+}
+
+/* Step 2: Service Cards Grid */
+.t-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.t-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 12px);
+  padding: 24px;
+  cursor: pointer;
+  transition: all 200ms ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.t-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.t-card.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.t-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--bg);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.t-card.active .t-icon {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.t-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.t-desc {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.4;
+  flex: 1;
+}
+
+.t-dur {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+/* Step 4: Team Selection Cards */
+.tr-section-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-1);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 16px;
+}
+
+.tr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.tm-card,
+.sp-card,
+.mgr-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 12px);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: all 200ms ease;
+}
+
+.tm-card:hover,
+.sp-card:hover,
+.mgr-card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-1px);
+}
+
+.tm-card.active,
+.sp-card.active,
+.mgr-card.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.tm-av {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tm-info {
+  flex: 1;
+}
+
+.tm-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.tm-role {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+/* Wizard Action Bar */
+.wiz-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 1024px) {
+  .wiz-stepper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .wiz-stepper::-webkit-scrollbar {
+    display: none;
+  }
+  .wiz-stepper > * {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .wiz-layout {
+    padding: 0 0 32px 0;
+  }
+
+  .wiz-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .wiz-card {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .t-grid,
+  .tr-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .wiz-stepper {
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+    overflow-x: visible;
+  }
+
+  .step-div {
+    display: none;
+  }
+
+  .wiz-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .wiz-actions > div {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .wiz-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .wiz-card [style*="justify-content:space-between"],
+  .wiz-card [style*="justify-content: space-between"] {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

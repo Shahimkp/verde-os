@@ -37,7 +37,11 @@
     secPwPolicy: 'Standard',
     sec2fa: true,
     secLoginNotif: true,
-    secDevTrust: false
+    secDevTrust: false,
+    workStart: '09:00',
+    workEnd: '18:00',
+    workBreak: '60',
+    workDays: ['Monday','Tuesday','Wednesday','Thursday','Friday']
   };
 
   var settings = {};
@@ -48,7 +52,20 @@
   }
 
   function saveSettings() {
-  if (window.VERDE_PERMISSIONS && !window.VERDE_PERMISSIONS.can('settings_edit')) { if(window.VerdeToast) window.VerdeToast.error('Access Denied'); return; }
+    if (window.VERDE_PERMISSIONS && typeof window.VERDE_PERMISSIONS.can === 'function') {
+      var canEdit = window.VERDE_PERMISSIONS.can('settings_edit') || window.VERDE_PERMISSIONS.can('settings.manage');
+      if (!canEdit) {
+        var u = null;
+        try { u = JSON.parse(localStorage.getItem('verde_session')); } catch(e){}
+        if (u && (u.role === 'SuperAdmin' || u.role === 'Admin' || u.role === 'CEO' || !u.role)) {
+          canEdit = true;
+        }
+      }
+      if (!canEdit) {
+        if (window.VerdeToast) window.VerdeToast.error('Access Denied');
+        return;
+      }
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
       window.dispatchEvent(new CustomEvent('verde:company-updated'));
@@ -140,13 +157,28 @@
     if (viewEl) viewEl.style.display = 'block';
 
     document.querySelectorAll('.set-tab').forEach(function (t) {
-      if (t.textContent.trim().toLowerCase() === tabId) {
+      var oc = t.getAttribute('onclick') || '';
+      var txt = t.textContent.trim().toLowerCase();
+      if (oc.indexOf("'" + tabId + "'") !== -1 || oc.indexOf('"' + tabId + '"') !== -1 || txt === tabId || txt.startsWith(tabId)) {
         t.classList.add('active');
         t.style.borderBottomColor = 'var(--primary)';
         t.style.color = 'var(--text-1)';
         t.style.fontWeight = '800';
       }
     });
+
+    if (tabId === 'roles') {
+      if (typeof window.renderRolesTable === 'function') window.renderRolesTable();
+      if (typeof window.renderUserRolesTable === 'function') window.renderUserRolesTable();
+    } else if (tabId === 'notifications') {
+      if (typeof window.renderNotifTemplates === 'function') window.renderNotifTemplates();
+      if (typeof window.renderNotifChannels === 'function') window.renderNotifChannels();
+      if (typeof window.renderNotifEvents === 'function') window.renderNotifEvents();
+      if (typeof window.renderNotifDelivery === 'function') window.renderNotifDelivery();
+      if (typeof window.renderNotifHistory === 'function') window.renderNotifHistory();
+    } else if (tabId === 'wifi') {
+      populateWifiUI();
+    }
   };
 
   // ── POPULATE ALL INPUTS FROM STATE ── //
@@ -182,8 +214,24 @@
 
     setVal('gs-app-theme', settings.appTheme);
     setVal('gs-app-color', settings.appColor);
+    var hexInp = document.getElementById('gs-app-color-text');
+    if (hexInp) hexInp.value = (settings.appColor || '#10b981').toUpperCase();
     var colorLabel = document.getElementById('gs-color-label');
-    if (colorLabel) colorLabel.textContent = settings.appColor;
+    if (colorLabel) colorLabel.textContent = (settings.appColor || '#10b981').toUpperCase();
+    var preview = document.getElementById('gs-color-preview-badge');
+    if (preview) {
+      preview.style.backgroundColor = settings.appColor || '#10b981';
+      preview.style.borderColor = settings.appColor || '#10b981';
+    }
+    document.querySelectorAll('.color-swatch-btn').forEach(function(btn) {
+      var sc = btn.getAttribute('data-color');
+      if (sc && sc.toLowerCase() === (settings.appColor || '').toLowerCase()) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+
     setVal('gs-app-sidebar', settings.appSidebar);
     setVal('gs-app-compact', settings.appCompact);
     setVal('gs-app-anims', settings.appAnims);
@@ -194,8 +242,25 @@
     setVal('gs-sec-loginnotif', settings.secLoginNotif);
     setVal('gs-sec-devtrust', settings.secDevTrust);
 
+    // Working Hours & Days
+    setVal('gs-work-start', settings.workStart);
+    setVal('gs-work-end', settings.workEnd);
+    setVal('gs-work-break', settings.workBreak);
+    var dayIds = {Monday:'gs-day-mon',Tuesday:'gs-day-tue',Wednesday:'gs-day-wed',Thursday:'gs-day-thu',Friday:'gs-day-fri',Saturday:'gs-day-sat',Sunday:'gs-day-sun'};
+    Object.keys(dayIds).forEach(function(day) {
+      var el = document.getElementById(dayIds[day]);
+      if (el) el.checked = (settings.workDays || []).indexOf(day) !== -1;
+    });
+    if (typeof updateWorkChips === 'function') updateWorkChips();
+    if (typeof updateWorkSummary === 'function') updateWorkSummary();
+
     // Apply appearance live
     applyAppearance();
+
+    // Populate WiFi attendance settings if on page
+    if (typeof populateWifiUI === 'function') {
+      populateWifiUI();
+    }
   }
 
   // ── GATHER ALL INPUTS INTO STATE ── //
@@ -237,14 +302,36 @@
     v = getVal('gs-sec-loginnotif'); if (v !== undefined) settings.secLoginNotif = v;
     v = getVal('gs-sec-devtrust'); if (v !== undefined) settings.secDevTrust = v;
 
+    // Working Hours & Days
+    v = getVal('gs-work-start'); if (v !== undefined) settings.workStart = v;
+    v = getVal('gs-work-end'); if (v !== undefined) settings.workEnd = v;
+    v = getVal('gs-work-break'); if (v !== undefined) settings.workBreak = v;
+    var days = [];
+    document.querySelectorAll('.gs-day-cb').forEach(function(cb) { if (cb.checked) days.push(cb.value); });
+    settings.workDays = days;
+
     saveSettings();
   }
 
   // ── APPLY APPEARANCE LIVE ── //
   function applyAppearance() {
-    // Primary color
-    if (settings.appColor) {
+    if (window.VERDE_THEME && typeof window.VERDE_THEME.applyColorPalette === 'function') {
+      window.VERDE_THEME.applyColorPalette(settings.appColor);
+      if (settings.appTheme) window.VERDE_THEME.applyThemeMode(settings.appTheme);
+      window.VERDE_THEME.applyLayoutSettings(settings);
+    } else if (settings.appColor) {
       document.documentElement.style.setProperty('--primary', settings.appColor);
+    }
+
+    // Refresh active tab line
+    document.querySelectorAll('.set-tab.active').forEach(function(t) {
+      t.style.borderBottomColor = 'var(--primary)';
+    });
+
+    // Refresh sidebar logo if not custom logo
+    var logoEl = document.getElementById('global-sidebar-logo');
+    if (logoEl && !settings.coLogo) {
+      logoEl.style.background = 'var(--primary)';
     }
 
     // Animations toggle
@@ -255,6 +342,45 @@
     }
   }
 
+  // ── REACTIVE COLOR SYSTEM HANDLER ── //
+  function applyColor(hex) {
+    if (!hex) return;
+    hex = hex.trim();
+    if (!hex.startsWith('#')) hex = '#' + hex;
+    if (!/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(hex)) return;
+
+    settings.appColor = hex;
+    
+    var colorInp = document.getElementById('gs-app-color');
+    if (colorInp && colorInp.value.toLowerCase() !== hex.toLowerCase()) {
+      colorInp.value = hex;
+    }
+    var hexInp = document.getElementById('gs-app-color-text');
+    if (hexInp && hexInp.value.toUpperCase() !== hex.toUpperCase()) {
+      hexInp.value = hex.toUpperCase();
+    }
+    var lbl = document.getElementById('gs-color-label');
+    if (lbl) lbl.textContent = hex.toUpperCase();
+
+    var preview = document.getElementById('gs-color-preview-badge');
+    if (preview) {
+      preview.style.backgroundColor = hex;
+      preview.style.borderColor = hex;
+    }
+
+    document.querySelectorAll('.color-swatch-btn').forEach(function(btn) {
+      var sc = btn.getAttribute('data-color');
+      if (sc && sc.toLowerCase() === hex.toLowerCase()) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+
+    applyAppearance();
+    saveSettings();
+  }
+
   // ── AUTO-SAVE BINDINGS ── //
   document.querySelectorAll('.gs-inp').forEach(function (inp) {
     inp.addEventListener('change', function () {
@@ -262,12 +388,39 @@
       applyAppearance();
     });
     inp.addEventListener('input', function () {
-      // Live update color label
       if (inp.id === 'gs-app-color') {
-        var lbl = document.getElementById('gs-color-label');
-        if (lbl) lbl.textContent = inp.value;
+        applyColor(inp.value);
+      } else {
+        gatherUI();
+        applyAppearance();
       }
-      gatherUI();
+    });
+  });
+
+  // Dedicated Color Controls
+  var colorPickerInp = document.getElementById('gs-app-color');
+  if (colorPickerInp) {
+    colorPickerInp.addEventListener('input', function() { applyColor(this.value); });
+    colorPickerInp.addEventListener('change', function() { applyColor(this.value); });
+  }
+
+  var colorTextInp = document.getElementById('gs-app-color-text');
+  if (colorTextInp) {
+    colorTextInp.addEventListener('input', function() {
+      if (this.value.length === 7 || this.value.length === 4) {
+        applyColor(this.value);
+      }
+    });
+    colorTextInp.addEventListener('change', function() {
+      applyColor(this.value);
+    });
+  }
+
+  document.querySelectorAll('.color-swatch-btn').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      var c = this.getAttribute('data-color');
+      if (c) applyColor(c);
     });
   });
 
@@ -366,6 +519,195 @@
     }
   };
 
+  // ── WORKING HOURS CHIP STYLING & SUMMARY ── //
+  function updateWorkChips() {
+    document.querySelectorAll('.day-toggle-chip').forEach(function(chip) {
+      var cb = chip.querySelector('input[type="checkbox"]');
+      var dot = chip.querySelector('.day-chip-dot');
+      if (!cb) return;
+      if (cb.checked) {
+        chip.style.borderColor = 'var(--primary)';
+        chip.style.background = 'color-mix(in srgb, var(--primary) 10%, transparent)';
+        chip.style.color = 'var(--primary)';
+        if (dot) dot.style.background = 'var(--primary)';
+      } else {
+        chip.style.borderColor = 'var(--border)';
+        chip.style.background = 'transparent';
+        chip.style.color = 'var(--text-3)';
+        if (dot) dot.style.background = 'var(--border)';
+      }
+    });
+  }
+
+  function updateWorkSummary() {
+    var startEl = document.getElementById('gs-work-start');
+    var endEl = document.getElementById('gs-work-end');
+    var breakEl = document.getElementById('gs-work-break');
+    if (!startEl || !endEl || !breakEl) return;
+
+    var sp = (startEl.value || '09:00').split(':');
+    var ep = (endEl.value || '18:00').split(':');
+    var startMin = parseInt(sp[0],10)*60 + parseInt(sp[1],10);
+    var endMin = parseInt(ep[0],10)*60 + parseInt(ep[1],10);
+    var breakMin = parseInt(breakEl.value,10) || 0;
+    var totalMin = Math.max(0, endMin - startMin - breakMin);
+    var h = Math.floor(totalMin / 60);
+    var m = totalMin % 60;
+
+    var dailyEl = document.getElementById('gs-work-total-val');
+    if (dailyEl) dailyEl.textContent = h + 'h ' + m + 'm';
+
+    var checkedDays = document.querySelectorAll('.gs-day-cb:checked').length;
+    var weekTotal = totalMin * checkedDays;
+    var wh = Math.floor(weekTotal / 60);
+    var wm = weekTotal % 60;
+    var weekEl = document.getElementById('gs-work-week-val');
+    if (weekEl) weekEl.textContent = wh + 'h ' + wm + 'm';
+
+    var weekSummary = document.getElementById('gs-work-week-summary');
+    if (weekSummary) {
+      var span = weekSummary.querySelector('span');
+      if (span) span.innerHTML = 'Weekly total: <strong id="gs-work-week-val">' + wh + 'h ' + wm + 'm</strong> (' + checkedDays + ' day' + (checkedDays !== 1 ? 's' : '') + ')';
+    }
+  }
+
+  // Bind day chip toggles
+  document.querySelectorAll('.gs-day-cb').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+      updateWorkChips();
+      updateWorkSummary();
+      gatherUI();
+    });
+  });
+
+  // Bind time / break changes
+  ['gs-work-start','gs-work-end','gs-work-break'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', function() { updateWorkSummary(); gatherUI(); });
+      el.addEventListener('input', function() { updateWorkSummary(); });
+    }
+  });
+
+  // ── WIFI ATTENDANCE SETTINGS CONTROLLER ── //
+  function populateWifiUI() {
+    if (!window.VERDE_WIFI_ATTENDANCE) return;
+    var wCfg = window.VERDE_WIFI_ATTENDANCE.getConfig();
+    var enabledEl = document.getElementById('gs-wifi-enabled');
+    var autoEl = document.getElementById('gs-wifi-autocheckin');
+    var ssidEl = document.getElementById('gs-wifi-ssid');
+    var ipsEl = document.getElementById('gs-wifi-ips');
+
+    if (enabledEl) enabledEl.checked = (wCfg.enabled !== false);
+    if (autoEl) autoEl.checked = (wCfg.autoCheckIn !== false);
+    if (ssidEl) ssidEl.value = wCfg.wifiSsid || 'Verde Studios Office WiFi';
+    if (ipsEl) ipsEl.value = Array.isArray(wCfg.allowedIps) ? wCfg.allowedIps.join('\n') : '';
+
+    runWifiDiagnostics();
+  }
+
+  function runWifiDiagnostics() {
+    var ipValEl = document.getElementById('wifi-detected-ip-val');
+    var statusValEl = document.getElementById('wifi-detected-status-val');
+    var dotEl = document.getElementById('wifi-diag-dot');
+    var cardEl = document.getElementById('wifi-diag-card');
+
+    if (!window.VERDE_WIFI_ATTENDANCE) return;
+
+    if (ipValEl) ipValEl.textContent = 'Detecting network...';
+    if (statusValEl) statusValEl.textContent = 'Analyzing...';
+
+    window.VERDE_WIFI_ATTENDANCE.detectPublicIp(true).then(function (ip) {
+      if (ipValEl) ipValEl.textContent = ip || 'Unable to detect';
+      var evalRes = window.VERDE_WIFI_ATTENDANCE.evaluateNetwork(ip);
+
+      if (statusValEl) {
+        if (evalRes.isCompanyWifi) {
+          statusValEl.innerHTML = '<span style="color:var(--primary); font-weight:700;">Matches Company WiFi (Present)</span>';
+          if (dotEl) dotEl.style.background = 'var(--primary)';
+          if (cardEl) {
+            cardEl.style.borderColor = 'var(--primary)';
+            cardEl.style.background = 'color-mix(in srgb, var(--primary) 6%, transparent)';
+          }
+        } else {
+          statusValEl.innerHTML = '<span style="color:var(--text-2); font-weight:700;">External / Remote Network (Remote)</span>';
+          if (dotEl) dotEl.style.background = '#6366f1';
+          if (cardEl) {
+            cardEl.style.borderColor = 'var(--border)';
+            cardEl.style.background = 'var(--surface)';
+          }
+        }
+      }
+    }).catch(function () {
+      if (ipValEl) ipValEl.textContent = 'Detection failed';
+      if (statusValEl) statusValEl.textContent = 'Check internet connection';
+    });
+  }
+
+  window.saveWifiSettings = function () {
+    if (!window.VERDE_WIFI_ATTENDANCE) return;
+    var enabledEl = document.getElementById('gs-wifi-enabled');
+    var autoEl = document.getElementById('gs-wifi-autocheckin');
+    var ssidEl = document.getElementById('gs-wifi-ssid');
+    var ipsEl = document.getElementById('gs-wifi-ips');
+
+    var rawIps = ipsEl ? ipsEl.value : '';
+    var ipList = rawIps.split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+
+    var newConfig = {
+      enabled: enabledEl ? enabledEl.checked : true,
+      autoCheckIn: autoEl ? autoEl.checked : true,
+      wifiSsid: ssidEl ? (ssidEl.value.trim() || 'Verde Studios Office WiFi') : 'Verde Studios Office WiFi',
+      allowedIps: ipList
+    };
+    if (window._detectedCurrentOfficeIp) {
+      newConfig.activeOfficeIp = window._detectedCurrentOfficeIp;
+    }
+
+    window.VERDE_WIFI_ATTENDANCE.saveConfig(newConfig);
+    runWifiDiagnostics();
+
+    if (window.VerdeToast) {
+      window.VerdeToast.success('Company WiFi settings saved and synchronized!');
+    }
+  };
+
+  window.detectAndAddCurrentIp = function () {
+    if (!window.VERDE_WIFI_ATTENDANCE) return;
+    var ipsEl = document.getElementById('gs-wifi-ips');
+    var btn = document.getElementById('btn-detect-current-ip');
+    if (btn) btn.textContent = 'Detecting...';
+
+    window.VERDE_WIFI_ATTENDANCE.detectPublicIp(true).then(function (ip) {
+      if (btn) btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;"><path d="M12 2v20M2 12h20"/></svg> Detect & Add My Current IP';
+      if (!ip) {
+        if (window.VerdeToast) window.VerdeToast.error('Could not detect public IP address');
+        return;
+      }
+      window._detectedCurrentOfficeIp = ip;
+
+      if (ipsEl) {
+        var existing = ipsEl.value.split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (existing.indexOf(ip) === -1) {
+          existing.push(ip);
+          ipsEl.value = existing.join('\n');
+          if (window.VerdeToast) window.VerdeToast.success('Added current IP (' + ip + ') to authorized list!');
+        } else {
+          if (window.VerdeToast) window.VerdeToast.info('Current IP (' + ip + ') is already in the list.');
+        }
+      }
+      runWifiDiagnostics();
+    }).catch(function (e) {
+      if (btn) btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;"><path d="M12 2v20M2 12h20"/></svg> Detect & Add My Current IP';
+      if (window.VerdeToast) window.VerdeToast.error('Failed to detect IP: ' + e.message);
+    });
+  };
+
+  window.testWifiNetworkDetection = function () {
+    runWifiDiagnostics();
+    if (window.VerdeToast) window.VerdeToast.info('Running live network diagnostic...');
+  };
+
   // ── INIT ── //
   loadSettings();
   populateUI();
@@ -420,14 +762,56 @@
       userRoles = [];
       saveUserRoles();
     }
+
+    if (window.verdeFirestore) {
+      window.verdeFirestore.collection('settings').doc('admin_roles').get().then(function(doc) {
+        if (doc.exists) {
+          var d = doc.data();
+          var val = (d && d._data !== undefined) ? d._data : (d.data || d);
+          if (Array.isArray(val) && val.length > 0) {
+            roles = val;
+            localStorage.setItem(ROLES_KEY, JSON.stringify(roles));
+            if (window.renderRolesTable) window.renderRolesTable();
+          }
+        }
+      }).catch(function(){});
+
+      window.verdeFirestore.collection('settings').doc('admin_user_roles').get().then(function(doc) {
+        if (doc.exists) {
+          var d = doc.data();
+          var val = (d && d._data !== undefined) ? d._data : (d.data || d);
+          if (Array.isArray(val)) {
+            userRoles = val;
+            localStorage.setItem(USER_ROLES_KEY, JSON.stringify(userRoles));
+            if (window.renderRolesTable) window.renderRolesTable();
+          }
+        }
+      }).catch(function(){});
+    }
   }
 
   function saveRoles() {
     localStorage.setItem(ROLES_KEY, JSON.stringify(roles));
+    window.dispatchEvent(new CustomEvent('verde:roles-updated'));
+    if (window.verdeFirestore) {
+      window.verdeFirestore.collection('settings').doc('admin_roles').set({
+        _data: roles,
+        data: roles,
+        updatedAt: new Date().toISOString()
+      }).catch(function(){});
+    }
   }
 
   function saveUserRoles() {
     localStorage.setItem(USER_ROLES_KEY, JSON.stringify(userRoles));
+    window.dispatchEvent(new CustomEvent('verde:permissions-updated'));
+    if (window.verdeFirestore) {
+      window.verdeFirestore.collection('settings').doc('admin_user_roles').set({
+        _data: userRoles,
+        data: userRoles,
+        updatedAt: new Date().toISOString()
+      }).catch(function(){});
+    }
   }
 
   // ── RENDER ROLES TABLE ── //
@@ -465,6 +849,17 @@
     tbody.innerHTML = html;
   };
 
+  function getLiveTeamEmployeesList() {
+    try {
+      var raw = (window._verdeMemoryStorage && window._verdeMemoryStorage['verde_os_team_employees']) || localStorage.getItem('verde_os_team_employees');
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return (window.VerdeMockData && Array.isArray(window.VerdeMockData.employees)) ? window.VerdeMockData.employees : [];
+  }
+
   // ── RENDER USER ROLES TABLE ── //
   window.renderUserRolesTable = function() {
     var tbody = document.getElementById('user-roles-table-body');
@@ -484,10 +879,11 @@
     var search = (document.getElementById('user-role-search').value || '').toLowerCase();
     var filter = roleFilterEl ? roleFilterEl.value : 'All';
 
+    var liveEmployees = getLiveTeamEmployeesList();
     var html = '';
     userRoles.forEach(function(ur) {
-      // Find employee details from mock data
-      var emp = window.VerdeMockData && window.VerdeMockData.employees ? window.VerdeMockData.employees.find(e => e.id === ur.empId) : null;
+      // Find employee details from live team roster
+      var emp = liveEmployees.find(function(e) { return e && e.id === ur.empId; }) || null;
       var empName = emp ? emp.name : 'Unknown User';
       var initials = emp ? emp.initials : 'UU';
       
@@ -670,16 +1066,15 @@
     var empSelect = document.getElementById('assign-employee');
     var roleSelect = document.getElementById('assign-role');
 
-    // Populate employees from mock data
+    // Populate employees from live team roster
     empSelect.innerHTML = '';
-    if (window.VerdeMockData && window.VerdeMockData.employees) {
-      window.VerdeMockData.employees.forEach(function(e) {
-        var opt = document.createElement('option');
-        opt.value = e.id;
-        opt.textContent = e.name + ' (' + e.role + ')';
-        empSelect.appendChild(opt);
-      });
-    }
+    getLiveTeamEmployeesList().forEach(function(e) {
+      if (!e || !e.id) return;
+      var opt = document.createElement('option');
+      opt.value = e.id;
+      opt.textContent = (e.name || e.id) + (e.role ? ' (' + e.role + ')' : '');
+      empSelect.appendChild(opt);
+    });
 
     // Populate roles
     roleSelect.innerHTML = '';
@@ -824,17 +1219,13 @@
     window.renderUserRolesTable();
   }, 100);
 
-
-})();
-
-
 // ==========================================
 // NOTIFICATIONS MODULE
 // ==========================================
 
-const NOTIF_STORAGE_KEY = 'verde_admin_notifications';
+var notifStorageKey = 'verde_admin_notifications';
 
-let notifData = JSON.parse(localStorage.getItem(NOTIF_STORAGE_KEY));
+var notifData = JSON.parse(localStorage.getItem(notifStorageKey));
 if (!notifData) {
   notifData = {
     templates: [
@@ -871,11 +1262,11 @@ if (!notifData) {
       { id: "NH-003", date: "2026-08-02", title: "Failed Login Attempt", recipient: "Admin User", channel: "Email", priority: "Critical", status: "Pending" }
     ]
   };
-  localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(notifData));
+  localStorage.setItem(notifStorageKey, JSON.stringify(notifData));
 }
 
 function saveNotifData() {
-  localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(notifData));
+  localStorage.setItem(notifStorageKey, JSON.stringify(notifData));
 }
 
 // ------------------------------------------
@@ -1153,3 +1544,41 @@ window.deleteNotifHistory = function(id) {
     }
   }
 };
+
+  // ── NOTIFICATIONS & LISTENERS INIT ── //
+  function initNotifications() {
+    if (typeof window.renderNotifTemplates === 'function') window.renderNotifTemplates();
+    if (typeof window.renderNotifChannels === 'function') window.renderNotifChannels();
+    if (typeof window.renderNotifEvents === 'function') window.renderNotifEvents();
+    if (typeof window.renderNotifDelivery === 'function') window.renderNotifDelivery();
+    if (typeof window.renderNotifHistory === 'function') window.renderNotifHistory();
+  }
+
+
+  // Logo file upload handler
+  var logoInput = document.getElementById('gs-co-logo');
+  if (logoInput) {
+    logoInput.addEventListener('change', function(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        settings.coLogo = ev.target.result;
+        var prev = document.getElementById('co-logo-preview');
+        if (prev) {
+          prev.innerHTML = '<img src="' + settings.coLogo + '" style="width:100%; height:100%; object-fit:cover; border-radius:16px;">';
+        }
+        saveSettings();
+        if (window.VerdeToast) window.VerdeToast.show('Company logo updated', 'success');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initNotifications);
+  } else {
+    setTimeout(initNotifications, 50);
+  }
+
+})();

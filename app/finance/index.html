@@ -2,437 +2,28 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Finance · VERDE OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Finance � Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
-  <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=131" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <style>
-    .fin-layout {
-      padding: 0 0 64px 0;
-      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    /* Page Header */
-    .fin-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 48px;
-    }
-    .fin-header-title {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: var(--text-1);
-      margin-bottom: 8px;
-    }
-    .fin-header-desc {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-    .fin-toolbar {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-    .fin-search {
-      display: flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      width: 240px;
-    }
-    .fin-search input {
-      border: none;
-      background: transparent;
-      outline: none;
-      width: 100%;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-left: 8px;
-    }
-    .fin-search input::placeholder {
-      color: var(--text-3);
-    }
-
-    /* Quick Actions */
-    .fin-quick-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-    .fin-quick-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      box-shadow: var(--shadow-sm);
-      cursor: pointer;
-      transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-    }
-    .fin-quick-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--border-hover);
-    }
-    .fin-quick-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--bg-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-2);
-    }
-    .fin-quick-text {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-1);
-    }
-
-    /* KPI Grid */
-    .fin-kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-    .fin-kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      transition: transform 250ms ease, box-shadow 250ms ease;
-      box-shadow: var(--shadow-sm);
-    }
-    .fin-kpi-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-    .fin-kpi-value {
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: -1px;
-      color: var(--text-1);
-      line-height: 1;
-    }
-    .fin-kpi-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    /* Split Grids */
-    .fin-split-grid {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-    
-    .fin-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 250ms ease, box-shadow 250ms ease;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .fin-box:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-    .fin-box-header {
-      padding: 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .fin-box-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-    .fin-box-meta {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-3);
-    }
-
-    /* Cash Flow Chart */
-    .cf-metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-      padding: 24px;
-    }
-    .cf-metric-item {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .cf-metric-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-    }
-    .cf-metric-value {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-    
-    .cf-chart-area {
-      padding: 0 24px 24px 24px;
-      height: 200px;
-      display: flex;
-      align-items: flex-end;
-      gap: 32px;
-      margin-top: 16px;
-    }
-    .cf-chart-col {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      height: 100%;
-    }
-    .cf-bar-wrapper {
-      flex: 1;
-      width: 100%;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 6px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    .cf-bar {
-      width: 24px;
-      border-radius: 4px 4px 0 0;
-      transition: height 1s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .cf-bar.in { background: var(--success); }
-    .cf-bar.out { background: var(--danger); }
-    .cf-month {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-2);
-    }
-
-    /* Expense Overview */
-    .exp-list {
-      display: flex;
-      flex-direction: column;
-    }
-    .exp-item {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .exp-item:last-child {
-      border-bottom: none;
-    }
-    .exp-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .exp-cat {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-1);
-    }
-    .exp-spent {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-1);
-    }
-    .exp-stats {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-3);
-    }
-    .exp-bar-bg {
-      height: 6px;
-      background: var(--bg-2);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-    .exp-bar-fill {
-      height: 100%;
-      background: var(--primary);
-      border-radius: 4px;
-    }
-
-    /* Table Toolbar */
-    .fin-table-toolbar {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--bg);
-    }
-
-    /* Enterprise Table */
-    .fin-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    .fin-table th {
-      text-align: left;
-      padding: 16px 24px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-2);
-    }
-    .fin-table td {
-      padding: 16px 24px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-1);
-      border-bottom: 1px solid var(--border-subtle);
-      transition: background 0.15s;
-    }
-    .fin-table tbody tr {
-      cursor: pointer;
-    }
-    .fin-table tbody tr:hover td {
-      background: var(--bg-2);
-    }
-    .fin-table tbody tr:last-child td {
-      border-bottom: none;
-    }
-
-    /* Pending Payments */
-    .pend-list {
-      display: flex;
-      flex-direction: column;
-    }
-    .pend-item {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .pend-item:last-child {
-      border-bottom: none;
-    }
-    .pend-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-    .pend-client {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-    .pend-inv {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-      margin-top: 4px;
-    }
-    .pend-amount {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-    .pend-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .pend-due {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--danger);
-    }
-
-    /* Badges */
-    .badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
-      display: inline-block;
-    }
-    .badge-success { background: var(--success-10); color: var(--success); }
-    .badge-warning { background: var(--warning-10); color: var(--warning); }
-    .badge-danger { background: var(--danger-10); color: var(--danger); }
-    .badge-info { background: var(--info-10); color: var(--info); }
-    .badge-neutral { background: var(--bg-2); color: var(--text-2); }
-
-    /* Pagination */
-    .fin-pagination {
-      padding: 16px 24px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .fin-page-info {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-3);
-    }
-    .fin-page-controls {
-      display: flex;
-      gap: 8px;
-    }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Tab Navigation Styles */
-    .view-content { display: none; }
-    .view-content.active { display: block; animation: fadeUp 0.4s ease forwards; }
-    .fin-main-tabs { display: flex; gap: 32px; border-bottom: 1px solid var(--border); margin-bottom: 32px; padding: 0 4px; }
-    .fin-main-tab { padding: 12px 0; font-size: 14px; font-weight: 700; color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s ease; }
-    .fin-main-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-    .fin-main-tab:hover:not(.active) { color: var(--text-1); }
-
-    /* Modal Sub-Table (For items) */
-    .modal-table-input { border: 1px solid var(--border); background: transparent; padding: 4px 8px; border-radius: 4px; font-size: 13px; color: var(--text-1); width: 100%; box-sizing: border-box; }
-    .modal-table-input:focus { border-color: var(--primary); outline: none; }
-  </style>
+  <link rel="stylesheet" href="./style.css?v=142" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
 </head>
 
 <body>
@@ -450,14 +41,101 @@
               <h1 class="fin-header-title">Finance</h1>
               <div class="fin-header-desc">Manage your company's financial operations.</div>
             </div>
-            <div class="fin-toolbar">
+            <div class="fin-toolbar" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
               <div class="fin-search">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-3)">
                   <circle cx="11" cy="11" r="8"></circle>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="text" placeholder="Search finance..." />
+                <input type="text" id="fin-global-search" placeholder="Search finance..." oninput="window.handleFinanceGlobalSearch && window.handleFinanceGlobalSearch(this.value)" />
               </div>
+
+              <!-- Month Filter Button & Dropdown -->
+              <div style="position:relative;" class="fin-month-selector-wrap">
+                <button class="btn btn-ghost" id="fin-month-btn" onclick="window.toggleFinanceMonthMenu && window.toggleFinanceMonthMenu()"
+                  style="background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; gap:8px; font-weight:600; font-size:13px; color:var(--text-1);"
+                  title="Filter finance by month">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <span id="fin-month-btn-label">Month: All Time</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-3); margin-left:2px;">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+
+                <div id="fin-month-menu"
+                  style="display:none; position:absolute; top:calc(100% + 8px); right:0; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg, 0 10px 25px rgba(0,0,0,0.12)); z-index:200; min-width:240px; padding:8px 0; overflow:hidden;">
+                  <div style="padding:6px 14px 4px; font-size:11px; font-weight:800; color:var(--text-3); text-transform:uppercase; letter-spacing:0.5px;">
+                    Select Period
+                  </div>
+                  <div class="fin-menu-item active" data-month-val="ALL" onclick="window.setFinanceMonth && window.setFinanceMonth('ALL')">
+                    <span>&#128197; All Time (Full History)</span>
+                  </div>
+                  <div class="fin-menu-item" data-month-val="CURRENT" onclick="window.setFinanceMonth && window.setFinanceMonth('CURRENT')">
+                    <span>&#128198; This Month</span>
+                  </div>
+                  <div style="height:1px; background:var(--border); margin:6px 0;"></div>
+                  <div style="padding:4px 14px 2px; font-size:11px; font-weight:800; color:var(--text-3); text-transform:uppercase; letter-spacing:0.5px;">
+                    Active Months
+                  </div>
+                  <div id="fin-month-menu-list">
+                    <!-- Populated dynamically with active months e.g. Oct 2026, Sep 2026 -->
+                  </div>
+                  <div style="height:1px; background:var(--border); margin:6px 0;"></div>
+                  <div style="padding:6px 14px 8px;">
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); margin-bottom:6px;">Custom Month:</div>
+                    <input type="month" id="fin-custom-month-picker" class="form-input"
+                      style="width:100%; height:32px; padding:4px 8px; font-size:12px; border:1px solid var(--border); border-radius:6px; background:var(--bg-2); color:var(--text-1);"
+                      onchange="window.setFinanceMonth && window.setFinanceMonth(this.value)" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sort Button & Dropdown -->
+              <div style="position:relative;" class="fin-sort-selector-wrap">
+                <button class="btn btn-ghost" id="fin-sort-btn" onclick="window.toggleFinanceSortMenu && window.toggleFinanceSortMenu()"
+                  style="background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; gap:8px; font-weight:600; font-size:13px; color:var(--text-1);"
+                  title="Sort finance transactions">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-2);">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <polyline points="19 12 12 19 5 12"></polyline>
+                  </svg>
+                  <span id="fin-sort-btn-label">Sort: Newest</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-3); margin-left:2px;">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+
+                <div id="fin-sort-menu"
+                  style="display:none; position:absolute; top:calc(100% + 8px); right:0; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg, 0 10px 25px rgba(0,0,0,0.12)); z-index:200; min-width:210px; padding:8px 0; overflow:hidden;">
+                  <div style="padding:6px 14px 4px; font-size:11px; font-weight:800; color:var(--text-3); text-transform:uppercase; letter-spacing:0.5px;">
+                    Sort Transactions
+                  </div>
+                  <div class="fin-menu-item active" data-sort-val="date_desc" onclick="window.setFinanceSort && window.setFinanceSort('date_desc')">
+                    <span>&#8595; Date: Newest First</span>
+                  </div>
+                  <div class="fin-menu-item" data-sort-val="date_asc" onclick="window.setFinanceSort && window.setFinanceSort('date_asc')">
+                    <span>&#8593; Date: Oldest First</span>
+                  </div>
+                  <div class="fin-menu-item" data-sort-val="amount_desc" onclick="window.setFinanceSort && window.setFinanceSort('amount_desc')">
+                    <span>&#8595; Amount: High to Low</span>
+                  </div>
+                  <div class="fin-menu-item" data-sort-val="amount_asc" onclick="window.setFinanceSort && window.setFinanceSort('amount_asc')">
+                    <span>&#8593; Amount: Low to High</span>
+                  </div>
+                  <div class="fin-menu-item" data-sort-val="type_inc" onclick="window.setFinanceSort && window.setFinanceSort('type_inc')">
+                    <span>&#8593; Type: Income First</span>
+                  </div>
+                  <div class="fin-menu-item" data-sort-val="type_exp" onclick="window.setFinanceSort && window.setFinanceSort('type_exp')">
+                    <span>&#8595; Type: Expense First</span>
+                  </div>
+                </div>
+              </div>
+
             </div>
           </header>
 
@@ -470,26 +148,100 @@
             <div class="fin-main-tab" onclick="window.switchFinanceTab('reports')">Reports</div>
           </div>
 
-          <!-- ═══════════ VIEW: DASHBOARD ═══════════ -->
+          <!-- ----------- VIEW: DASHBOARD ----------- -->
           <div id="view-dashboard" class="view-content active">
+
+            <!-- Period Selector Banner -->
+            <div class="fin-period-banner" style="display:flex; justify-content:space-between; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 20px; margin-bottom:28px; flex-wrap:wrap; gap:12px; box-shadow:var(--shadow-sm); position:relative;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-size:13px; font-weight:700; color:var(--text-1);">Viewing Period:</span>
+                  <span id="fin-active-period-name" style="font-size:13px; font-weight:800; color:var(--primary); background:var(--bg-2); padding:3px 10px; border-radius:6px; border:1px solid var(--border);">All Time (Full History)</span>
+                </div>
+                <button id="fin-clear-period-btn" class="btn btn-ghost btn-sm" onclick="window.setFinanceMonth && window.setFinanceMonth('ALL')" style="display:none; font-size:12px; height:28px; padding:0 8px; border:1px solid var(--border); color:var(--danger); cursor:pointer;" title="Reset to All Time">
+                  &times; Reset to All Time
+                </button>
+              </div>
+
+              <!-- Period Controls: Quick Action Pills + Month Selector Action Button -->
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;" id="fin-quick-period-pills">
+                  <!-- Dynamically populated: [All Time] [Oct 2026] [Sept 2026] -->
+                </div>
+
+                <div style="width:1px; height:22px; background:var(--border); margin:0 2px;"></div>
+
+                <!-- Choose Month Action Button with Popover -->
+                <div style="position:relative; display:inline-block;" class="fin-banner-month-picker-wrap">
+                  <button id="fin-banner-choose-month-btn" class="fin-action-btn" onclick="window.toggleBannerMonthPicker && window.toggleBannerMonthPicker(event)"
+                    title="Choose a specific month for Finance Dashboard">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span id="fin-banner-choose-month-label">Choose Month</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+
+                  <!-- Popover Dropdown -->
+                  <div id="fin-banner-month-popover"
+                    style="display:none; position:absolute; top:calc(100% + 8px); right:0; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,0.18); z-index:400; width:280px; padding:16px; box-sizing:border-box;">
+                    
+                    <!-- Year Navigation -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="window.navPickerYear && window.navPickerYear(-1, event)"
+                        style="height:28px; width:28px; padding:0; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:6px; cursor:pointer; font-weight:bold; font-size:16px;" title="Previous Year">
+                        &lsaquo;
+                      </button>
+                      <div id="fin-picker-year-display" style="font-size:14px; font-weight:800; color:var(--text-1);">2026</div>
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="window.navPickerYear && window.navPickerYear(1, event)"
+                        style="height:28px; width:28px; padding:0; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:6px; cursor:pointer; font-weight:bold; font-size:16px;" title="Next Year">
+                        &rsaquo;
+                      </button>
+                    </div>
+
+                    <!-- 12-Month Grid -->
+                    <div id="fin-picker-months-container" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:14px;">
+                      <!-- Populated dynamically via script -->
+                    </div>
+
+                    <!-- Quick Options -->
+                    <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; gap:6px; justify-content:space-between;">
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="window.setFinanceMonth && window.setFinanceMonth('ALL'); window.toggleBannerMonthPicker && window.toggleBannerMonthPicker(event);"
+                        style="flex:1; font-size:11px; font-weight:700; height:28px; border:1px solid var(--border); border-radius:6px; cursor:pointer;">
+                        All Time
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="window.setFinanceMonth && window.setFinanceMonth('CURRENT'); window.toggleBannerMonthPicker && window.toggleBannerMonthPicker(event);"
+                        style="flex:1; font-size:11px; font-weight:700; height:28px; border:1px solid var(--border); border-radius:6px; cursor:pointer;">
+                        This Month
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <!-- KPI Cards -->
             <section class="fin-kpi-grid">
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="kpi-total-revenue">₹12,45,000</div>
-                <div class="fin-kpi-label">Total Revenue (₹)</div>
+                <div class="fin-kpi-value" id="kpi-total-revenue">&#8377;0.00</div>
+                <div class="fin-kpi-label" id="kpi-label-revenue">Total Revenue (&#8377;)</div>
               </div>
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="kpi-total-expenses" style="color:var(--danger);">₹4,20,000</div>
-                <div class="fin-kpi-label">Total Expenses (₹)</div>
+                <div class="fin-kpi-value" id="kpi-total-expenses" style="color:var(--danger);">&#8377;0.00</div>
+                <div class="fin-kpi-label" id="kpi-label-expenses">Total Expenses (&#8377;)</div>
               </div>
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="kpi-net-profit" style="color:var(--success);">₹8,25,000</div>
-                <div class="fin-kpi-label">Net Profit (₹)</div>
+                <div class="fin-kpi-value" id="kpi-net-profit" style="color:var(--success);">&#8377;0.00</div>
+                <div class="fin-kpi-label" id="kpi-label-net-profit">Net Profit (&#8377;)</div>
               </div>
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="kpi-pending-invoices" style="color:var(--warning);">14</div>
-                <div class="fin-kpi-label">Pending Invoices</div>
+                <div class="fin-kpi-value" id="kpi-pending-invoices" style="color:var(--warning);">0</div>
+                <div class="fin-kpi-label" id="kpi-label-pending">Pending Invoices</div>
               </div>
             </section>
 
@@ -527,24 +279,16 @@
                 <div class="fin-box-header">
                   <div class="fin-box-title">Monthly Revenue</div>
                 </div>
-                <div style="padding: 24px; display: flex; align-items: flex-end; justify-content: space-around; height: 180px;">
-                  <div class="cf-bar in" style="height: 40%; width: 30px;"></div>
-                  <div class="cf-bar in" style="height: 60%; width: 30px;"></div>
-                  <div class="cf-bar in" style="height: 80%; width: 30px;"></div>
-                  <div class="cf-bar in" style="height: 50%; width: 30px;"></div>
-                  <div class="cf-bar in" style="height: 90%; width: 30px;"></div>
+                <div id="dashboard-monthly-revenue-chart" style="padding: 20px 16px 16px; display: flex; align-items: flex-end; justify-content: space-around; height: 180px; gap: 8px;">
+                  <!-- Dynamically populated by JS -->
                 </div>
               </div>
               <div class="fin-box">
                 <div class="fin-box-header">
                   <div class="fin-box-title">Monthly Expenses</div>
                 </div>
-                <div style="padding: 24px; display: flex; align-items: flex-end; justify-content: space-around; height: 180px;">
-                  <div class="cf-bar out" style="height: 30%; width: 30px;"></div>
-                  <div class="cf-bar out" style="height: 50%; width: 30px;"></div>
-                  <div class="cf-bar out" style="height: 40%; width: 30px;"></div>
-                  <div class="cf-bar out" style="height: 70%; width: 30px;"></div>
-                  <div class="cf-bar out" style="height: 45%; width: 30px;"></div>
+                <div id="dashboard-monthly-expenses-chart" style="padding: 20px 16px 16px; display: flex; align-items: flex-end; justify-content: space-around; height: 180px; gap: 8px;">
+                  <!-- Dynamically populated by JS -->
                 </div>
               </div>
               <div class="fin-box">
@@ -552,8 +296,8 @@
                   <div class="fin-box-title">Cash Flow</div>
                 </div>
                 <div style="padding: 24px; display: flex; align-items: center; justify-content: center; height: 180px; flex-direction: column;">
-                  <div style="font-size: 32px; font-weight: 800; color: var(--success);">+ ₹8,25,000</div>
-                  <div style="font-size: 13px; color: var(--text-3); margin-top: 8px;">Positive Cash Flow Trend</div>
+                  <div id="dashboard-cashflow-value" style="font-size: 32px; font-weight: 800; color: var(--text-2);">&#8377;0.00</div>
+                  <div id="dashboard-cashflow-label" style="font-size: 13px; color: var(--text-3); margin-top: 8px;">Calculating cash flow...</div>
                 </div>
               </div>
             </section>
@@ -563,13 +307,17 @@
               <div class="fin-box-header" style="border-bottom: none; padding-bottom: 0;">
                 <div class="fin-box-title">Recent Transactions</div>
               </div>
-              <div class="fin-table-toolbar" style="border-top: 1px solid var(--border); margin-top: 24px; display: flex; justify-content: space-between; align-items: center; padding: 16px 24px;">
+              <div class="fin-table-toolbar" style="border-top: 1px solid var(--border); margin-top: 24px; display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; gap: 12px; flex-wrap: wrap;">
                 <div class="fin-search" style="width: 300px; border-color: transparent; background: var(--bg-2);">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-3)"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                  <input type="text" placeholder="Search transactions..." />
+                  <input type="text" id="dashboard-transactions-search" placeholder="Search transactions..." oninput="window.renderDashboardTransactionsTable && window.renderDashboardTransactionsTable()" />
                 </div>
                 <div style="display:flex; gap:12px; align-items:center;">
-                  <button class="btn btn-ghost btn-sm" style="background:var(--surface); border:1px solid var(--border);">Filter</button>
+                  <select id="dashboard-transactions-type-filter" class="form-input" style="padding: 6px 12px; font-size: 13px; width: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text-1);" onchange="window.renderDashboardTransactionsTable && window.renderDashboardTransactionsTable()">
+                    <option value="">All Types</option>
+                    <option value="Income">Income</option>
+                    <option value="Expense">Expense</option>
+                  </select>
                 </div>
               </div>
               <div style="width: 100%; overflow-x: auto;">
@@ -580,7 +328,7 @@
                       <th style="white-space: nowrap;">Description</th>
                       <th style="white-space: nowrap;">Category</th>
                       <th style="white-space: nowrap;">Type</th>
-                      <th style="white-space: nowrap;">Amount (₹)</th>
+                      <th style="white-space: nowrap;">Amount (&#8377;)</th>
                       <th style="white-space: nowrap;">Status</th>
                     </tr>
                   </thead>
@@ -592,28 +340,28 @@
               <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 24px;">
                 <div id="dashboard-transactions-count" style="color:var(--text-3); font-size:0.875rem;">Showing 0 transactions</div>
                 <div style="display:flex; gap:8px;">
-                  <button class="btn btn-ghost btn-sm" disabled style="border:1px solid var(--border);">Prev</button>
-                  <button class="btn btn-ghost btn-sm" disabled style="border:1px solid var(--border);">Next</button>
+                  <button id="dashboard-tx-prev" class="btn btn-ghost btn-sm" disabled style="border:1px solid var(--border);" onclick="window.navDashboardTransactions && window.navDashboardTransactions(-1)">Prev</button>
+                  <button id="dashboard-tx-next" class="btn btn-ghost btn-sm" disabled style="border:1px solid var(--border);" onclick="window.navDashboardTransactions && window.navDashboardTransactions(1)">Next</button>
                 </div>
               </div>
             </div>
 
           </div>
-          <!-- ═══════════ END: DASHBOARD ═══════════ -->
+          <!-- ----------- END: DASHBOARD ----------- -->
 
 
-          <!-- ═══════════ VIEW: INVOICES ═══════════ -->
+          <!-- ----------- VIEW: INVOICES ----------- -->
           <div id="view-invoices" class="view-content">
 
             <!-- Invoice KPI Cards -->
             <section class="fin-kpi-grid">
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="inv-kpi-outstanding" style="color:var(--warning);">₹0</div>
-                <div class="fin-kpi-label">Total Outstanding (₹)</div>
+                <div class="fin-kpi-value" id="inv-kpi-outstanding" style="color:var(--warning);">&#8377;0</div>
+                <div class="fin-kpi-label">Total Outstanding (&#8377;)</div>
               </div>
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="inv-kpi-paid" style="color:var(--success);">₹0</div>
-                <div class="fin-kpi-label">Total Paid (₹)</div>
+                <div class="fin-kpi-value" id="inv-kpi-paid" style="color:var(--success);">&#8377;0</div>
+                <div class="fin-kpi-label">Total Paid (&#8377;)</div>
               </div>
               <div class="fin-kpi-card">
                 <div class="fin-kpi-value" id="inv-kpi-overdue" style="color:var(--danger);">0</div>
@@ -648,9 +396,9 @@
                       <th style="white-space: nowrap;">Related Project</th>
                       <th style="white-space: nowrap;">Issue Date</th>
                       <th style="white-space: nowrap;">Due Date</th>
-                      <th style="white-space: nowrap;">Amount (₹)</th>
-                      <th style="white-space: nowrap;">GST (₹)</th>
-                      <th style="white-space: nowrap;">Total (₹)</th>
+                      <th style="white-space: nowrap;">Amount (&#8377;)</th>
+                      <th style="white-space: nowrap;">GST (&#8377;)</th>
+                      <th style="white-space: nowrap;">Total (&#8377;)</th>
                       <th style="white-space: nowrap;">Status</th>
                       <th style="white-space: nowrap; text-align: right;">Actions</th>
                     </tr>
@@ -663,29 +411,29 @@
             </div>
 
           </div>
-          <!-- ═══════════ END: INVOICES ═══════════ -->
+          <!-- ----------- END: INVOICES ----------- -->
 
 
-          <!-- ═══════════ VIEW: EXPENSES ═══════════ -->
+          <!-- ----------- VIEW: EXPENSES ----------- -->
           <div id="view-expenses" class="view-content">
 
             <!-- Expense KPI Cards -->
             <section class="fin-kpi-grid">
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="exp-kpi-total" style="color:var(--danger);">₹0</div>
-                <div class="fin-kpi-label">Total Expenses (₹)</div>
+                <div class="fin-kpi-value" id="exp-kpi-total" style="color:var(--danger);">&#8377;0</div>
+                <div class="fin-kpi-label">Total Expenses (&#8377;)</div>
               </div>
               <div class="fin-kpi-card">
                 <div class="fin-kpi-value" id="exp-kpi-pending" style="color:var(--warning);">0</div>
                 <div class="fin-kpi-label">Pending Approvals</div>
               </div>
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="exp-kpi-paid" style="color:var(--success);">₹0</div>
-                <div class="fin-kpi-label">Paid Expenses (₹)</div>
+                <div class="fin-kpi-value" id="exp-kpi-paid" style="color:var(--success);">&#8377;0</div>
+                <div class="fin-kpi-label">Paid Expenses (&#8377;)</div>
               </div>
               <div class="fin-kpi-card">
-                <div class="fin-kpi-value" id="exp-kpi-monthly" style="color:var(--primary);">₹0</div>
-                <div class="fin-kpi-label">Monthly Expenses (₹)</div>
+                <div class="fin-kpi-value" id="exp-kpi-monthly" style="color:var(--primary);">&#8377;0</div>
+                <div class="fin-kpi-label">Monthly Expenses (&#8377;)</div>
               </div>
             </section>
 
@@ -734,9 +482,9 @@
                       <th style="white-space:nowrap;">Vendor</th>
                       <th style="white-space:nowrap;">Date</th>
                       <th style="white-space:nowrap;">Payment Method</th>
-                      <th style="white-space:nowrap;">Amount (₹)</th>
-                      <th style="white-space:nowrap;">GST (₹)</th>
-                      <th style="white-space:nowrap;">Total (₹)</th>
+                      <th style="white-space:nowrap;">Amount (&#8377;)</th>
+                      <th style="white-space:nowrap;">GST (&#8377;)</th>
+                      <th style="white-space:nowrap;">Total (&#8377;)</th>
                       <th style="white-space:nowrap;">Receipt</th>
                       <th style="white-space:nowrap;">Status</th>
                       <th style="white-space:nowrap; text-align:right;">Actions</th>
@@ -750,10 +498,10 @@
             </div>
 
           </div>
-          <!-- ═══════════ END: EXPENSES ═══════════ -->
+          <!-- ----------- END: EXPENSES ----------- -->
 
 
-          <!-- ═══════════ VIEW: PAYMENTS ═══════════ -->
+          <!-- ----------- VIEW: PAYMENTS ----------- -->
           <div id="view-payments" class="view-content">
 
             <!-- Payment KPI Cards -->
@@ -790,6 +538,7 @@
                   </div>
                   <select id="pay-filter-type" class="btn btn-ghost btn-sm" style="border:1px solid var(--border); padding:8px 12px; font-size:13px; background:var(--surface); color:var(--text-1); cursor:pointer;" onchange="window.renderPaymentsTable && window.renderPaymentsTable()">
                     <option value="">All Types</option>
+                    <option>Income</option>
                     <option>Invoice</option>
                     <option>Expense</option>
                   </select>
@@ -828,10 +577,10 @@
             </div>
 
           </div>
-          <!-- ═══════════ END: PAYMENTS ═══════════ -->
+          <!-- ----------- END: PAYMENTS ----------- -->
 
 
-          <!-- ═══════════ VIEW: REPORTS ═══════════ -->
+          <!-- ----------- VIEW: REPORTS ----------- -->
           <div id="view-reports" class="view-content">
 
             <!-- Reports Header + Export -->
@@ -962,7 +711,7 @@
             </div>
 
           </div>
-          <!-- ═══════════ END: REPORTS ═══════════ -->
+          <!-- ----------- END: REPORTS ----------- -->
 
         </div>
       </main>
@@ -976,15 +725,18 @@
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
   <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
-  <script src="../assets/js/modal.js"></script>
-  <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="script.js"></script>
+  <script src="../assets/js/modal.js?v=20"></script>
+  <script src="../assets/js/supabase/supabase.js?v=116"></script>
+  <script src="../assets/js/supabase/config.js?v=116"></script>
+  <script src="../assets/js/supabase/service.js?v=143"></script>
+  <script src="../assets/js/services.js?v=128"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
+  <script src="../assets/js/app.js?v=128"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" onload="window.refreshDashboardKPIs && window.refreshDashboardKPIs();"></script>
+  <script src="script.js?v=151"></script>
 </body>
 </html>

@@ -46,10 +46,7 @@
       "role-5": { CRM: ["View"], Workspace: [] }
     },
     members: [
-      { id: "mem-1", name: "Shahim", email: "shahim@verdelabs.co", roleId: "role-1", deptId: "dept-1", status: "Active", joined: "2023-01-15", lastActive: "Just now", avatar: "" },
-      { id: "mem-2", name: "Midhul", email: "midhul@verdelabs.co", roleId: "role-2", deptId: "dept-1", status: "Active", joined: "2023-03-22", lastActive: "2 hours ago", avatar: "" },
-      { id: "mem-3", name: "Ameen", email: "ameen@verdelabs.co", roleId: "role-3", deptId: "dept-1", status: "Pending", joined: "-", lastActive: "Never", avatar: "" },
-      { id: "mem-4", name: "Nihal", email: "nihal@verdelabs.co", roleId: "role-4", deptId: "dept-1", status: "Suspended", joined: "2024-05-10", lastActive: "1 week ago", avatar: "" }
+      { id: "EMP-001", name: "Shahim KP", email: "shahim091@gmail.com", roleId: "role-1", deptId: "dept-1", status: "Active", joined: "2026-08-14", lastActive: "Just now", avatar: "" }
     ],
     activity: [
       { id: "act-1", type: "Workspace Updated", desc: "Updated Organization Profile", user: "Shahim", timestamp: "2026-08-04T10:30:00Z" }

@@ -50,15 +50,15 @@
 }
 
 .crm-kanban-col {
-  flex: 0 0 280px;
+  flex: 0 0 256px;
   background-color: var(--bg);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg, 16px);
-  padding: var(--space-4, 16px);
+  border-radius: var(--radius-lg, 13px);
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 480px;
+  gap: 10px;
+  min-height: 400px;
 }
 
 .crm-col-header {
@@ -70,8 +70,8 @@
 }
 
 .crm-col-title {
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--text-1);
   letter-spacing: -0.01em;
 }
@@ -79,12 +79,12 @@
 .crm-lead-card {
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 16px);
-  padding: var(--space-4, 16px);
+  border-radius: var(--radius-md, 11px);
+  padding: 12px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   cursor: grab;
   transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
 }
@@ -201,9 +201,9 @@
 .ws-header {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -212,21 +212,21 @@
   justify-content: space-between;
   align-items: flex-start;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 12px;
 }
 
 .ws-title-group {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .ws-icon-box {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,16 +234,21 @@
   box-shadow: var(--shadow-sm);
 }
 
+.ws-icon-box svg {
+  width: 17px;
+  height: 17px;
+}
+
 .ws-breadcrumb {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-3);
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .ws-title {
-  font-size: 24px;
-  font-weight: 900;
+  font-size: 19px;
+  font-weight: 700;
   color: var(--text-1);
   letter-spacing: -0.02em;
   display: flex;
@@ -290,8 +295,8 @@
 }
 
 .ws-footer {
-  margin-top: 48px;
-  padding-top: 24px;
+  margin-top: 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   justify-content: space-between;
@@ -304,7 +309,7 @@
   position: fixed;
   bottom: 24px;
   right: 24px;
-  width: 340px;
+  width: 320px;
   background: var(--surface);
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-lg);
@@ -316,10 +321,10 @@
 .ai-floating-panel.active { display: flex; }
 
 .ai-panel-header {
-  padding: 12px 16px;
-  background: linear-gradient(135deg, #EEF2FF 0%, #F5F7FF 100%);
+  padding: 10px 14px;
+  background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary-50) 100%);
   border-bottom: 1px solid var(--primary-border);
-  border-radius: 16px 16px 0 0;
+  border-radius: 13px 13px 0 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -328,7 +333,8 @@
 }
 
 .ai-panel-body {
-  padding: 16px;
+  padding: 14px;
+}
 
 /* ==========================================================================
    WORKSPACE FRAMEWORK (SPEC 012)
@@ -337,9 +343,9 @@
 .ws-header {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -348,21 +354,21 @@
   justify-content: space-between;
   align-items: flex-start;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 12px;
 }
 
 .ws-title-group {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .ws-icon-box {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -370,16 +376,21 @@
   box-shadow: var(--shadow-sm);
 }
 
+.ws-icon-box svg {
+  width: 17px;
+  height: 17px;
+}
+
 .ws-breadcrumb {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-3);
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .ws-title {
-  font-size: 24px;
-  font-weight: 900;
+  font-size: 19px;
+  font-weight: 700;
   color: var(--text-1);
   letter-spacing: -0.02em;
   display: flex;
@@ -426,8 +437,8 @@
 }
 
 .ws-footer {
-  margin-top: 48px;
-  padding-top: 24px;
+  margin-top: 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   justify-content: space-between;
@@ -440,7 +451,7 @@
   position: fixed;
   bottom: 24px;
   right: 24px;
-  width: 340px;
+  width: 320px;
   background: var(--surface);
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-lg);
@@ -452,10 +463,10 @@
 .ai-floating-panel.active { display: flex; }
 
 .ai-panel-header {
-  padding: 12px 16px;
-  background: linear-gradient(135deg, #EEF2FF 0%, #F5F7FF 100%);
+  padding: 10px 14px;
+  background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary-50) 100%);
   border-bottom: 1px solid var(--primary-border);
-  border-radius: 16px 16px 0 0;
+  border-radius: 13px 13px 0 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -464,7 +475,7 @@
 }
 
 .ai-panel-body {
-  padding: 16px;
+  padding: 14px;
   font-size: 13px;
   color: var(--text-2);
   min-height: 120px;
@@ -578,7 +589,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 

@@ -35,16 +35,41 @@
       };
     },
 
+    Partner: function (data) {
+      data = data || {};
+      return {
+        id: data.id || null,
+        company: data.company || '',
+        contactPerson: data.contactPerson || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        type: data.type || 'Strategic Partner', // Strategic Partner, Technology Partner, Referral Partner, Affiliate, Agency, Vendor
+        status: data.status || 'Active', // Active, Inactive, Archived, Deleted
+        dealsCount: data.dealsCount || 0,
+        notes: data.notes || '',
+        meetings: data.meetings || [],
+        activities: data.activities || []
+      };
+    },
+
     Lead: function (data) {
       data = data || {};
       return {
         id: data.id || null,
-        clientName: data.clientName || '',
+        name: data.name || data.clientName || '',
         company: data.company || '',
-        dealValue: data.dealValue || '$0',
-        stage: data.stage || 'Lead', // Lead, Contacted, Proposal, Negotiation, Won
-        owner: data.owner || 'Shahim',
-        lastContactDate: data.lastContactDate || ''
+        contactPerson: data.contactPerson || data.contact || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        status: data.status || data.stage || 'New Lead',
+        source: data.source || 'Website',
+        priority: data.priority || 'Medium',
+        assignedTo: data.assignedTo || data.owner || 'Shahim',
+        value: typeof data.value !== 'undefined' ? parseFloat(data.value || 0) : (data.dealValue || 0),
+        notes: data.notes || [],
+        meetings: data.meetings || [],
+        proposals: data.proposals || [],
+        activities: data.activities || []
       };
     },
 

@@ -9,8 +9,13 @@
   // ── Session & Permission Helpers ──
   function getUser() {
     if (window.VERDE_SESSION && window.VERDE_SESSION.getUser) {
-      return window.VERDE_SESSION.getUser();
+      var u = window.VERDE_SESSION.getUser();
+      if (u) return u;
     }
+    try {
+      var raw = localStorage.getItem('verde_session');
+      if (raw) return JSON.parse(raw);
+    } catch (e) { }
     return null;
   }
 
@@ -68,10 +73,19 @@
 
   function fmtLakhs(n) {
     var num = parseAmount(n);
-    if (Math.abs(num) >= 100000) {
-      return '₹' + (num / 100000).toFixed(1) + 'L';
+    if (Math.abs(num) >= 10000000) {
+      var cr = (num / 10000000).toFixed(1).replace(/\.0$/, '');
+      return '₹' + cr + 'Cr';
+    } else if (Math.abs(num) >= 100000) {
+      var l = (num / 100000).toFixed(1).replace(/\.0$/, '');
+      return '₹' + l + 'L';
+    } else if (Math.abs(num) >= 1000) {
+      var k = (num / 1000).toFixed(num % 1000 === 0 ? 0 : 1).replace(/\.0$/, '');
+      return '₹' + k + 'k';
+    } else if (Math.abs(num) > 0) {
+      return '₹' + Math.round(num);
     }
-    return fmtMoney(num);
+    return '₹0';
   }
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -113,7 +127,19 @@
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
     var el = document.getElementById('mc-hero-date');
-    if (el) el.textContent = dateStr + ' · Your daily intelligence briefing';
+    if (el) {
+      var user = getUser();
+      if (isSuperAdmin()) {
+        el.textContent = dateStr + ' · Executive Command Center Briefing';
+      } else if (user) {
+        var ws = user.workspace || (user.name + ' Workspace');
+        var role = user.role || 'Member';
+        var dept = user.department ? (' • ' + user.department) : '';
+        el.textContent = dateStr + ' · ' + ws + ' (' + role + dept + ')';
+      } else {
+        el.textContent = dateStr + ' · Workspace Briefing';
+      }
+    }
   }
 
   function updateClock() {
@@ -165,6 +191,12 @@
 
     var grid = document.getElementById('mc-cal-grid');
     if (!grid) return;
+
+    var calSig = year + '-' + month + '|' + eventDates.slice().sort().join(',');
+    if (grid.getAttribute('data-cal-sig') === calSig) {
+      return;
+    }
+    grid.setAttribute('data-cal-sig', calSig);
 
     var firstDay = new Date(year, month, 1).getDay();
     var startOffset = (firstDay === 0) ? 6 : firstDay - 1;
@@ -230,7 +262,7 @@
       grid.addEventListener('click', function (e) {
         var dayEl = e.target.closest('.mc-cal-day:not(.fade)');
         if (dayEl) {
-          grid.querySelectorAll('.mc-cal-day').forEach(function(el) { el.classList.remove('active'); });
+          grid.querySelectorAll('.mc-cal-day').forEach(function (el) { el.classList.remove('active'); });
           dayEl.classList.add('active');
         }
       });
@@ -243,14 +275,14 @@
       var rawTasks = localStorage.getItem('verde_os_tasks');
       if (rawTasks) {
         var tList = JSON.parse(rawTasks);
-        (tList || []).forEach(function(t) {
+        (tList || []).forEach(function (t) {
           if (t.dueDate && t.status !== 'Completed' && t.status !== 'Archived') {
             try {
               var dt = new Date(t.dueDate);
               if (!isNaN(dt.getTime())) {
                 dates.push(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'));
               }
-            } catch(e) {}
+            } catch (e) { }
           }
         });
       }
@@ -264,12 +296,411 @@
             if (!isNaN(dm.getTime())) {
               dates.push(dm.getFullYear() + '-' + String(dm.getMonth() + 1).padStart(2, '0') + '-' + String(dm.getDate()).padStart(2, '0'));
             }
-          } catch(e) {}
+          } catch (e) { }
         }
       });
-    } catch(e) {}
+    } catch (e) { }
     return dates;
   }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // PERSONAL ATTENDANCE CARD SYNC & REALTIME FIRESTORE INTEGRATION
+  // ══════════════════════════════════════════════════════════════════════════
+  var _updatingAttendanceCard = false;
+  function updateAttendanceCard(userParam, userIdentitiesParam) {
+    if (_updatingAttendanceCard) return;
+    _updatingAttendanceCard = true;
+    try {
+      _doUpdateAttendanceCard(userParam, userIdentitiesParam);
+    } finally {
+      _updatingAttendanceCard = false;
+    }
+  }
+
+  function _doUpdateAttendanceCard(userParam, userIdentitiesParam) {
+    var attRing = document.getElementById('mc-stat-ring-attendance');
+    var attRingPct = document.getElementById('mc-ring-pct-attendance');
+    var attEl = document.getElementById('mc-stat-attendance');
+    var attCard = document.getElementById('mc-stat-card-attendance');
+    var attLabel = attCard ? attCard.querySelector('.mc-stat-label') : null;
+
+    if (!attRing && !attEl) return;
+
+    var sessionUser = userParam || getUser();
+    var userName = (sessionUser && sessionUser.name) || getUserFirstName();
+    var userId = (sessionUser && (sessionUser.userId || sessionUser.id || sessionUser.employeeId || sessionUser.empId)) || getUserId();
+    var userEmail = (sessionUser && sessionUser.email) || '';
+
+    // Collect all identity keys for matching
+    var userIds = new Set();
+    if (userIdentitiesParam && typeof userIdentitiesParam.forEach === 'function') {
+      userIdentitiesParam.forEach(function (id) {
+        if (id) userIds.add(String(id).trim().toLowerCase());
+      });
+    }
+
+    if (userId) userIds.add(String(userId).trim().toLowerCase());
+    if (userEmail) userIds.add(String(userEmail).trim().toLowerCase());
+    if (userName) {
+      var fullN = String(userName).trim().toLowerCase();
+      userIds.add(fullN);
+      fullN.split(/\s+/).forEach(function (p) { if (p.length > 1) userIds.add(p); });
+    }
+
+    // Load team employees to resolve exact empId
+    var teamEmployees = [];
+    try {
+      var rawEmps = localStorage.getItem('verde_os_team_employees');
+      if (rawEmps) teamEmployees = JSON.parse(rawEmps);
+    } catch (e) { }
+
+    var resolvedEmpId = null;
+    if (Array.isArray(teamEmployees) && teamEmployees.length > 0) {
+      var sIdLower = String(userId || '').trim().toLowerCase();
+      var sEmailLower = String(userEmail || '').trim().toLowerCase();
+      var sNameLower = String(userName || '').trim().toLowerCase();
+      var sNum = sIdLower ? sIdLower.replace(/\D/g, '') : null;
+
+      var matchedEmp = teamEmployees.find(function (e) {
+        if (!e) return false;
+        var eId = String(e.id || '').trim().toLowerCase();
+        var eEmail = String(e.email || '').trim().toLowerCase();
+        var eName = String(e.name || '').trim().toLowerCase();
+
+        if (eId && (eId === sIdLower || (sNum && eId.replace(/\D/g, '') === sNum))) return true;
+        if (eEmail && sEmailLower && eEmail === sEmailLower) return true;
+        if (eName && sNameLower && (eName === sNameLower || eName.includes(sNameLower) || sNameLower.includes(eName))) return true;
+        return false;
+      });
+
+      if (matchedEmp && matchedEmp.id) {
+        resolvedEmpId = matchedEmp.id;
+        userIds.add(String(matchedEmp.id).trim().toLowerCase());
+        if (matchedEmp.name) {
+          var meName = String(matchedEmp.name).trim().toLowerCase();
+          userIds.add(meName);
+          meName.split(/\s+/).forEach(function (p) { if (p.length > 1) userIds.add(p); });
+        }
+        if (matchedEmp.email) userIds.add(String(matchedEmp.email).trim().toLowerCase());
+      }
+    }
+
+    // Load attendance records
+    var attRecords = [];
+    try {
+      var rawAtt = localStorage.getItem('verde_os_team_attendance');
+      if (rawAtt) attRecords = JSON.parse(rawAtt);
+    } catch (e) { }
+
+    // Auto-checkout check for today & past records (auto 5:00 PM cutoff)
+    if (typeof window.verdeApplyAttendanceAutoCheckout === 'function') {
+      window.verdeApplyAttendanceAutoCheckout(attRecords);
+    } else {
+      var nowD = new Date();
+      var tStr = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0');
+      var curM = nowD.getHours() * 60 + nowD.getMinutes();
+      var CUTOFF_MINS = 17 * 60 + 30; // 5:30 PM
+      var hasMod = false;
+      (attRecords || []).forEach(function (r) {
+        if (!r || !r.date || !r.checkIn || r.checkIn === '--') return;
+        if (r.status === 'Absent' || r.status === 'Leave') return;
+        if (!r.checkOut || r.checkOut === '--') {
+          var mMatch = String(r.checkIn).match(/(\d+):(\d+)\s*(AM|PM)/i);
+          if (mMatch) {
+            var h = parseInt(mMatch[1], 10), min = parseInt(mMatch[2], 10), ap = mMatch[3].toUpperCase();
+            if (ap === 'PM' && h < 12) h += 12;
+            if (ap === 'AM' && h === 12) h = 0;
+            var inM = h * 60 + min;
+            if ((r.date < tStr || (r.date === tStr && curM >= CUTOFF_MINS)) && inM < CUTOFF_MINS) {
+              r.checkOut = '5:30 PM';
+              var diff = CUTOFF_MINS - inM;
+              r.hours = Math.floor(diff / 60) + 'h ' + (diff % 60) + 'm';
+              hasMod = true;
+            }
+          }
+        }
+      });
+      if (hasMod) {
+        localStorage.setItem('verde_os_team_attendance', JSON.stringify(attRecords));
+        try { window.dispatchEvent(new CustomEvent('verde:attendance-updated', { detail: attRecords })); } catch (e) { }
+      }
+    }
+
+    // Filter to current user's records
+    var userAttRecords = (attRecords || []).filter(function (r) {
+      if (!r) return false;
+      var rEmpId = String(r.empId || r.employeeId || '').trim().toLowerCase();
+      var rName = String(r.employeeName || r.name || '').trim().toLowerCase();
+      var rEmail = String(r.email || '').trim().toLowerCase();
+
+      if (resolvedEmpId && rEmpId && rEmpId === String(resolvedEmpId).trim().toLowerCase()) return true;
+      if (rEmpId && userIds.has(rEmpId)) return true;
+      if (rName && userIds.has(rName)) return true;
+      if (rEmail && userIds.has(rEmail)) return true;
+      if (userName) {
+        var uName = userName.toLowerCase();
+        if (rName && (rName === uName || rName.includes(uName) || uName.includes(rName))) return true;
+      }
+      if (userEmail && rEmail && rEmail === userEmail.toLowerCase()) return true;
+      return false;
+    });
+
+    // Check today's date in local time (YYYY-MM-DD)
+    var now = new Date();
+    var todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    var todayRecord = userAttRecords.find(function (r) { return r && r.date === todayStr; });
+
+    var attPct = 0;
+    var attColor = 'var(--warning)';
+    var attLabelColor = 'var(--warning)';
+    var attText = '<span style="color:var(--warning);font-weight:700;">Not Marked</span> (Pending Check-In)';
+
+    if (!todayRecord) {
+      var isPastCutoff = (curM >= CUTOFF_MINS);
+      if (isPastCutoff) {
+        attPct = 0;
+        attColor = 'var(--danger)';
+        attLabelColor = 'var(--danger)';
+        attText = '<span style="color:var(--danger);font-weight:700;">Absent Today</span> (No Check-In by 5:30 PM)';
+        if (attCard) {
+          attCard.title = "Marked absent: no check-in between 9:30 AM and 5:30 PM. Click to manage.";
+        }
+      } else {
+        attPct = 0;
+        attColor = 'var(--warning)';
+        attLabelColor = 'var(--warning)';
+        var nowObj = new Date();
+        var nowMins = nowObj.getHours() * 60 + nowObj.getMinutes();
+        var isWithinWindow = (nowMins >= (9 * 60 + 25) && nowMins <= (17 * 60 + 25));
+        attText = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
+          '<span><span style="color:var(--warning);font-weight:700;">Not Marked</span> (Pending)</span>' +
+          (isWithinWindow ? (
+            '<button type="button" id="btn-mc-att-action" class="btn btn-sm btn-primary" style="padding:4px 10px;font-size:11px;height:26px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;" onclick="event.stopPropagation(); window.VERDE_WIFI_ATTENDANCE && window.VERDE_WIFI_ATTENDANCE.checkInNow();">' +
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M12 20h.01"/></svg> Check In' +
+            '</button>'
+          ) : (
+            '<button type="button" class="btn btn-sm btn-secondary" style="padding:4px 8px;font-size:10px;height:26px;border-radius:6px;opacity:0.75;cursor:not-allowed;" title="Attendance opens at 9:25 AM (Office timings: 9:30 AM – 5:30 PM)" onclick="event.stopPropagation(); window.VerdeToast && window.VerdeToast.warning(\'Attendance opens at 9:25 AM (Office timings: 9:30 AM – 5:30 PM)\');">' +
+            'Opens 9:25 AM' +
+            '</button>'
+          )) +
+          '</div>';
+        if (attCard) {
+          attCard.title = "Today's attendance is not marked yet. Click to check in with WiFi detection.";
+        }
+      }
+    } else {
+      // User HAS marked attendance today!
+      var st = String(todayRecord.status || 'Present').toLowerCase();
+      var checkIn = todayRecord.checkIn || '--';
+      var checkOut = todayRecord.checkOut || '--';
+      var hours = todayRecord.hours || '--';
+      var isCompleted = checkOut && checkOut !== '--';
+
+      if (st === 'present' || st === 'remote') {
+        var isOffice = (st === 'present');
+        attPct = 100;
+        attColor = isOffice ? 'var(--success)' : '#6366F1';
+        attLabelColor = attColor;
+        var badgeText = isOffice ? 'Office' : 'Remote';
+        var badgeStyle = isOffice
+          ? 'background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.25);'
+          : 'background:rgba(99,102,241,0.12); color:#818cf8; border:1px solid rgba(99,102,241,0.25);';
+
+        if (isCompleted) {
+          attText = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
+            '<span><span style="color:' + attColor + ';font-weight:700;">' + (isOffice ? 'Present' : 'Remote') + '</span> (' + (hours !== '--' ? hours : checkOut) + ')</span>' +
+            '</div>';
+        } else {
+          attText = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
+            '<span><span style="color:' + attColor + ';font-weight:700;">' + (isOffice ? 'Present' : 'Remote') + '</span> (' + checkIn + ')</span>' +
+            '<div style="display:flex;align-items:center;gap:4px;">' +
+            '<button type="button" id="btn-mc-att-action" class="btn btn-sm btn-ghost" style="padding:2px 8px;font-size:11px;height:24px;border-radius:6px;border:1px solid var(--border);" onclick="event.stopPropagation(); window.VERDE_WIFI_ATTENDANCE && window.VERDE_WIFI_ATTENDANCE.checkOutNow();" title="Check out for today">Out</button>' +
+            '</div>' +
+            '</div>';
+        }
+        if (attCard) {
+          attCard.title = isCompleted ? ("Attendance completed for today (" + hours + "). Click to manage.") : ("Checked in at " + checkIn + " via " + badgeText + ". Click to view details.");
+        }
+      } else if (st === 'late') {
+        attPct = 85;
+        attColor = 'var(--warning)';
+        attLabelColor = 'var(--warning)';
+        if (isCompleted) {
+          attText = '<span style="color:var(--warning);font-weight:700;">Late (Completed)</span> (' + (hours !== '--' ? hours : checkOut) + ')';
+        } else {
+          attText = '<span style="color:var(--warning);font-weight:700;">Late Check-In</span> (' + (checkIn !== '--' ? checkIn : 'Late') + ')';
+        }
+        if (attCard) {
+          attCard.title = "Late check-in recorded for today. Click to view team register.";
+        }
+      } else if (st === 'half day') {
+        attPct = 50;
+        attColor = 'var(--warning)';
+        attLabelColor = 'var(--warning)';
+        attText = '<span style="color:var(--warning);font-weight:700;">Half Day</span> (' + (checkIn !== '--' ? checkIn : 'Half Day') + ')';
+        if (attCard) {
+          attCard.title = "Half day recorded for today. Click to view team register.";
+        }
+      } else if (st === 'absent') {
+        attPct = 0;
+        attColor = 'var(--danger)';
+        attLabelColor = 'var(--danger)';
+        attText = '<span style="color:var(--danger);font-weight:700;">Absent Today</span>';
+        if (attCard) {
+          attCard.title = "Marked absent today. Contact administrator if adjustments are needed.";
+        }
+      } else {
+        attPct = 100;
+        attColor = 'var(--success)';
+        attLabelColor = 'var(--success)';
+        attText = '<span style="color:var(--success);font-weight:700;">' + (todayRecord.status || 'Present') + '</span>';
+      }
+    }
+
+    if (attRing) {
+      attRing.style.setProperty('--percentage', attPct);
+      attRing.style.setProperty('--ring-color', attColor);
+    }
+    if (attRingPct) attRingPct.textContent = attPct + '%';
+    if (attEl) attEl.innerHTML = attText;
+    if (attLabel) attLabel.style.color = attLabelColor;
+
+    if (attCard) {
+      attCard.onclick = function (e) {
+        if (e.target && e.target.closest('#btn-mc-att-action')) return;
+        if (window.VERDE_WIFI_ATTENDANCE && typeof window.VERDE_WIFI_ATTENDANCE.openAttendanceModal === 'function') {
+          window.VERDE_WIFI_ATTENDANCE.openAttendanceModal();
+        } else {
+          window.location.href = '../team/index.html';
+        }
+      };
+    }
+  }
+  window.updateMissionControlAttendance = updateAttendanceCard;
+
+  function syncAttendanceFromCloud() {
+    function mergeAttendanceRecords(items) {
+      if (!items || !items.length) return;
+      var localRaw = localStorage.getItem('verde_os_team_attendance');
+      var localItems = [];
+      try { if (localRaw) localItems = JSON.parse(localRaw); } catch (e) { }
+      var uniqueMap = {};
+      items.forEach(function (it) {
+        if (it && it.empId && it.date) uniqueMap[it.empId + '|' + it.date] = it;
+        else if (it && it.id) uniqueMap[it.id] = it;
+      });
+      (localItems || []).forEach(function (localRec) {
+        if (localRec && localRec.empId && localRec.date) {
+          var key = localRec.empId + '|' + localRec.date;
+          if (!uniqueMap[key]) {
+            uniqueMap[key] = localRec;
+          } else {
+            var rem = uniqueMap[key];
+            if ((!rem.checkIn || rem.checkIn === '--') && localRec.checkIn && localRec.checkIn !== '--') {
+              uniqueMap[key] = Object.assign({}, rem, localRec);
+            }
+          }
+        } else if (localRec && localRec.id && !uniqueMap[localRec.id]) {
+          uniqueMap[localRec.id] = localRec;
+        }
+      });
+      var merged = Object.values(uniqueMap);
+      localStorage.setItem('verde_os_team_attendance', JSON.stringify(merged));
+      updateAttendanceCard();
+    }
+
+    // 1. Try Supabase first
+    if (window.verdeSupabase) {
+      window.verdeSupabase.from('team_attendance').select('*').then(function (res) {
+        if (!res.error && Array.isArray(res.data) && res.data.length > 0) {
+          mergeAttendanceRecords(res.data);
+        } else if (window.verdeFirestore && !window.verdeFirestoreQuotaExceeded) {
+          fetchFromFirestoreAttendance();
+        }
+      }).catch(function (err) {
+        console.warn('[VERDE OS] Dashboard Supabase attendance fetch error:', err);
+        if (window.verdeFirestore && !window.verdeFirestoreQuotaExceeded) fetchFromFirestoreAttendance();
+      });
+
+      window.verdeSupabase.from('team_employees').select('*').then(function (res) {
+        if (!res.error && Array.isArray(res.data) && res.data.length > 0) {
+          var delIds = [];
+          try { delIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]'); } catch (e) { }
+          if (!Array.isArray(delIds)) delIds = [];
+          var emps = res.data.filter(function (e) { return e && e.id && !e.isDeleted && delIds.indexOf(e.id) === -1; });
+          localStorage.setItem('verde_os_team_employees', JSON.stringify(emps));
+          updateAttendanceCard();
+        }
+      }).catch(function () { });
+      return;
+    }
+
+    // 2. Fallback to Supabase direct REST or Firestore if Supabase client not initialized yet
+    var sbConfig = window.VERDE_SUPABASE_CONFIG || {
+      url: 'https://jsabkdspqhfuaievmwie.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWJrZHNwcWhmdWFpZXZtd2llIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwOTEyOTAsImV4cCI6MjEwNjY2NzI5MH0.2j2v5tfcEi32QTNBgke8rSYKtl7ftavvR_vZA9WiVqQ'
+    };
+    if (sbConfig && sbConfig.url && sbConfig.anonKey) {
+      fetch(sbConfig.url + '/rest/v1/team_attendance?select=*', {
+        headers: { 'apikey': sbConfig.anonKey, 'Authorization': 'Bearer ' + sbConfig.anonKey }
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (Array.isArray(data) && data.length > 0) {
+          mergeAttendanceRecords(data);
+        } else {
+          fetchFromFirestoreAttendance();
+        }
+      }).catch(function () {
+        fetchFromFirestoreAttendance();
+      });
+    } else {
+      fetchFromFirestoreAttendance();
+    }
+
+    function fetchFromFirestoreAttendance() {
+      if (!window.verdeFirestore || window.verdeFirestoreQuotaExceeded) return;
+      window.verdeFirestore.collection('team_attendance').get().then(function (snapshot) {
+        if (snapshot && !snapshot.empty) {
+          var items = [];
+          snapshot.forEach(function (doc) {
+            var d = doc.data();
+            if (d) { d.id = d.id || doc.id; items.push(d); }
+          });
+          mergeAttendanceRecords(items);
+        }
+      }).catch(function (err) {
+        console.warn('[VERDE OS] Dashboard attendance fetch error:', err);
+      });
+
+      window.verdeFirestore.collection('team_employees').get().then(function (snapshot) {
+        if (snapshot && !snapshot.empty) {
+          var delIds = [];
+          try { delIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]'); } catch (e) { }
+          if (!Array.isArray(delIds)) delIds = [];
+          var emps = [];
+          snapshot.forEach(function (doc) {
+            var d = doc.data();
+            if (d && d.id && !d.isDeleted && delIds.indexOf(d.id) === -1) emps.push(d);
+          });
+          if (emps.length > 0) {
+            var localEmpsRaw = localStorage.getItem('verde_os_team_employees');
+            var localEmps = [];
+            try { if (localEmpsRaw) localEmps = JSON.parse(localEmpsRaw); } catch (e) { }
+            var empMap = {};
+            emps.forEach(function (e) { if (e && e.id) empMap[e.id] = e; });
+            var mergedEmps = [...emps];
+            (localEmps || []).forEach(function (le) {
+              if (le && le.id && !empMap[le.id] && delIds.indexOf(le.id) === -1) mergedEmps.push(le);
+            });
+            localStorage.setItem('verde_os_team_employees', JSON.stringify(mergedEmps));
+            updateAttendanceCard();
+          }
+        }
+      }).catch(function (err) {
+        console.warn('[VERDE OS] Dashboard employees fetch error:', err);
+      });
+    }
+  }
+  var syncAttendanceFromFirestore = syncAttendanceFromCloud;
 
   // ══════════════════════════════════════════════════════════════════════════
   // PART 4 — REAL TASKS: HERO STATS, TODAY'S MISSION, AI RECOMMENDATION
@@ -288,14 +719,30 @@
       : Promise.resolve(JSON.parse(localStorage.getItem('verde_os_projects') || '[]'));
 
     Promise.all([pTasks, pProjects]).then(function (results) {
-      var tasks = (results[0] || []).filter(function(t) { return !t.isDeleted && !t.isArchived && t.status !== 'Archived'; });
-      var projects = (results[1] || []).filter(function(p) { return !p.isDeleted && !p.isArchived; });
-
       var now = new Date();
+      var todayIsoStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      var tasks = (results[0] || []).filter(function (t) {
+        if (t.isDeleted || t.isArchived || t.status === 'Archived') return false;
+        if (t.recurrence === 'Daily' && t.status !== 'Completed') {
+          var d = t.dueDate ? String(t.dueDate).split('T')[0] : '';
+          if (d && d > todayIsoStr) return false;
+        }
+        return true;
+      });
+      var projects = (results[1] || []).filter(function (p) { return !p.isDeleted && !p.isArchived; });
+
       var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       var todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
 
       function isDueToday(t) {
+        if (!t) return false;
+        var todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        if (t.recurrence === 'Daily') {
+          if (!t.dueDate) return true;
+          var tDue = String(t.dueDate).split('T')[0];
+          if (tDue <= todayIso) return true;
+        }
+
         if (!t.dueDate) return false;
         var dd = String(t.dueDate).trim().toLowerCase();
         if (dd === 'today') return true;
@@ -304,7 +751,7 @@
           if (!isNaN(dt.getTime())) {
             return dt >= todayStart && dt <= todayEnd;
           }
-        } catch(e) {}
+        } catch (e) { }
         return false;
       }
 
@@ -317,7 +764,7 @@
           if (!isNaN(dt.getTime())) {
             return dt < todayStart;
           }
-        } catch(e) {}
+        } catch (e) { }
         return false;
       }
 
@@ -331,7 +778,7 @@
             var raw = localStorage.getItem('verde_session');
             if (raw) u = JSON.parse(raw);
           }
-        } catch(e) {}
+        } catch (e) { }
 
         if (!u) {
           u = { id: userId, name: userName, initials: userInitials };
@@ -345,7 +792,7 @@
         if (u.name) {
           var fullName = String(u.name).trim().toLowerCase();
           ids.add(fullName);
-          fullName.split(/\s+/).forEach(function(p) { if (p.length > 1) ids.add(p); });
+          fullName.split(/\s+/).forEach(function (p) { if (p.length > 1) ids.add(p); });
         }
 
         try {
@@ -356,25 +803,25 @@
             var uName = (u.name || '').toLowerCase();
             var isSuper = (u.role === 'SuperAdmin') || uEmail.includes('shahim') || uName.includes('shahim');
 
-            emps.forEach(function(emp) {
+            emps.forEach(function (emp) {
               var eEmail = (emp.email || '').toLowerCase();
               var eName = (emp.name || '').toLowerCase();
               var isMatch = (uEmail && eEmail === uEmail) ||
-                            (uName && (eName === uName || eName.includes(uName) || uName.includes(eName))) ||
-                            (isSuper && (emp.id === 'EMP-001' || eName.includes('shahim') || eEmail.includes('shahim')));
+                (uName && (eName === uName || eName.includes(uName) || uName.includes(eName))) ||
+                (isSuper && (emp.id === 'EMP-001' || eName.includes('shahim') || eEmail.includes('shahim')));
               if (isMatch) {
                 if (emp.id) ids.add(String(emp.id).trim().toLowerCase());
                 if (emp.employeeId) ids.add(String(emp.employeeId).trim().toLowerCase());
                 if (emp.name) {
                   var eFull = String(emp.name).trim().toLowerCase();
                   ids.add(eFull);
-                  eFull.split(/\s+/).forEach(function(p) { if (p.length > 1) ids.add(p); });
+                  eFull.split(/\s+/).forEach(function (p) { if (p.length > 1) ids.add(p); });
                 }
                 if (emp.initials) ids.add(String(emp.initials).trim().toLowerCase());
               }
             });
           }
-        } catch(e) {}
+        } catch (e) { }
 
         var uEmail2 = (u.email || u.userId || '').toLowerCase();
         var uName2 = (u.name || '').toLowerCase();
@@ -387,6 +834,16 @@
           ids.add('shahim091@gmail.com');
         }
 
+        if (u.employeeId === 'EMP-004' || uEmail2.includes('aiswarya') || uName2.includes('aiswarya')) {
+          ids.add('emp-004');
+          ids.add('aiswarya');
+          ids.add('aishwarya');
+          ids.add('aiswarya anil');
+          ids.add('aishwarya anil');
+          ids.add('aa');
+          ids.add('aiswaryaanilk@gmail.com');
+        }
+
         return ids;
       }
 
@@ -395,38 +852,45 @@
       function isMyTask(t) {
         if (!t) return false;
         var aId = String(t.assigneeId || '').trim().toLowerCase();
-        if (aId && userIdentities.has(aId)) return true;
+        if (aId && aId !== 'unassigned' && userIdentities.has(aId)) return true;
 
-        var aName = String(t.assignee || '').trim().toLowerCase();
-        if (aName && userIdentities.has(aName)) return true;
+        var aEmail = String(t.assigneeEmail || '').trim().toLowerCase();
+        if (aEmail && userIdentities.has(aEmail)) return true;
 
-        var aInit = String(t.assigneeInitials || '').trim().toLowerCase();
-        if (aInit && userIdentities.has(aInit)) return true;
-
-        if (aName) {
+        var aName = String(t.assignee || t.assigneeName || '').trim().toLowerCase();
+        if (aName && aName !== 'unassigned') {
+          if (userIdentities.has(aName)) return true;
           var matched = false;
-          userIdentities.forEach(function(id) {
+          userIdentities.forEach(function (id) {
             if (id.length > 2 && aName.includes(id)) matched = true;
           });
           if (matched) return true;
         }
 
+        var aInit = String(t.assigneeInitials || '').trim().toLowerCase();
+        if (aInit && userIdentities.has(aInit)) return true;
+
         return false;
       }
 
       var relevantTasks = tasks.filter(isMyTask);
-      var completedTasks = relevantTasks.filter(function(t) { return t.status === 'Completed'; });
-      var activeTasks = relevantTasks.filter(function(t) { return t.status !== 'Completed'; });
+      var completedTasks = relevantTasks.filter(function (t) { return t.status === 'Completed' || t.status === 'Done'; });
+      var failedTasks = relevantTasks.filter(function (t) { return t.status === 'Failed to Deliver'; });
+      var activeTasks = relevantTasks.filter(function (t) { return t.status !== 'Completed' && t.status !== 'Done'; });
       var dueTodayTasks = activeTasks.filter(isDueToday);
-      var overdueTasks = activeTasks.filter(isOverdue);
-      var criticalTasks = activeTasks.filter(function(t) {
+      var overdueTasks = activeTasks.filter(function (t) { return isOverdue(t) || t.status === 'Failed to Deliver'; });
+      var criticalTasks = activeTasks.filter(function (t) {
         return t.priority === 'Critical' || t.priority === 'High';
       });
 
       var total = relevantTasks.length;
       var done = completedTasks.length;
+      var failed = failedTasks.length;
       var remaining = total - done;
-      var pct = total > 0 ? Math.round((done / total) * 100) : 100;
+      var evaluated = done + failed;
+      var pct = evaluated > 0 ? Math.round((done / evaluated) * 100) : (total > 0 ? Math.round((done / total) * 100) : 100);
+      if (isNaN(pct)) pct = 100;
+      pct = Math.max(0, Math.min(100, pct));
 
       // ── 1. Your Performance (Hero Card 1) ──
       var perfRing = document.getElementById('mc-stat-ring-performance');
@@ -436,7 +900,7 @@
       var perfColor = 'var(--primary)';
       if (total === 0) {
         perfColor = 'var(--success)';
-      } else if (overdueTasks.length > 0) {
+      } else if (failed > 0 || overdueTasks.length > 0) {
         perfColor = 'var(--danger)';
       } else if (pct >= 80) {
         perfColor = 'var(--success)';
@@ -457,6 +921,8 @@
       if (perfEl) {
         if (total === 0) {
           perfEl.textContent = 'Optimal (No pending tasks)';
+        } else if (failed > 0) {
+          perfEl.innerHTML = '<span style="color:var(--danger);font-weight:700;">Needs Attention</span> (' + failed + ' failed deliverable' + (failed > 1 ? 's' : '') + ')';
         } else if (overdueTasks.length > 0) {
           perfEl.innerHTML = '<span style="color:var(--danger);font-weight:700;">Needs Attention</span> (' + overdueTasks.length + ' overdue)';
         } else if (pct >= 80) {
@@ -492,84 +958,7 @@
       }
 
       // ── 3. Personal Attendance (Hero Card 3) ──
-      var attRing = document.getElementById('mc-stat-ring-attendance');
-      var attRingPct = document.getElementById('mc-ring-pct-attendance');
-      var attEl = document.getElementById('mc-stat-attendance');
-
-      var attRecords = [];
-      try {
-        var rawAtt = localStorage.getItem('verde_os_team_attendance');
-        if (rawAtt) attRecords = JSON.parse(rawAtt);
-      } catch(e) {}
-
-      var myEmpId = userId;
-      var userFullName = userName;
-      var userEmail = '';
-      try {
-        var su = window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function' ? window.VERDE_SESSION.getUser() : null;
-        if (!su) {
-          var s = localStorage.getItem('verde_session');
-          if (s) su = JSON.parse(s);
-        }
-        if (su) {
-          if (su.employeeId || su.empId || su.userId || su.id) {
-            myEmpId = su.employeeId || su.empId || su.userId || su.id;
-          }
-          if (su.name) userFullName = su.name;
-          if (su.email) userEmail = su.email;
-        }
-      } catch(e) {}
-
-      var userAttRecords = (attRecords || []).filter(function(r) {
-        if (!r) return false;
-        var rId = String(r.empId || r.employeeId || '').toLowerCase();
-        var uId = String(myEmpId || '').toLowerCase();
-        var uName = String(userName || '').toLowerCase();
-        var uFullName = String(userFullName || '').toLowerCase();
-        var rName = String(r.employeeName || r.name || '').toLowerCase();
-        var rEmail = String(r.email || '').toLowerCase();
-        var uEmail = String(userEmail || '').toLowerCase();
-
-        if (rId && uId && (rId === uId || rId.includes(uId) || uId.includes(rId))) return true;
-        if (rName && uName && (rName.includes(uName) || uName.includes(rName))) return true;
-        if (rName && uFullName && (rName.includes(uFullName) || uFullName.includes(rName))) return true;
-        if (rEmail && uEmail && rEmail === uEmail) return true;
-        return false;
-      });
-
-      var attPct = 100;
-      var attColor = 'var(--success)';
-      var attText = '<span style="color:var(--success);font-weight:700;">On Track</span> (Full Attendance)';
-
-      if (userAttRecords.length > 0) {
-        var presentCount = userAttRecords.filter(function(r) {
-          var s = String(r.status || '').toLowerCase();
-          return s === 'present' || s === 'late' || s === 'half day';
-        }).length;
-        var totalAtt = userAttRecords.length;
-        attPct = Math.round((presentCount / totalAtt) * 100);
-        
-        if (attPct >= 95) {
-          attColor = 'var(--success)';
-          attText = '<span style="color:var(--success);font-weight:700;">On Track</span> (Full Attendance)';
-        } else if (attPct >= 80) {
-          attColor = 'var(--primary)';
-          attText = '<span style="color:var(--primary);font-weight:700;">On Track</span> (' + presentCount + '/' + totalAtt + ' days)';
-        } else if (attPct >= 60) {
-          attColor = 'var(--warning)';
-          attText = '<span style="color:var(--warning);font-weight:700;">Review Needed</span> (' + presentCount + '/' + totalAtt + ' days)';
-        } else {
-          attColor = 'var(--danger)';
-          attText = '<span style="color:var(--danger);font-weight:700;">Action Required</span> (' + presentCount + '/' + totalAtt + ' days)';
-        }
-      }
-
-      if (attRing) {
-        attRing.style.setProperty('--percentage', attPct);
-        attRing.style.setProperty('--ring-color', attColor);
-      }
-      if (attRingPct) attRingPct.textContent = attPct + '%';
-      if (attEl) attEl.innerHTML = attText;
+      updateAttendanceCard(getUser(), userIdentities);
 
       // ── 3. Today's Focus (Hero Card 3) ──
       var focusEl = document.getElementById('mc-stat-focus');
@@ -611,7 +1000,9 @@
       }
 
       // ── 5. Today's Mission ──
-      var pctMission = total > 0 ? Math.round((done / total) * 100) : 0;
+      var pctMission = total > 0 ? Math.round((done / total) * 100) : 100;
+      if (isNaN(pctMission)) pctMission = 100;
+      pctMission = Math.max(0, Math.min(100, pctMission));
       var pctEl = document.getElementById('mc-progress-pct');
       if (pctEl) pctEl.textContent = pctMission + '%';
 
@@ -619,7 +1010,7 @@
       if (ringEl) ringEl.style.setProperty('--percentage', pctMission);
 
       var doneEl = document.getElementById('mc-tasks-done');
-      if (doneEl) doneEl.innerHTML = done + '<span style="font-size:14px;color:var(--text-3);font-weight:600;">/' + total + '</span>';
+      if (doneEl) doneEl.innerHTML = (total === 0 ? '0' : done) + '<span style="font-size:14px;color:var(--text-3);font-weight:600;">/' + total + '</span>';
 
       var remEl = document.getElementById('mc-tasks-remaining');
       if (remEl) remEl.textContent = remaining;
@@ -634,7 +1025,7 @@
       var allEventDates = collectEventDates();
       renderCalendar(calViewYear, calViewMonth, allEventDates);
 
-    }).catch(function() {
+    }).catch(function () {
       var perfEl = document.getElementById('mc-stat-performance');
       if (perfEl) perfEl.textContent = 'Optimal (No pending tasks)';
       var perfRing = document.getElementById('mc-stat-ring-performance');
@@ -649,12 +1040,7 @@
       var prodRingPct = document.getElementById('mc-ring-pct-productivity');
       if (prodRingPct) prodRingPct.textContent = '100%';
 
-      var attEl = document.getElementById('mc-stat-attendance');
-      if (attEl) attEl.innerHTML = '<span style="color:var(--success);font-weight:700;">On Track</span> (Full Attendance)';
-      var attRing = document.getElementById('mc-stat-ring-attendance');
-      if (attRing) attRing.style.setProperty('--percentage', 100);
-      var attRingPct = document.getElementById('mc-ring-pct-attendance');
-      if (attRingPct) attRingPct.textContent = '100%';
+      updateAttendanceCard(getUser(), null);
 
       var focusEl = document.getElementById('mc-stat-focus');
       if (focusEl) focusEl.textContent = 'All deliverables on schedule';
@@ -669,7 +1055,7 @@
     if (!container) return;
 
     var priorityOrder = { 'Critical': 0, 'High': 1, 'Medium': 2, 'Low': 3 };
-    var sorted = activeTasks.slice().sort(function(a, b) {
+    var sorted = activeTasks.slice().sort(function (a, b) {
       var pa = priorityOrder[a.priority] !== undefined ? priorityOrder[a.priority] : 4;
       var pb = priorityOrder[b.priority] !== undefined ? priorityOrder[b.priority] : 4;
       if (pa !== pb) return pa - pb;
@@ -681,23 +1067,27 @@
     var topTasks = sorted.slice(0, 4);
     if (countEl) countEl.textContent = topTasks.length + ' task' + (topTasks.length !== 1 ? 's' : '');
 
+    var pinnedSig = topTasks.map(function (t) { return t.id + ':' + t.status + ':' + (t.title || t.name); }).join('|');
+    if (container.getAttribute('data-pinned-sig') === pinnedSig) return;
+    container.setAttribute('data-pinned-sig', pinnedSig);
+
     if (topTasks.length === 0) {
       container.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:12px 0;">No active deliverables pinned</div>';
       return;
     }
 
-    container.innerHTML = topTasks.map(function(t) {
+    container.innerHTML = topTasks.map(function (t) {
       var isDone = t.status === 'Completed';
       var checkCls = isDone ? 'mc-pinned-check checked' : 'mc-pinned-check';
       var titleStyle = isDone ? 'text-decoration:line-through;color:var(--text-3);' : '';
       return '<div class="mc-pinned-task" data-id="' + esc(t.id) + '" style="cursor:pointer;">' +
         '<div class="' + checkCls + '"></div>' +
         '<div class="mc-pinned-title" style="' + titleStyle + '">' + esc(t.title || t.name || 'Untitled') + '</div>' +
-      '</div>';
+        '</div>';
     }).join('');
 
-    container.querySelectorAll('.mc-pinned-task').forEach(function(item) {
-      item.addEventListener('click', function() {
+    container.querySelectorAll('.mc-pinned-task').forEach(function (item) {
+      item.addEventListener('click', function () {
         var taskId = this.getAttribute('data-id');
         var check = this.querySelector('.mc-pinned-check');
         var title = this.querySelector('.mc-pinned-title');
@@ -711,9 +1101,9 @@
             check.classList.remove('checked');
             if (title) { title.style.textDecoration = 'none'; title.style.color = 'var(--text-1)'; }
           }
-          window.VerdeServices.Tasks.updateTask(taskId, { status: newStatus }).then(function() {
+          window.VerdeServices.Tasks.updateTask(taskId, { status: newStatus }).then(function () {
             syncHeroAndMission();
-          }).catch(function() {});
+          }).catch(function () { });
         }
       });
     });
@@ -739,13 +1129,13 @@
       ? window.VerdeServices.Crm.getPartners()
       : Promise.resolve(JSON.parse(localStorage.getItem('verde_os_crm_partners') || '[]'));
 
-    Promise.all([pMeetings, pLeads, pPartners]).then(function(results) {
+    Promise.all([pMeetings, pLeads, pPartners]).then(function (results) {
       var baseMeetings = results[0] || [];
       var leads = results[1] || [];
       var partners = results[2] || [];
 
       var allMeetings = [];
-      baseMeetings.forEach(function(m) {
+      baseMeetings.forEach(function (m) {
         if (m.status !== 'Completed' && m.status !== 'Cancelled') {
           allMeetings.push({
             time: m.time || '10:00',
@@ -757,9 +1147,9 @@
         }
       });
 
-      leads.forEach(function(lead) {
+      leads.forEach(function (lead) {
         if (lead.meetings && lead.meetings.length > 0) {
-          lead.meetings.forEach(function(m) {
+          lead.meetings.forEach(function (m) {
             if (m.status !== 'Completed' && m.status !== 'Cancelled') {
               allMeetings.push({
                 time: m.time || '14:00',
@@ -773,9 +1163,9 @@
         }
       });
 
-      partners.forEach(function(partner) {
+      partners.forEach(function (partner) {
         if (partner.meetings && partner.meetings.length > 0) {
-          partner.meetings.forEach(function(m) {
+          partner.meetings.forEach(function (m) {
             if (m.status !== 'Completed' && m.status !== 'Cancelled') {
               allMeetings.push({
                 time: m.time || '11:00',
@@ -801,21 +1191,25 @@
         }
       }
 
+      var meetSig = topMeetings.map(function (m) { return m.time + ':' + m.title + ':' + m.sub; }).join('|');
+      if (listEl.getAttribute('data-meet-sig') === meetSig) return;
+      listEl.setAttribute('data-meet-sig', meetSig);
+
       if (topMeetings.length === 0) {
         listEl.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:12px 0;">No upcoming meetings scheduled</div>';
         return;
       }
 
-      listEl.innerHTML = topMeetings.map(function(m) {
+      listEl.innerHTML = topMeetings.map(function (m) {
         return '<div class="mc-meeting-item">' +
           '<div class="mc-meeting-time">' + esc(m.time) + '</div>' +
           '<div>' +
-            '<div class="mc-meeting-title">' + esc(m.title) + '</div>' +
-            '<div class="mc-meeting-sub">' + esc(m.sub) + '</div>' +
+          '<div class="mc-meeting-title">' + esc(m.title) + '</div>' +
+          '<div class="mc-meeting-sub">' + esc(m.sub) + '</div>' +
           '</div>' +
-        '</div>';
+          '</div>';
       }).join('');
-    }).catch(function() {
+    }).catch(function () {
       if (heroMeetingsEl) heroMeetingsEl.textContent = 'No meetings scheduled for today';
       listEl.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:12px 0;">No upcoming meetings scheduled</div>';
     });
@@ -829,39 +1223,99 @@
 
     var totalRevenue = 0;
     var pendingInvoiceCount = 0;
+    var countedPaidInvoices = new Set();
+    var deletedIds = [];
+    try { deletedIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]'); } catch (e) { }
+    if (!Array.isArray(deletedIds)) deletedIds = [];
 
     // 1. Primary: Invoices store
     try {
       var rawInvoices = localStorage.getItem('verde_finance_invoices');
       if (rawInvoices) {
         var invoices = JSON.parse(rawInvoices);
-        invoices.forEach(function(inv) {
-          var isPaid = inv.status === 'Paid' || inv.status === 'Completed';
-          if (isPaid) {
-            totalRevenue += parseAmount(inv.total || inv.amount || 0);
-          } else if (inv.status !== 'Cancelled') {
-            pendingInvoiceCount++;
+        if (Array.isArray(invoices)) {
+          invoices.forEach(function (inv) {
+            if (!inv) return;
+            var id = inv.id || inv.invoiceNumber || '';
+            if (deletedIds.includes(id) || id === 'INV-1001' || id === 'INV-1002') return;
+            var c = (inv.clientName || '').toLowerCase();
+            if (c.includes('nexus tech') || c.includes('apex brand')) return;
+
+            var isPaid = inv.status === 'Paid' || inv.status === 'Completed';
+            if (isPaid) {
+              totalRevenue += parseAmount(inv.total || inv.amount || 0);
+              if (inv.invoiceNumber) countedPaidInvoices.add(inv.invoiceNumber);
+              if (inv.id) countedPaidInvoices.add(inv.id);
+            } else if (inv.status !== 'Cancelled') {
+              pendingInvoiceCount++;
+            }
+          });
+        }
+      }
+    } catch (e) { }
+
+    // 2. Payments store (Primary & Backup)
+    try {
+      var payments = [];
+      var rawPay = localStorage.getItem('verde_finance_payments');
+      if (rawPay) {
+        try { payments = JSON.parse(rawPay); } catch (e) { }
+      }
+      if (!Array.isArray(payments) || payments.length === 0) {
+        try {
+          var rawBak = localStorage.getItem('verde_finance_payments_backup');
+          if (rawBak) payments = JSON.parse(rawBak);
+        } catch (e) { }
+      }
+      if (Array.isArray(payments)) {
+        payments.forEach(function (pay) {
+          if (!pay) return;
+          var pid = pay.id || pay.paymentId || '';
+          if (deletedIds.includes(pid) || deletedIds.includes(pay.id) || deletedIds.includes(pay.paymentId)) return;
+
+          var isCompleted = pay.status === 'Completed' || pay.status === 'Paid';
+          if (isCompleted) {
+            if (pay.type === 'Income') {
+              totalRevenue += parseAmount(pay.amount || 0);
+            } else if (pay.type === 'Invoice') {
+              if (!pay.refNumber || !countedPaidInvoices.has(pay.refNumber)) {
+                totalRevenue += parseAmount(pay.amount || 0);
+                if (pay.refNumber) countedPaidInvoices.add(pay.refNumber);
+              }
+            } else if (pay.type !== 'Expense') {
+              totalRevenue += parseAmount(pay.amount || 0);
+            }
+          } else if (pay.status === 'Pending' || pay.status === 'Processing') {
+            if (pay.type === 'Invoice' || pay.type === 'Income') {
+              pendingInvoiceCount++;
+            }
           }
         });
       }
-    } catch(e) {}
+    } catch (e) { }
 
-    // 2. Transactions store (always included)
+    // 3. Transactions store (legacy fallback)
     try {
       var rawTx = localStorage.getItem('verde_os_finance_transactions');
       if (rawTx) {
         var transactions = JSON.parse(rawTx);
-        transactions.forEach(function(t) {
-          if (t.isDeleted) return;
-          if (t.type === 'Income' && t.status === 'Completed') {
-            totalRevenue += parseAmount(t.amount || 0);
-          }
-          if (t.type === 'Income' && (t.status === 'Processing' || t.status === 'Pending')) {
-            pendingInvoiceCount++;
-          }
-        });
+        if (Array.isArray(transactions)) {
+          transactions.forEach(function (t) {
+            if (!t || t.isDeleted) return;
+            var tid = t.id || t.transactionId || '';
+            if (deletedIds.includes(tid)) return;
+            if (t.type === 'Income' && t.status === 'Completed') {
+              if (!tid || !countedPaidInvoices.has(tid)) {
+                totalRevenue += parseAmount(t.amount || 0);
+              }
+            }
+            if (t.type === 'Income' && (t.status === 'Processing' || t.status === 'Pending')) {
+              pendingInvoiceCount++;
+            }
+          });
+        }
       }
-    } catch(e) {}
+    } catch (e) { }
 
     var invEl = document.getElementById('dashboard-kpi-invoices');
     if (invEl) invEl.textContent = pendingInvoiceCount;
@@ -879,66 +1333,126 @@
   // PART 7 — PROJECTS & CRM SYNC (COMPANY HEALTH & ACTIVE PROJECTS)
   // ══════════════════════════════════════════════════════════════════════════
   function syncDashboardWithProjects() {
-    if (window.VerdeServices && window.VerdeServices.Projects) {
-      window.VerdeServices.Projects.getProjects().then(function(projects) {
-        projects = projects || [];
-        var activeProjects = projects.filter(function(p) { return !p.isDeleted && !p.isArchived; });
+    var pProjects = (window.VerdeServices && window.VerdeServices.Projects)
+      ? window.VerdeServices.Projects.getProjects()
+      : Promise.resolve(JSON.parse(localStorage.getItem('verde_os_projects') || '[]'));
 
-        var kpiEl = document.getElementById('dashboard-kpi-projects');
-        if (kpiEl) kpiEl.textContent = activeProjects.length;
+    pProjects.then(function (projects) {
+      projects = projects || [];
+      var activeProjects = projects.filter(function (p) { return !p.isDeleted && !p.isArchived; });
 
-        var projListEl = document.getElementById('dashboard-active-projects');
-        if (projListEl) {
-          if (activeProjects.length === 0) {
+      var kpiEl = document.getElementById('dashboard-kpi-projects');
+      if (kpiEl) kpiEl.textContent = activeProjects.length;
+
+      var projListEl = document.getElementById('dashboard-active-projects');
+      if (projListEl) {
+        if (activeProjects.length === 0) {
+          if (projListEl.getAttribute('data-proj-sig') !== 'empty') {
+            projListEl.setAttribute('data-proj-sig', 'empty');
             projListEl.innerHTML = '<div style="padding:24px; text-align:center; color:var(--text-3); font-size:13px;">No active projects available</div>';
-          } else {
-            var topProjects = activeProjects.slice(0, 4);
-            projListEl.innerHTML = topProjects.map(function(p) {
+          }
+        } else {
+          var topProjects = activeProjects.slice(0, 4);
+          var cachedEmps = [];
+          try {
+            var rawEmps = (window._verdeMemoryStorage && window._verdeMemoryStorage['verde_os_team_employees']) || localStorage.getItem('verde_os_team_employees') || '[]';
+            cachedEmps = JSON.parse(rawEmps);
+            if (!Array.isArray(cachedEmps)) cachedEmps = [];
+          } catch (e) { cachedEmps = []; }
+
+          function resolveMemberAvatar(memberRef) {
+            var refStr = typeof memberRef === 'object' && memberRef
+              ? String(memberRef.id || memberRef.employeeId || memberRef.email || memberRef.name || '').trim()
+              : String(memberRef || '').trim();
+            var refLow = refStr.toLowerCase();
+            var matched = cachedEmps.find(function (emp) {
+              if (!emp || emp.isDeleted) return false;
+              var eid = String(emp.id || '').trim().toLowerCase();
+              var ee = String(emp.email || '').trim().toLowerCase();
+              var en = String(emp.name || '').trim().toLowerCase();
+              var ei = String(emp.initials || '').trim().toLowerCase();
+              return (eid && eid === refLow) || (ee && ee === refLow) || (en && en === refLow) || (ei && ei === refLow);
+            });
+            var displayName = (matched && matched.name) || (typeof memberRef === 'object' && memberRef && memberRef.name) || refStr || 'Member';
+            var initials = '';
+            if (matched && matched.initials) {
+              initials = String(matched.initials).trim().substring(0, 2).toUpperCase();
+            } else if (matched && matched.name) {
+              initials = matched.name.trim().split(/\s+/).map(function (w) { return w[0] || ''; }).join('').substring(0, 2).toUpperCase();
+            } else if (/^emp-\d+$/i.test(refStr)) {
+              initials = 'E' + refStr.replace(/^emp-0*/i, '');
+            } else {
+              initials = refStr.split(/\s+/).map(function (w) { return w[0] || ''; }).join('').substring(0, 2).toUpperCase() || refStr.substring(0, 2).toUpperCase() || 'TM';
+            }
+            var avUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl)
+              ? window.VERDE_SESSION.getEmployeeAvatarUrl(matched || memberRef)
+              : '';
+            var inner = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent)
+              ? window.VERDE_SESSION.renderAvatarContent(avUrl, esc(initials))
+              : esc(initials);
+            return '<div class="mc-avatar" title="' + esc(displayName) + '"' + (avUrl ? ' style="background:transparent;"' : '') + '>' + inner + '</div>';
+          }
+
+          var cardsData = topProjects.map(function (p) {
+            var teamList = (Array.isArray(p.team) && p.team.length > 0) ? p.team : ['SH'];
+            var visibleTeam = teamList.slice(0, 4);
+            var extraCount = teamList.length - visibleTeam.length;
+            var avatarsHtml = visibleTeam.map(resolveMemberAvatar).join('') +
+              (extraCount > 0 ? '<div class="mc-avatar" title="' + extraCount + ' more">+' + extraCount + '</div>' : '');
+            return { proj: p, avatarsHtml: avatarsHtml };
+          });
+
+          var projSig = cardsData.map(function (d) {
+            return d.proj.id + ':' + d.proj.progress + ':' + d.proj.status + ':' + (d.proj.name || '') + ':' + d.avatarsHtml;
+          }).join('|');
+
+          if (projListEl.getAttribute('data-proj-sig') !== projSig) {
+            projListEl.setAttribute('data-proj-sig', projSig);
+            projListEl.innerHTML = cardsData.map(function (d) {
+              var p = d.proj;
               var pct = p.progress || 0;
               var color = pct > 80 ? 'var(--success)' : (pct > 40 ? 'var(--primary)' : 'var(--warning)');
               var badgeText = p.status === 'Completed' ? 'Done' : (pct > 80 ? 'On Track' : (pct > 40 ? 'In Progress' : 'Review'));
               var badgeClass = p.status === 'Completed' ? 'badge-success' : (pct > 80 ? 'badge-success' : (pct > 40 ? 'badge-primary' : 'badge-warning'));
 
-              var avatarsHtml = (Array.isArray(p.team) ? p.team : ['SH']).map(function(m) {
-                return '<div class="mc-avatar">' + esc(m) + '</div>';
-              }).join('');
-
               return '<div class="mc-project-card" style="cursor:pointer;" onclick="localStorage.setItem(\'verde_pending_project_view\',\'' + esc(p.id) + '\'); window.location.href=\'../projects/index.html\';">' +
                 '<div>' +
-                  '<div class="mc-project-title">' + esc(p.name) + '</div>' +
-                  '<div class="mc-project-client">' + esc(p.client || 'Client') + '</div>' +
+                '<div class="mc-project-title">' + esc(p.name) + '</div>' +
+                '<div class="mc-project-client">' + esc(p.client || 'Client') + '</div>' +
                 '</div>' +
                 '<div class="mc-project-meta">' +
-                  '<span style="color:' + color + ';font-weight:700;">' + pct + '%</span>' +
-                  '<span style="color:var(--text-3);">' + esc(p.dueDate || 'Ongoing') + '</span>' +
+                '<span style="color:' + color + ';font-weight:700;">' + pct + '%</span>' +
+                '<span style="color:var(--text-3);">' + esc(p.dueDate || 'Ongoing') + '</span>' +
                 '</div>' +
                 '<div class="mc-project-bar">' +
-                  '<div class="mc-project-bar-fill" style="width:' + pct + '%;background:' + color + ';"></div>' +
+                '<div class="mc-project-bar-fill" style="width:' + pct + '%;background:' + color + ';"></div>' +
                 '</div>' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-                  '<div class="mc-avatars">' + avatarsHtml + '</div>' +
-                  '<span class="badge ' + badgeClass + '">' + badgeText + '</span>' +
+                '<div class="mc-avatars">' + d.avatarsHtml + '</div>' +
+                '<span class="badge ' + badgeClass + '">' + badgeText + '</span>' +
                 '</div>' +
-              '</div>';
+                '</div>';
             }).join('');
           }
         }
+      }
 
-        syncTeamActivity(projects);
-      }).catch(function() {});
-    }
+      syncTeamActivity(projects);
+    }).catch(function () { });
   }
 
   function syncDashboardWithCRM() {
     if (!canAccessModule('crm') && !isSuperAdmin()) return;
-    if (window.VerdeServices && window.VerdeServices.Crm) {
-      window.VerdeServices.Crm.getClients().then(function(clients) {
-        clients = clients || [];
-        var activeClients = clients.filter(function(c) { return !c.isDeleted && (c.status === 'Active' || !c.status); }).length;
-        var clientKpiEl = document.getElementById('dashboard-kpi-clients');
-        if (clientKpiEl) clientKpiEl.textContent = activeClients;
-      }).catch(function() {});
-    }
+    var pClients = (window.VerdeServices && window.VerdeServices.Crm)
+      ? window.VerdeServices.Crm.getClients()
+      : Promise.resolve(JSON.parse(localStorage.getItem('verde_crm_clients') || '[]'));
+
+    pClients.then(function (clients) {
+      clients = clients || [];
+      var activeClients = clients.filter(function (c) { return !c.isDeleted && (c.status === 'Active' || !c.status); }).length;
+      var clientKpiEl = document.getElementById('dashboard-kpi-clients');
+      if (clientKpiEl) clientKpiEl.textContent = activeClients;
+    }).catch(function () { });
   }
   window.syncDashboardWithCRM = syncDashboardWithCRM;
 
@@ -951,9 +1465,9 @@
 
     var allActivities = [];
 
-    (projectsList || []).forEach(function(p) {
+    (projectsList || []).forEach(function (p) {
       if (p.activities) {
-        p.activities.forEach(function(a) {
+        p.activities.forEach(function (a) {
           allActivities.push({
             target: p.name,
             action: a.action,
@@ -969,8 +1483,8 @@
       var rawLeads = localStorage.getItem('verde_os_crm_leads');
       if (rawLeads) {
         var leads = JSON.parse(rawLeads);
-        (leads || []).forEach(function(l) {
-          (l.activities || []).forEach(function(a) {
+        (leads || []).forEach(function (l) {
+          (l.activities || []).forEach(function (a) {
             allActivities.push({
               target: l.company || l.name,
               action: a.action,
@@ -981,31 +1495,39 @@
           });
         });
       }
-    } catch(e) {}
+    } catch (e) { }
 
     if (allActivities.length === 0) {
-      activityFeedEl.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:24px;text-align:center;">No recent audit activity recorded</div>';
+      if (activityFeedEl.getAttribute('data-act-sig') !== 'empty') {
+        activityFeedEl.setAttribute('data-act-sig', 'empty');
+        activityFeedEl.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:24px;text-align:center;">No recent audit activity recorded</div>';
+      }
       return;
     }
 
-    allActivities.sort(function(a, b) { return b.date.getTime() - a.date.getTime(); });
+    allActivities.sort(function (a, b) { return b.date.getTime() - a.date.getTime(); });
     var recentActs = allActivities.slice(0, 5);
+    var actSig = recentActs.map(function (a) { return a.user + ':' + a.action + ':' + a.target + ':' + a.date.getTime(); }).join('|');
+    if (activityFeedEl.getAttribute('data-act-sig') === actSig) return;
+    activityFeedEl.setAttribute('data-act-sig', actSig);
 
     var bgColors = ['#6366F1', '#EC4899', '#F59E0B', '#10B981', '#8B5CF6'];
-    activityFeedEl.innerHTML = recentActs.map(function(act, idx) {
+    activityFeedEl.innerHTML = recentActs.map(function (act, idx) {
       var diffMs = Date.now() - act.date.getTime();
       var diffMins = Math.floor(diffMs / 60000);
-      var timeStr = diffMins < 1 ? 'Just now' : (diffMins < 60 ? diffMins + ' min ago' : (Math.floor(diffMins / 60) + ' hour' + (Math.floor(diffMins/60) > 1 ? 's' : '') + ' ago'));
-      var initials = act.user ? act.user.substring(0,2).toUpperCase() : '??';
+      var timeStr = diffMins < 1 ? 'Just now' : (diffMins < 60 ? diffMins + ' min ago' : (Math.floor(diffMins / 60) + ' hour' + (Math.floor(diffMins / 60) > 1 ? 's' : '') + ' ago'));
+      var initials = act.user ? act.user.substring(0, 2).toUpperCase() : '??';
       var color = bgColors[idx % bgColors.length];
+      var actAvatarUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? window.VERDE_SESSION.getEmployeeAvatarUrl(act.user) : '';
+      var actAvatarInner = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(actAvatarUrl, initials) : initials;
 
       return '<div class="mc-activity-item">' +
-        '<div class="mc-avatar" style="width:32px;height:32px;font-size:11px;background:' + color + ';color:#fff;">' + initials + '</div>' +
+        '<div class="mc-avatar" style="width:32px;height:32px;font-size:11px;background:' + (actAvatarUrl ? 'transparent' : color) + ';color:#fff;overflow:hidden;">' + actAvatarInner + '</div>' +
         '<div>' +
-          '<div class="mc-activity-text"><strong>' + esc(act.user) + '</strong>: ' + esc(act.action) + ' on <strong>' + esc(act.target) + '</strong></div>' +
-          '<div class="mc-activity-time">' + timeStr + (act.details ? ' • ' + esc(act.details) : '') + '</div>' +
+        '<div class="mc-activity-text"><strong>' + esc(act.user) + '</strong>: ' + esc(act.action) + ' on <strong>' + esc(act.target) + '</strong></div>' +
+        '<div class="mc-activity-time">' + timeStr + (act.details ? ' • ' + esc(act.details) : '') + '</div>' +
         '</div>' +
-      '</div>';
+        '</div>';
     }).join('');
   }
 
@@ -1023,7 +1545,7 @@
       var rawInvoices = localStorage.getItem('verde_finance_invoices');
       if (rawInvoices) {
         var invoices = JSON.parse(rawInvoices);
-        invoices.filter(function(inv) { return inv.status === 'Sent' || inv.status === 'Draft' || inv.status === 'Overdue'; }).forEach(function(inv) {
+        invoices.filter(function (inv) { return inv.status === 'Sent' || inv.status === 'Draft' || inv.status === 'Overdue'; }).forEach(function (inv) {
           approvals.push({
             id: inv.id || inv.invoiceNumber,
             type: 'invoice',
@@ -1033,13 +1555,13 @@
           });
         });
       }
-    } catch(e) {}
+    } catch (e) { }
 
     try {
       var rawLeaves = localStorage.getItem('verde_os_team_leaves');
       if (rawLeaves) {
         var leaves = JSON.parse(rawLeaves);
-        leaves.filter(function(l) { return l.status === 'Pending'; }).forEach(function(l) {
+        leaves.filter(function (l) { return l.status === 'Pending'; }).forEach(function (l) {
           approvals.push({
             id: l.id,
             type: 'leave',
@@ -1048,16 +1570,20 @@
           });
         });
       }
-    } catch(e) {}
+    } catch (e) { }
 
     if (badge) badge.textContent = approvals.length;
+
+    var apprSig = approvals.map(function (a) { return a.id + ':' + a.type + ':' + a.title + ':' + a.sub; }).join('|');
+    if (container.getAttribute('data-appr-sig') === apprSig) return;
+    container.setAttribute('data-appr-sig', apprSig);
 
     if (approvals.length === 0) {
       container.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:20px 0;text-align:center;">No pending approvals</div>';
       return;
     }
 
-    container.innerHTML = approvals.map(function(item) {
+    container.innerHTML = approvals.map(function (item) {
       var iconColor = item.type === 'invoice' ? 'background:var(--success-50);color:var(--success);' : 'background:var(--primary-light);color:var(--primary);';
       var iconSvg = item.type === 'invoice'
         ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>'
@@ -1066,34 +1592,34 @@
       return '<div class="mc-approval-item" data-appr-id="' + esc(item.id) + '" data-appr-type="' + esc(item.type) + '">' +
         '<div class="mc-approval-icon" style="' + iconColor + '">' + iconSvg + '</div>' +
         '<div class="mc-approval-info">' +
-          '<div class="mc-approval-title">' + esc(item.title) + '</div>' +
-          '<div class="mc-approval-sub">' + esc(item.sub) + '</div>' +
+        '<div class="mc-approval-title">' + esc(item.title) + '</div>' +
+        '<div class="mc-approval-sub">' + esc(item.sub) + '</div>' +
         '</div>' +
         '<div class="mc-approval-actions">' +
-          '<button class="mc-btn-sm mc-btn-approve">Approve</button>' +
-          '<button class="mc-btn-sm mc-btn-reject">Reject</button>' +
+        '<button class="mc-btn-sm mc-btn-approve">Approve</button>' +
+        '<button class="mc-btn-sm mc-btn-reject">Reject</button>' +
         '</div>' +
-      '</div>';
+        '</div>';
     }).join('');
 
-    container.querySelectorAll('.mc-approval-item').forEach(function(el) {
+    container.querySelectorAll('.mc-approval-item').forEach(function (el) {
       var id = el.getAttribute('data-appr-id');
       var type = el.getAttribute('data-appr-type');
       var approveBtn = el.querySelector('.mc-btn-approve');
       var rejectBtn = el.querySelector('.mc-btn-reject');
 
       if (approveBtn) {
-        approveBtn.addEventListener('click', function(e) {
+        approveBtn.addEventListener('click', function (e) {
           e.stopPropagation();
           if (type === 'invoice') {
             try {
               var raw = localStorage.getItem('verde_finance_invoices');
               if (raw) {
                 var invs = JSON.parse(raw);
-                invs.forEach(function(i) { if (i.id === id || i.invoiceNumber === id) i.status = 'Paid'; });
+                invs.forEach(function (i) { if (i.id === id || i.invoiceNumber === id) i.status = 'Paid'; });
                 localStorage.setItem('verde_finance_invoices', JSON.stringify(invs));
               }
-            } catch(err) {}
+            } catch (err) { }
           }
           if (window.VerdeToast) window.VerdeToast.success('Approved successfully');
           el.remove();
@@ -1107,17 +1633,17 @@
       }
 
       if (rejectBtn) {
-        rejectBtn.addEventListener('click', function(e) {
+        rejectBtn.addEventListener('click', function (e) {
           e.stopPropagation();
           if (type === 'invoice') {
             try {
               var raw = localStorage.getItem('verde_finance_invoices');
               if (raw) {
                 var invs = JSON.parse(raw);
-                invs.forEach(function(i) { if (i.id === id || i.invoiceNumber === id) i.status = 'Cancelled'; });
+                invs.forEach(function (i) { if (i.id === id || i.invoiceNumber === id) i.status = 'Cancelled'; });
                 localStorage.setItem('verde_finance_invoices', JSON.stringify(invs));
               }
-            } catch(err) {}
+            } catch (err) { }
           }
           if (window.VerdeToast) window.VerdeToast.info('Item rejected');
           el.remove();
@@ -1133,8 +1659,93 @@
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // PART 10 — TEAM PERFORMANCE
+  // PART 10 — TEAM PERFORMANCE (DYNAMIC ROUND RATIO GRAPHS & TASK SYNC)
   // ══════════════════════════════════════════════════════════════════════════
+  function matchTasksForEmployee(emp, allTasks) {
+    if (!emp || !Array.isArray(allTasks)) return [];
+
+    var empIdentities = new Set();
+    if (emp.id) empIdentities.add(String(emp.id).trim().toLowerCase());
+    if (emp.employeeId) empIdentities.add(String(emp.employeeId).trim().toLowerCase());
+    if (emp.userId) empIdentities.add(String(emp.userId).trim().toLowerCase());
+    if (emp.email) empIdentities.add(String(emp.email).trim().toLowerCase());
+    if (emp.initials) empIdentities.add(String(emp.initials).trim().toLowerCase());
+
+    var empName = String(emp.name || emp.displayName || '').trim().toLowerCase();
+    if (empName) {
+      empIdentities.add(empName);
+      empName.split(/\s+/).forEach(function (part) {
+        if (part.length > 1) empIdentities.add(part);
+      });
+    }
+
+    // Known alias mappings for foundational ERP members
+    if (empName.includes('shahim') || (emp.id && emp.id === 'EMP-001')) {
+      empIdentities.add('emp-001');
+      empIdentities.add('shahim');
+      empIdentities.add('shahim kp');
+      empIdentities.add('sk');
+      empIdentities.add('sh');
+      empIdentities.add('shahim091@gmail.com');
+    }
+    if (empName.includes('rahan') || (emp.id && emp.id === 'EMP-002')) {
+      empIdentities.add('emp-002');
+      empIdentities.add('rahan');
+      empIdentities.add('rahan kv');
+      empIdentities.add('rk');
+      empIdentities.add('muhammedrahankv@gmail.com');
+    }
+    if (empName.includes('midhul') || (emp.id && emp.id === 'EMP-003')) {
+      empIdentities.add('emp-003');
+      empIdentities.add('midhul');
+      empIdentities.add('midhul binsal');
+      empIdentities.add('mb');
+      empIdentities.add('midhul2430@gmail.com');
+    }
+    if (empName.includes('aiswarya') || empName.includes('aishwarya') || (emp.id && emp.id === 'EMP-004')) {
+      empIdentities.add('emp-004');
+      empIdentities.add('aiswarya');
+      empIdentities.add('aishwarya');
+      empIdentities.add('aiswarya anil');
+      empIdentities.add('aishwarya anil');
+      empIdentities.add('aa');
+      empIdentities.add('aiswaryaanilk@gmail.com');
+    }
+
+    return allTasks.filter(function (t) {
+      if (!t) return false;
+      if (t.isDeleted || t.isArchived || t.status === 'Archived') return false;
+
+      // 1. Assignee ID
+      var aId = String(t.assigneeId || '').trim().toLowerCase();
+      if (aId && aId !== 'unassigned') {
+        if (empIdentities.has(aId)) return true;
+        if (emp.id && aId === String(emp.id).toLowerCase()) return true;
+      }
+
+      // 2. Assignee / Assignee Name / Assigned To
+      var aName = String(t.assignee || t.assigneeName || t.assignedTo || '').trim().toLowerCase();
+      if (aName && aName !== 'unassigned') {
+        if (empIdentities.has(aName)) return true;
+        if (empName && (aName.includes(empName) || empName.includes(aName))) return true;
+        var parts = aName.split(/\s+/);
+        for (var p = 0; p < parts.length; p++) {
+          if (parts[p].length > 2 && empIdentities.has(parts[p])) return true;
+        }
+      }
+
+      // 3. Assignee Initials
+      var aInit = String(t.assigneeInitials || '').trim().toLowerCase();
+      if (aInit && empIdentities.has(aInit)) return true;
+
+      // 4. Assignee Email
+      var aEmail = String(t.assigneeEmail || '').trim().toLowerCase();
+      if (aEmail && empIdentities.has(aEmail)) return true;
+
+      return false;
+    });
+  }
+
   function syncTeamPerformance() {
     var grid = document.getElementById('mc-performance-grid');
     if (!grid) return;
@@ -1148,40 +1759,186 @@
       ? window.VerdeServices.Tasks.getTasks()
       : Promise.resolve(JSON.parse(localStorage.getItem('verde_os_tasks') || '[]'));
 
-    Promise.all([pTeam, pTasks]).then(function(results) {
-      var teamEmps = (results[0] || []).filter(function(e) { return !e.isDeleted && e.status !== 'Inactive'; });
+    Promise.all([pTeam, pTasks]).then(function (results) {
+      var teamEmps = (results[0] || []).filter(function (e) { return !e.isDeleted && e.status !== 'Inactive'; });
       var tasks = results[1] || [];
 
+      // Foundational fallback if team is not yet loaded
       if (teamEmps.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1; padding:16px; text-align:center; color:var(--text-3); font-size:12px;">No active team members registered</div>';
-        return;
+        teamEmps = [
+          { id: 'EMP-001', name: 'Shahim KP', role: 'Managing Director', department: 'Executive', initials: 'SK', status: 'Online' },
+          { id: 'EMP-002', name: 'Rahan Kv', role: 'Co-Founder', department: 'Marketing', initials: 'RK', status: 'Active' },
+          { id: 'EMP-003', name: 'Midhul Binsal', role: 'Co-Founder', department: 'Engineering', initials: 'MB', status: 'Active' }
+        ];
       }
 
-      var bgColors = ['var(--primary)', '#6366F1', '#EC4899', '#F59E0B', '#10B981', '#8B5CF6'];
-      grid.innerHTML = teamEmps.slice(0, 4).map(function(emp, i) {
-        var empTasks = tasks.filter(function(t) {
-          return (t.assignee && t.assignee.toLowerCase().includes((emp.name || '').toLowerCase())) ||
-                 (t.assigneeId && t.assigneeId === emp.initials) ||
-                 (t.assigneeInitials && t.assigneeInitials === emp.initials);
-        });
-        var doneTasks = empTasks.filter(function(t) { return t.status === 'Completed'; }).length;
-        var prodPct = empTasks.length > 0 ? Math.round((doneTasks / empTasks.length) * 100) : 100;
-        var initials = emp.initials || (emp.name || '??').split(' ').map(function(w) { return w[0]; }).join('').substring(0, 2).toUpperCase();
+      // Fallback query from Firestore if tasks are empty in localStorage
+      if (tasks.length === 0 && window.verdeFirestore) {
+        window.verdeFirestore.collection('tasks').get().then(function (snapshot) {
+          if (!snapshot.empty) {
+            var items = [];
+            snapshot.forEach(function (doc) {
+              var d = doc.data();
+              if (d) { d.id = d.id || doc.id; items.push(d); }
+            });
+            if (items.length > 0) {
+              try { localStorage.setItem('verde_os_tasks', JSON.stringify(items)); } catch (e) { }
+              syncTeamPerformance();
+            }
+          }
+        }).catch(function () { });
+      }
+
+      var activeTasks = (tasks || []).filter(function (t) {
+        return t && !t.isDeleted && t.status !== 'Archived';
+      });
+      var nowD = new Date();
+      var todayYmd = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0');
+
+      var bgColors = ['#00008A', '#6366F1', '#EC4899', '#F59E0B', '#10B981', '#8B5CF6'];
+      var totalTeamTasks = 0;
+      var totalTeamCompleted = 0;
+
+      var cardsHtml = teamEmps.slice(0, 6).map(function (emp, i) {
+        var empTasks = matchTasksForEmployee(emp, activeTasks);
+        var totalTasks = empTasks.length;
+        var completedTasks = empTasks.filter(function (t) {
+          return t.status === 'Completed' || t.status === 'Done';
+        }).length;
+        var failedTasks = empTasks.filter(function (t) {
+          return t.status === 'Failed to Deliver';
+        }).length;
+        var pendingTasks = Math.max(0, totalTasks - completedTasks - failedTasks);
+
+        totalTeamTasks += totalTasks;
+        totalTeamCompleted += completedTasks;
+
+        var overdueTasks = empTasks.filter(function (t) {
+          if (t.status === 'Completed' || t.status === 'Done' || t.status === 'Failed to Deliver' || t.status === 'Backlog') return false;
+          if (!t.dueDate) return false;
+          var dueYmd = String(t.dueDate).trim().split('T')[0].trim();
+          return /^\d{4}-\d{2}-\d{2}$/.test(dueYmd) && dueYmd < todayYmd;
+        }).length;
+
+        var prodPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 100;
+        var initials = emp.initials || (emp.name || '??').split(' ').map(function (w) { return w[0]; }).join('').substring(0, 2).toUpperCase();
         var bgColor = bgColors[i % bgColors.length];
 
-        return '<div class="mc-perf-card">' +
-          '<div class="mc-perf-avatar" style="background:' + bgColor + ';">' + initials + '</div>' +
-          '<div style="flex: 1;">' +
-            '<div class="mc-perf-name" style="margin-bottom: 4px;">' + esc(emp.name) + '</div>' +
-            '<div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3);">' +
-              '<span>' + esc(emp.department || 'General') + '</span>' +
-              '<span>' + doneTasks + '/' + empTasks.length + ' tasks</span>' +
-              '<span style="color: var(--success); font-weight: 700;">' + prodPct + '%</span>' +
-            '</div>' +
+        // Determine Ring Color & Status based on ratio, failed tasks, and overdue tasks
+        var ringColor = 'var(--primary, #00008A)';
+        var statusBadgeClass = 'mc-badge-primary';
+        var statusText = 'On Track';
+
+        if (totalTasks === 0) {
+          ringColor = 'var(--success, #10B981)';
+          statusBadgeClass = 'mc-badge-success';
+          statusText = 'All Clear';
+        } else if (failedTasks > 0) {
+          ringColor = 'var(--danger, #EF4444)';
+          statusBadgeClass = 'mc-badge-danger';
+          statusText = failedTasks + (failedTasks === 1 ? ' Failed' : ' Failed');
+        } else if (overdueTasks > 0) {
+          ringColor = 'var(--danger, #EF4444)';
+          statusBadgeClass = 'mc-badge-danger';
+          statusText = overdueTasks + (overdueTasks === 1 ? ' Overdue' : ' Overdue');
+        } else if (prodPct >= 80) {
+          ringColor = 'var(--success, #10B981)';
+          statusBadgeClass = 'mc-badge-success';
+          statusText = prodPct === 100 ? 'All Completed' : 'Excellent Pace';
+        } else if (prodPct >= 50) {
+          ringColor = '#6366F1';
+          statusBadgeClass = 'mc-badge-primary';
+          statusText = 'On Track';
+        } else if (prodPct >= 20) {
+          ringColor = 'var(--warning, #F59E0B)';
+          statusBadgeClass = 'mc-badge-warning';
+          statusText = 'In Progress';
+        } else {
+          ringColor = 'var(--danger, #EF4444)';
+          statusBadgeClass = 'mc-badge-danger';
+          statusText = 'Needs Attention';
+        }
+
+        // SVG circumference for r = 34 is 2 * PI * 34 = 213.63
+        var circumference = 213.63;
+        var dashOffset = Math.max(0, circumference - (circumference * prodPct / 100));
+        var isOnline = (emp.status === 'Online' || emp.status === 'Active');
+
+        var empAvatarUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? window.VERDE_SESSION.getEmployeeAvatarUrl(emp) : '';
+        var empAvatarInner = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(empAvatarUrl, initials) : initials;
+
+        return '<div class="mc-perf-card" data-emp-id="' + esc(emp.id || '') + '">' +
+          '<div class="mc-perf-card-header">' +
+          '<div class="mc-perf-avatar-wrap">' +
+          '<div class="mc-perf-avatar" style="background:' + (empAvatarUrl ? 'transparent' : bgColor) + ';overflow:hidden;">' + empAvatarInner + '</div>' +
+          '<span class="mc-perf-status-dot' + (isOnline ? ' online' : '') + '"></span>' +
           '</div>' +
-        '</div>';
+          '<div class="mc-perf-user-info">' +
+          '<div class="mc-perf-name">' + esc(emp.name) + '</div>' +
+          '<div class="mc-perf-role-badge">' + esc(emp.department || 'General') + (emp.role ? ' • ' + esc(emp.role) : '') + '</div>' +
+          '</div>' +
+          '</div>' +
+
+          '<div class="mc-perf-graph-container">' +
+          '<div class="mc-perf-ring-chart">' +
+          '<svg class="mc-perf-svg" viewBox="0 0 84 84">' +
+          '<circle cx="42" cy="42" r="34" class="mc-perf-ring-bg" />' +
+          '<circle cx="42" cy="42" r="34" class="mc-perf-ring-bar" ' +
+          'style="stroke:' + ringColor + '; stroke-dasharray:' + circumference.toFixed(2) + '; stroke-dashoffset:' + dashOffset.toFixed(2) + ';" />' +
+          '</svg>' +
+          '<div class="mc-perf-ring-inner">' +
+          '<span class="mc-perf-ring-pct">' + prodPct + '%</span>' +
+          '<span class="mc-perf-ring-label">Ratio</span>' +
+          '</div>' +
+          '</div>' +
+          '</div>' +
+
+          '<div class="mc-perf-metrics">' +
+          '<div class="mc-perf-ratio-line">' +
+          '<span><strong>' + completedTasks + '</strong> of ' + totalTasks + ' done' + (failedTasks > 0 ? ' &bull; <span style="color:var(--danger,#ef4444);font-weight:700;">' + failedTasks + ' failed</span>' : '') + '</span>' +
+          '</div>' +
+          '<div class="mc-perf-pill-row">' +
+          '<span class="mc-perf-pill mc-pill-done">' + completedTasks + ' Done</span>' +
+          '<span class="mc-perf-pill mc-pill-pending">' + pendingTasks + ' Pending</span>' +
+          (failedTasks > 0 ? '<span class="mc-perf-pill mc-pill-overdue" style="background:rgba(239,68,68,0.15); color:var(--danger,#ef4444); font-weight:700;">' + failedTasks + ' Failed</span>' : '') +
+          (overdueTasks > 0 ? '<span class="mc-perf-pill mc-pill-overdue">' + overdueTasks + ' Overdue</span>' : '') +
+          '</div>' +
+          '<div class="mc-perf-status-badge ' + statusBadgeClass + '">' +
+          '<span class="mc-perf-badge-dot" style="background:' + ringColor + ';"></span>' +
+          statusText +
+          '</div>' +
+          '</div>' +
+          '</div>';
       }).join('');
-    }).catch(function() {});
+
+      var teamSig = teamEmps.slice(0, 6).map(function (emp) {
+        var empTasks = matchTasksForEmployee(emp, activeTasks);
+        var doneTasks = empTasks.filter(function (t) { return t.status === 'Completed' || t.status === 'Done'; }).length;
+        var failTasks = empTasks.filter(function (t) { return t.status === 'Failed to Deliver'; }).length;
+        var ovTasks = empTasks.filter(function (t) {
+          if (t.status === 'Completed' || t.status === 'Done' || t.status === 'Failed to Deliver' || t.status === 'Backlog') return false;
+          var dueYmd = t.dueDate ? String(t.dueDate).trim().split('T')[0].trim() : '';
+          return /^\d{4}-\d{2}-\d{2}$/.test(dueYmd) && dueYmd < todayYmd;
+        }).length;
+        var empAvLen = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? (window.VERDE_SESSION.getEmployeeAvatarUrl(emp) || '').length : 0;
+        return (emp.id || emp.name) + ':' + empTasks.length + ':' + doneTasks + ':' + failTasks + ':' + ovTasks + ':' + empAvLen;
+      }).join('|');
+
+      if (grid.getAttribute('data-perf-sig') !== teamSig) {
+        grid.setAttribute('data-perf-sig', teamSig);
+        grid.innerHTML = cardsHtml;
+      }
+
+      // Update Section Header Summary Badge
+      var teamVelocity = totalTeamTasks > 0 ? Math.round((totalTeamCompleted / totalTeamTasks) * 100) : 0;
+      var summaryEl = document.getElementById('mc-perf-team-summary');
+      if (summaryEl) {
+        summaryEl.textContent = 'Team Velocity: ' + teamVelocity + '% (' + totalTeamCompleted + '/' + totalTeamTasks + ' tasks)';
+        summaryEl.style.display = 'inline-block';
+      }
+    }).catch(function (err) {
+      console.warn('[VERDE OS] syncTeamPerformance error:', err);
+    });
   }
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -1194,10 +1951,10 @@
     try {
       var saved = localStorage.getItem(key);
       if (saved) textarea.value = saved;
-    } catch(e) {}
+    } catch (e) { }
 
-    textarea.addEventListener('input', function() {
-      try { localStorage.setItem(key, this.value); } catch(e) {}
+    textarea.addEventListener('input', function () {
+      try { localStorage.setItem(key, this.value); } catch (e) { }
     });
   }
 
@@ -1218,14 +1975,18 @@
       var historyElapsed = 0;
       if (historyStr) {
         var history = JSON.parse(historyStr);
-        historyElapsed = history.reduce(function(total, s) { return total + (s.elapsedSeconds || 0); }, 0);
+        historyElapsed = history.reduce(function (total, s) { return total + (s.elapsedSeconds || 0); }, 0);
       }
       var totalHours = (historyElapsed + currentSessionSeconds) / 3600;
       var hoursEl = document.getElementById('mc-hours-worked');
       if (hoursEl) {
-        hoursEl.innerHTML = totalHours.toFixed(1) + '<span style="font-size:14px;color:var(--text-3);font-weight:600;">h</span>';
+        var valStr = totalHours.toFixed(1);
+        if (hoursEl.getAttribute('data-val') !== valStr) {
+          hoursEl.setAttribute('data-val', valStr);
+          hoursEl.innerHTML = valStr + '<span style="font-size:14px;color:var(--text-3);font-weight:600;">h</span>';
+        }
       }
-    } catch(e) {}
+    } catch (e) { }
   }
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -1251,11 +2012,20 @@
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // MASTER REFRESH & CROSS-MODULE SYNC
+  // MASTER REFRESH & CROSS-MODULE SYNC (DEBOUNCED & LIFECYCLE MANAGED)
   // ══════════════════════════════════════════════════════════════════════════
+  var _refreshDebounceTimer = null;
+  function debouncedRefresh(delay) {
+    if (_refreshDebounceTimer) clearTimeout(_refreshDebounceTimer);
+    _refreshDebounceTimer = setTimeout(function () {
+      refreshAllDashboardData();
+    }, delay || 150);
+  }
+
   function refreshAllDashboardData() {
     updateGreeting();
     updateHeroDate();
+    updateAttendanceCard();
     syncHeroAndMission();
     syncMeetings();
     syncDashboardWithProjects();
@@ -1268,50 +2038,140 @@
   }
   window.refreshMissionControl = refreshAllDashboardData;
 
+  // Cleanup references to avoid memory leaks & duplicate listeners across PJAX navigations
+  var _mcIntervals = [];
+  var _mcListeners = [];
+
+  function registerMcInterval(fn, ms) {
+    var id = setInterval(fn, ms);
+    _mcIntervals.push(id);
+    return id;
+  }
+
+  function registerMcListener(target, type, fn, opts) {
+    if (!target) return;
+    target.addEventListener(type, fn, opts);
+    _mcListeners.push({ target: target, type: type, fn: fn, opts: opts });
+  }
+
+  function cleanupMissionControl() {
+    _mcIntervals.forEach(function (id) { clearInterval(id); });
+    _mcIntervals = [];
+    _mcListeners.forEach(function (l) {
+      try { l.target.removeEventListener(l.type, l.fn, l.opts); } catch (e) { }
+    });
+    _mcListeners = [];
+    if (_refreshDebounceTimer) {
+      clearTimeout(_refreshDebounceTimer);
+      _refreshDebounceTimer = null;
+    }
+  }
+
+  // Hook into VERDE_APP if available
+  if (window.VERDE_APP) {
+    var prevClear = window.VERDE_APP.clearIntervals;
+    window.VERDE_APP.clearIntervals = function () {
+      cleanupMissionControl();
+      if (typeof prevClear === 'function') prevClear.call(window.VERDE_APP);
+    };
+  }
+
   function init() {
+    cleanupMissionControl();
+
     initSidebarToggle();
     renderCalendar();
     initCalendarNav();
     initQuickNotes();
 
     refreshAllDashboardData();
+    syncAttendanceFromFirestore();
+    setTimeout(syncAttendanceFromFirestore, 1500);
+    setTimeout(syncAttendanceFromFirestore, 4000);
 
     updateClock();
+    // Check for expired tasks on dashboard load
+    if (window.VerdeServices && window.VerdeServices.Tasks && typeof window.VerdeServices.Tasks.checkExpiredTasks === 'function') {
+      window.VerdeServices.Tasks.checkExpiredTasks();
+    }
+
     updateTopbarDate();
     updateFooterTime();
 
-    setInterval(updateClock, 1000);
-    setInterval(updateGreeting, 60000);
-    setInterval(updateFooterTime, 60000);
-    setInterval(syncHoursWorked, 1000);
+    registerMcInterval(updateClock, 1000);
+    registerMcInterval(updateGreeting, 60000);
+    registerMcInterval(updateFooterTime, 60000);
+    registerMcInterval(syncHoursWorked, 1000);
 
-    window.addEventListener('focus', refreshAllDashboardData);
-    document.addEventListener('visibilitychange', function() {
-      if (!document.hidden) refreshAllDashboardData();
+    // Heartbeat sync ensures cards never stay stale
+    registerMcInterval(function () {
+      syncHeroAndMission();
+      syncTeamPerformance();
+      syncDashboardWithFinance();
+    }, 10000);
+
+    registerMcListener(window, 'focus', function () { debouncedRefresh(200); });
+    registerMcListener(document, 'visibilitychange', function () {
+      if (!document.hidden) debouncedRefresh(200);
     });
-    window.addEventListener('storage', refreshAllDashboardData);
+
+    var RELEVANT_KEYS = {
+      'verde_os_tasks': true,
+      'verde_os_projects': true,
+      'verde_finance_invoices': true,
+      'verde_finance_payments': true,
+      'verde_finance_payments_backup': true,
+      'verde_os_finance_transactions': true,
+      'verde_os_team_attendance': true,
+      'verde_os_team_employees': true,
+      'verde_os_crm_leads': true,
+      'verde_session': true,
+      'verde_deleted_ids': true
+    };
+
+    registerMcListener(window, 'storage', function (e) {
+      if (!e || !e.key || RELEVANT_KEYS[e.key]) {
+        debouncedRefresh(250);
+      }
+    });
+
     if (window.VerdeState && typeof window.VerdeState.subscribe === 'function') {
-      window.VerdeState.subscribe('*', refreshAllDashboardData);
+      window.VerdeState.subscribe('*', function () { debouncedRefresh(200); });
     }
 
     // Direct event subscriptions for cross-tab and cross-module sync
-    window.addEventListener('verde:tasks-updated', function() {
-      syncHeroAndMission();
+    registerMcListener(window, 'verde:tasks-updated', function () {
+      debouncedRefresh(100);
     });
-    window.addEventListener('verde:attendance-updated', function() {
-      syncHeroAndMission();
+    registerMcListener(window, 'verde:attendance-updated', function () {
+      debouncedRefresh(100);
     });
-    window.addEventListener('verde:projects-updated', function() {
-      syncDashboardWithProjects();
-      syncHeroAndMission();
+    registerMcListener(window, 'verde:projects-updated', function () {
+      debouncedRefresh(100);
     });
-    window.addEventListener('verde:team-updated', function() {
-      syncTeamPerformance();
-      syncHeroAndMission();
+    registerMcListener(window, 'verde:team-updated', function () {
+      debouncedRefresh(100);
     });
-
-    // Heartbeat sync ensures cards never stay stale
-    setInterval(syncHeroAndMission, 10000);
+    registerMcListener(window, 'verde:employees-updated', function () {
+      debouncedRefresh(100);
+    });
+    registerMcListener(window, 'verde:supabase-ready', function () {
+      debouncedRefresh(100);
+    });
+    registerMcListener(window, 'verde:payments-updated', function () {
+      syncDashboardWithFinance();
+    });
+    registerMcListener(window, 'verde:invoices-updated', function () {
+      syncDashboardWithFinance();
+    });
+    registerMcListener(window, 'verde:finance-updated', function () {
+      syncDashboardWithFinance();
+    });
+    registerMcListener(window, 'verde:data-synced', function (ev) {
+      if (ev && ev.detail && (ev.detail.table === 'finance_payments' || ev.detail.table === 'finance_invoices')) {
+        syncDashboardWithFinance();
+      }
+    });
   }
 
   if (document.readyState === 'loading') {

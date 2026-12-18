@@ -71,80 +71,12 @@
         });
     },
 
-    // Step 4 — UNIVERSAL REALTIME SYNC ENGINE
+    // Step 4 — UNIVERSAL REALTIME SYNC ENGINE (RETIRED IN FAVOR OF SUPABASE REALTIME)
     startRealtimeSync: function() {
-      console.log('[VERDE OS] Initializing Universal Realtime Sync Engine...');
-      
-      var collections = [
-        { key: 'verde_os_notifications', coll: 'notifications' },
-        { key: 'verde_os_crm_leads', coll: 'crm_leads' },
-        { key: 'verde_os_crm_clients', coll: 'crm_clients' },
-        { key: 'verde_os_crm_proposals', coll: 'crm_proposals' },
-        { key: 'verde_os_tasks', coll: 'tasks' },
-        { key: 'verde_os_finance_transactions', coll: 'finance_invoices' },
-        { key: 'verde_os_team_employees', coll: 'team_employees' },
-        { key: 'verde_os_team_attendance', coll: 'team_attendance' },
-        { key: 'verde_os_team_leaves', coll: 'team_leaves' },
-        { key: 'verde_os_team_payroll', coll: 'finance_payroll' },
-        { key: 'verde_os_marketing', coll: 'marketing_campaigns' },
-        { key: 'verde_os_meetings', coll: 'meetings' },
-        { key: 'verde_os_reports', coll: 'reports' }
-      ];
-
-      var originalSetItem = localStorage.setItem;
-      var isSyncing = false;
-
-      // 1. Listen for Firestore changes and sync DOWN to localStorage
-      collections.forEach(function(mod) {
-        if (!window.verdeFirestore) return;
-        
-        window.verdeFirestore.collection(mod.coll).onSnapshot(function(snapshot) {
-          isSyncing = true;
-          var items = [];
-          snapshot.forEach(function(doc) { items.push(doc.data()); });
-          
-          // Apply to local storage
-          if (items.length > 0 || !localStorage.getItem(mod.key)) {
-            originalSetItem.call(localStorage, mod.key, JSON.stringify(items));
-          }
-          
-          isSyncing = false;
-        }, function(error) {
-          console.error('[VERDE OS] Sync DOWN failed for ' + mod.coll, error);
-        });
-      });
-
-      // 2. Intercept localStorage writes and sync UP to Firestore
-      localStorage.setItem = function(key, value) {
-        originalSetItem.call(localStorage, key, value);
-        
-        if (isSyncing) return; // Ignore writes triggered by Firestore snapshots
-        
-        var mod = collections.filter(function(c) { return c.key === key; })[0];
-        if (mod && window.verdeFirestore) {
-          try {
-            var items = JSON.parse(value);
-            if (Array.isArray(items)) {
-              var batch = window.verdeFirestore.batch();
-              items.forEach(function(item) {
-                if (!item.id) return;
-                var docRef = window.verdeFirestore.collection(mod.coll).doc(item.id);
-                if (item.isDeleted) {
-                  batch.delete(docRef);
-                } else {
-                  batch.set(docRef, item, { merge: true });
-                }
-              });
-              
-              batch.commit().catch(function(e) {
-                console.error('[VERDE OS] Sync UP failed for ' + key, e);
-              });
-            }
-          } catch(e) {
-            console.error('[VERDE OS] Sync UP parsing error', e);
-          }
-        }
-      };
+      // Supabase is the primary PostgreSQL realtime database for Verde OS with zero quota limits.
+      // Firestore listeners and collection polling are completely deactivated to eliminate quota exhaustion.
+      console.log('[VERDE OS] Supabase is primary cloud database. Firebase Firestore Realtime sync is permanently disabled.');
+      return;
     },
 
     // Step 5 - UNIVERSAL MIGRATION UTILITY
@@ -157,17 +89,38 @@
           { key: 'verde_os_notifications', coll: 'notifications' },
           { key: 'verde_os_crm_leads', coll: 'crm_leads' },
           { key: 'verde_os_crm_clients', coll: 'crm_clients' },
+          { key: 'verde_os_crm_partners', coll: 'crm_partners' },
           { key: 'verde_os_crm_proposals', coll: 'crm_proposals' },
+          { key: 'verde_os_projects', coll: 'projects' },
           { key: 'verde_os_tasks', coll: 'tasks' },
           { key: 'verde_os_finance_transactions', coll: 'finance_invoices' },
+          { key: 'verde_finance_invoices', coll: 'finance_invoices' },
+          { key: 'verde_finance_expenses', coll: 'finance_expenses' },
+          { key: 'verde_finance_payments', coll: 'finance_payments' },
           { key: 'verde_os_team_employees', coll: 'team_employees' },
           { key: 'verde_os_team_attendance', coll: 'team_attendance' },
           { key: 'verde_os_team_leaves', coll: 'team_leaves' },
           { key: 'verde_os_team_payroll', coll: 'finance_payroll' },
           { key: 'verde_os_marketing', coll: 'marketing_campaigns' },
           { key: 'verde_os_meetings', coll: 'meetings' },
-          { key: 'verde_os_reports', coll: 'reports' }
+          { key: 'verde_os_reports', coll: 'reports' },
+          { key: 'verde_os_team_chat_messages', coll: 'team_chat_messages' }
         ];
+
+        function commitMigrationInChunks(ops) {
+          if (!ops || !ops.length) return Promise.resolve();
+          var chunkSize = 450;
+          var promises = [];
+          for (var i = 0; i < ops.length; i += chunkSize) {
+            var chunk = ops.slice(i, i + chunkSize);
+            var batch = window.verdeFirestore.batch();
+            chunk.forEach(function(op) {
+              batch.set(op.ref, op.data, { merge: true });
+            });
+            promises.push(batch.commit());
+          }
+          return Promise.all(promises);
+        }
 
         var promises = modulesToMigrate.map(function(mod) {
           return new Promise(function(res) {
@@ -180,7 +133,7 @@
               return res({ coll: mod.coll, total: 0, migrated: 0 });
             }
 
-            var batch = window.verdeFirestore.batch();
+            var ops = [];
             var migrated = 0;
 
             items.forEach(function(item) {
@@ -188,11 +141,11 @@
               var docRef = window.verdeFirestore.collection(mod.coll).doc(item.id);
               var data = Object.assign({}, item);
               data.migratedAt = firebase.firestore.FieldValue.serverTimestamp();
-              batch.set(docRef, data, { merge: true });
+              ops.push({ ref: docRef, data: data });
               migrated++;
             });
 
-            batch.commit().then(function() {
+            commitMigrationInChunks(ops).then(function() {
               console.log('[VERDE OS] Migrated ' + migrated + ' items to ' + mod.coll);
               res({ coll: mod.coll, total: items.length, migrated: migrated });
             }).catch(function(e) {
@@ -210,16 +163,14 @@
     }
   };
 
-  // Run the test after a short delay to ensure everything is loaded
+  // Run connection test after a short delay to ensure everything is loaded
   setTimeout(function() {
     if (window.VerdeFirebaseService && window.VerdeFirebaseService.testConnection) {
       window.VerdeFirebaseService.testConnection();
-      
-      // Attempt migration automatically for testing
-      setTimeout(function() {
-         window.VerdeFirebaseService.migrateAllModules();
-      }, 1000);
     }
   }, 2000);
+
+  // NOTE: Migration is now manual-only. Run in browser console when needed:
+  // window.VerdeFirebaseService.migrateAllModules();
 
 })();

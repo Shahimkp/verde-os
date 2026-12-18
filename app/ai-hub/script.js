@@ -148,7 +148,9 @@
     aiPrompts.forEach(function(p) {
       if(query && !(p.title.toLowerCase().includes(query) || p.category.toLowerCase().includes(query) || p.text.toLowerCase().includes(query))) return;
       
-      var favIcon = p.favorite ? '<span style="color:var(--warning);">★</span>' : '<span style="color:var(--text-3);">☆</span>';
+      var favIcon = p.favorite 
+        ? '<span style="color:var(--warning); display:inline-flex; vertical-align:middle;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>' 
+        : '<span style="color:var(--text-3); display:inline-flex; vertical-align:middle;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>';
 
       html += '<tr>' +
         '<td style="text-align:center; font-size:18px;">' + favIcon + '</td>' +
@@ -641,6 +643,20 @@
     menu.style.pointerEvents = 'auto';
     menu.style.zIndex = '9999';
 
+    var MENU_ICONS = {
+      star: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
+      starOutline: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
+      edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>',
+      delete: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
+      play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>',
+      pause: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>',
+      duplicate: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
+      preview: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>',
+      copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
+      download: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
+      save: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>'
+    };
+
     function addOpt(label, icon, onClickFn) {
       var btn = document.createElement('div');
       btn.style.padding = '8px 16px';
@@ -649,7 +665,7 @@
       btn.style.display = 'flex';
       btn.style.gap = '8px';
       btn.style.alignItems = 'center';
-      btn.innerHTML = '<span>' + icon + '</span><span>' + label + '</span>';
+      btn.innerHTML = '<span style="display:inline-flex; align-items:center; width:16px; justify-content:center; color:var(--text-2);">' + icon + '</span><span>' + label + '</span>';
       btn.onmouseover = function() { btn.style.background = 'var(--bg-2)'; };
       btn.onmouseout = function() { btn.style.background = 'transparent'; };
       btn.onclick = function(ev) {
@@ -662,21 +678,19 @@
 
     if (type === 'prompt') {
       var p = aiPrompts.find(x=>x.id===id);
-      addOpt(p && p.favorite ? 'Unfavorite' : 'Favorite', '★', function() { window.togglePromptFavorite(id); });
-      addOpt('Edit', '✏', function() { window.openPromptModal(id); });
-      addOpt('Delete', '🗑', function() {
+      addOpt(p && p.favorite ? 'Unfavorite' : 'Favorite', p && p.favorite ? MENU_ICONS.star : MENU_ICONS.starOutline, function() { window.togglePromptFavorite(id); });
+      addOpt('Edit', MENU_ICONS.edit, function() { window.openPromptModal(id); });
+      addOpt('Delete', MENU_ICONS.delete, function() {
         if(!confirm('Delete this prompt?')) return;
         aiPrompts = aiPrompts.filter(x=>x.id!==id); 
         savePrompts(); renderPrompts();
       });
     }
 
-    
-    
     if (type === 'workflow') {
       var w = aiWorkflows.find(x=>x.id===id);
       
-      addOpt('Run Workflow', '▶', function() {
+      addOpt('Run Workflow', MENU_ICONS.play, function() {
         w.lastRun = new Date().toISOString();
         aiWfStats.execs++;
         
@@ -694,14 +708,14 @@
       });
       
       if(w.status === 'Active') {
-        addOpt('Pause', '⏸', function() { w.status = 'Paused'; saveWorkflows(); renderWorkflows(); });
+        addOpt('Pause', MENU_ICONS.pause, function() { w.status = 'Paused'; saveWorkflows(); renderWorkflows(); });
       } else {
-        addOpt('Resume (Set Active)', '▶', function() { w.status = 'Active'; saveWorkflows(); renderWorkflows(); });
+        addOpt('Resume (Set Active)', MENU_ICONS.play, function() { w.status = 'Active'; saveWorkflows(); renderWorkflows(); });
       }
       
-      addOpt('Edit', '✏', function() { window.openWorkflowModal(null, id); });
+      addOpt('Edit', MENU_ICONS.edit, function() { window.openWorkflowModal(null, id); });
       
-      addOpt('Duplicate', '📄', function() {
+      addOpt('Duplicate', MENU_ICONS.duplicate, function() {
         var copy = JSON.parse(JSON.stringify(w));
         copy.id = genId('WF');
         copy.name = copy.name + ' (Copy)';
@@ -710,7 +724,7 @@
         saveWorkflows(); renderWorkflows();
       });
 
-      addOpt('Delete', '🗑', function() {
+      addOpt('Delete', MENU_ICONS.delete, function() {
         if(!confirm('Delete this workflow?')) return;
         aiWorkflows = aiWorkflows.filter(x=>x.id!==id); 
         saveWorkflows(); renderWorkflows();
@@ -719,24 +733,24 @@
 
     if (type === 'document') {
       var d = aiDocuments.find(x=>x.id===id);
-      addOpt('Preview', '👁', function() { window.previewDocument(id); });
-      addOpt('Copy Content', '📄', function() {
+      addOpt('Preview', MENU_ICONS.preview, function() { window.previewDocument(id); });
+      addOpt('Copy Content', MENU_ICONS.copy, function() {
         navigator.clipboard.writeText(d.content).then(function() { window.VerdeToast.show('Copied', 'success'); });
       });
-      addOpt('Download TXT', '⬇', function() {
+      addOpt('Download TXT', MENU_ICONS.download, function() {
         var blob = new Blob([d.content.replace(/<[^>]*>?/gm, '')], { type: "text/plain" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a'); a.href = url; a.download = d.title + '.txt';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
       });
-      addOpt('Download PDF', '📑', function() {
+      addOpt('Download PDF', MENU_ICONS.download, function() {
         window.VerdeToast.show('PDF Engine starting...', 'info');
       });
-      addOpt(d.status === 'Saved' ? 'Mark as Draft' : 'Save Document', '💾', function() {
+      addOpt(d.status === 'Saved' ? 'Mark as Draft' : 'Save Document', MENU_ICONS.save, function() {
         d.status = d.status === 'Saved' ? 'Draft' : 'Saved';
         saveDocuments(); renderDocuments();
       });
-      addOpt('Delete', '🗑', function() {
+      addOpt('Delete', MENU_ICONS.delete, function() {
         if(!confirm('Delete this document?')) return;
         aiDocuments = aiDocuments.filter(x=>x.id!==id); 
         saveDocuments(); renderDocuments();

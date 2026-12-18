@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Verde OS ERP — Complete Workflow & System Architecture</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 15mm 15mm 20mm 15mm;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      background: #ffffff;
+      line-height: 1.5;
+      font-size: 13px;
+      padding: 24px;
+    }
+    .header-banner {
+      border-bottom: 2px solid #059669;
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .brand-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #0f172a;
+    }
+    .brand-title span {
+      color: #059669;
+    }
+    .brand-subtitle {
+      font-size: 14px;
+      color: #64748b;
+      font-weight: 500;
+      margin-top: 4px;
+    }
+    .doc-meta {
+      text-align: right;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 4px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+    .badge-emerald {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .badge-blue {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    
+    h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 24px 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-left: 4px solid #059669;
+      padding-left: 10px;
+    }
+    p {
+      color: #475569;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    
+    .diagram-container {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+      text-align: center;
+    }
+    
+    svg {
+      max-width: 100%;
+      height: auto;
+      display: inline-block;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px 0;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #334155;
+    }
+    tr:nth-child(even) {
+      background: #f8fafc;
+    }
+    .table-tag {
+      font-family: monospace;
+      font-size: 11px;
+      background: #f1f5f9;
+      padding: 2px 5px;
+      border-radius: 3px;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    
+    .page-break {
+      page-break-before: always;
+      margin-top: 30px;
+    }
+    
+    .callout {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin: 16px 0;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .callout-icon {
+      font-size: 20px;
+    }
+    .callout-text {
+      font-size: 12px;
+      color: #065f46;
+      line-height: 1.4;
+    }
+    
+    .footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 12px;
+      margin-top: 32px;
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header-banner">
+    <div>
+      <div class="brand-title">VERDE <span>LABS</span> ERP</div>
+      <div class="brand-subtitle">Executive Architecture &amp; End-to-End Workflow Blueprint</div>
+    </div>
+    <div class="doc-meta">
+      <div>Enterprise Release: <strong>v2.4</strong></div>
+      <div>Date: <strong>October 2026</strong></div>
+      <span class="badge badge-emerald">Supabase Realtime Live</span>
+      <span class="badge badge-blue">Zero Write Cap</span>
+    </div>
+  </div>
+
+  <!-- SECTION 1: OVERVIEW -->
+  <h2>1. Executive Summary &amp; Operational Flow</h2>
+  <p>
+    Verde OS is a comprehensive multi-tenant business operating system designed for Verde Studios. It automates client acquisition, contract delivery, human resources with automated payroll, operational cash flow, and team collaboration. The underlying data persistence runs on a dedicated <strong>Supabase PostgreSQL Realtime Engine</strong> with zero daily write caps.
+  </p>
+
+  <div class="callout">
+    <div class="callout-icon">&#9889;</div>
+    <div class="callout-text">
+      <strong>Real-Time Sync Engine:</strong> Every client action triggers instant two-way synchronization via PostgreSQL publications and WebSockets, ensuring seamless data parity across all devices (Managing Director, Co-Founders, and Team Members).
+    </div>
+  </div>
+
+  <!-- DIAGRAM 1: END-TO-END BUSINESS WORKFLOW -->
+  <h2>2. Visual End-to-End Business Workflow Diagram</h2>
+  <div class="diagram-container">
+    <svg width="780" height="420" viewBox="0 0 780 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+
+      <!-- LAYER 1: ACCESS & AUTH -->
+      <rect x="20" y="20" width="740" height="75" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4"/>
+      <text x="35" y="40" font-size="11" font-weight="700" fill="#64748b" text-transform="uppercase">Layer 1: Security, Authentication &amp; Role Gate</text>
+
+      <rect x="40" y="48" width="130" height="36" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="105" y="70" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">User Login Portal</text>
+
+      <line x1="170" y1="66" x2="215" y2="66" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <rect x="220" y="48" width="140" height="36" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="290" y="70" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">Firebase Auth (Gate)</text>
+
+      <line x1="360" y1="66" x2="405" y2="66" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <rect x="410" y="48" width="150" height="36" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="485" y="70" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">Workspace &amp; Perms</text>
+
+      <line x1="560" y1="66" x2="605" y2="66" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <rect x="610" y="48" width="130" height="36" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+      <text x="675" y="70" font-size="11" font-weight="700" fill="#34d399" text-anchor="middle">Verified Session</text>
+
+      <!-- CONNECTING LINE TO HUB -->
+      <line x1="675" y1="84" x2="675" y2="120" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="675" y1="120" x2="390" y2="120" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="390" y1="120" x2="390" y2="135" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- LAYER 2: EXECUTIVE MISSION CONTROL -->
+      <rect x="20" y="140" width="740" height="60" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+      <text x="35" y="160" font-size="11" font-weight="700" fill="#475569" text-transform="uppercase">Layer 2: Central Operational Hub</text>
+
+      <rect x="290" y="152" width="200" height="36" rx="6" fill="#0f172a" stroke="#3b82f6" stroke-width="2"/>
+      <text x="390" y="174" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">Mission Control Dashboard</text>
+
+      <!-- BRANCHING LINES FROM HUB TO MODULES -->
+      <line x1="390" y1="188" x2="390" y2="215" stroke="#64748b" stroke-width="1.5"/>
+      
+      <line x1="100" y1="215" x2="680" y2="215" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="100" y1="215" x2="100" y2="230" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="240" y1="215" x2="240" y2="230" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="390" y1="215" x2="390" y2="230" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="540" y1="215" x2="540" y2="230" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="680" y1="215" x2="680" y2="230" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- LAYER 3: 5 CORE DEPARTMENTS -->
+      <!-- CRM -->
+      <rect x="40" y="235" width="120" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="100" y="255" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">CRM &amp; Sales</text>
+      <text x="100" y="272" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Leads &amp; Clients</text>
+      <text x="100" y="287" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Proposals &amp; Deals</text>
+
+      <!-- PROJECTS -->
+      <rect x="180" y="235" width="120" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="240" y="255" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">Projects &amp; Tasks</text>
+      <text x="240" y="272" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Kanban Boards</text>
+      <text x="240" y="287" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Milestones &amp; Tags</text>
+
+      <!-- HR & ATTENDANCE -->
+      <rect x="330" y="235" width="120" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="390" y="255" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">HR &amp; Attendance</text>
+      <text x="390" y="272" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Daily In / Out Logs</text>
+      <text x="390" y="287" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Payroll &amp; Payslips</text>
+
+      <!-- FINANCE -->
+      <rect x="480" y="235" width="120" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="540" y="255" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">Finance &amp; Ledger</text>
+      <text x="540" y="272" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Invoices &amp; Billing</text>
+      <text x="540" y="287" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Expenses with GST</text>
+
+      <!-- COLLAB -->
+      <rect x="620" y="235" width="120" height="70" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="680" y="255" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">Team Collab</text>
+      <text x="680" y="272" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Team Chat Sync</text>
+      <text x="680" y="287" font-size="9.5" fill="#64748b" text-anchor="middle">&bull; Meetings &amp; Pres</text>
+
+      <!-- LINES FEEDING INTO DATA LAYER -->
+      <line x1="100" y1="305" x2="100" y2="330" stroke="#059669" stroke-width="1.5"/>
+      <line x1="240" y1="305" x2="240" y2="330" stroke="#059669" stroke-width="1.5"/>
+      <line x1="390" y1="305" x2="390" y2="330" stroke="#059669" stroke-width="1.5"/>
+      <line x1="540" y1="305" x2="540" y2="330" stroke="#059669" stroke-width="1.5"/>
+      <line x1="680" y1="305" x2="680" y2="330" stroke="#059669" stroke-width="1.5"/>
+
+      <line x1="100" y1="330" x2="680" y2="330" stroke="#059669" stroke-width="1.5"/>
+      <line x1="390" y1="330" x2="390" y2="345" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+      <!-- LAYER 4: SUPABASE ENGINE -->
+      <rect x="20" y="350" width="740" height="55" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
+      <text x="35" y="372" font-size="11" font-weight="700" fill="#6ee7b7" text-transform="uppercase">Layer 4: Supabase PostgreSQL Realtime Engine (Zero Write Limits)</text>
+      <text x="390" y="390" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">Automatic Key Normalization &bull; RLS Security &bull; WebSockets Broadcast &bull; Multi-Device Peer Parity</text>
+    </svg>
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- SECTION 3: SYSTEM TREE GRAPH -->
+  <h2>3. Complete Workspace System Tree Graph</h2>
+  <p>Detailed hierarchical breakdown of modules, pages, and their associated Supabase database tables.</p>
+
+  <div class="diagram-container">
+    <svg width="780" height="480" viewBox="0 0 780 480" xmlns="http://www.w3.org/2000/svg">
+      <!-- ROOT NODE -->
+      <rect x="290" y="15" width="200" height="38" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+      <text x="390" y="39" font-size="13" font-weight="800" fill="#ffffff" text-anchor="middle">VERDE OS ERP (ROOT)</text>
+
+      <!-- MAIN BRANCHES FROM ROOT -->
+      <line x1="390" y1="53" x2="390" y2="85" stroke="#64748b" stroke-width="1.5"/>
+      
+      <line x1="90" y1="85" x2="690" y2="85" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="90" y1="85" x2="90" y2="105" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="240" y1="85" x2="240" y2="105" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="390" y1="85" x2="390" y2="105" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="540" y1="85" x2="540" y2="105" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <line x1="690" y1="85" x2="690" y2="105" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+      <!-- BRANCH 1: AUTH & SECURITY -->
+      <rect x="20" y="110" width="140" height="32" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="90" y="130" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">Auth &amp; Access</text>
+
+      <line x1="90" y1="142" x2="90" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+      <rect x="25" y="160" width="130" height="85" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="35" y="178" font-size="10" font-weight="600" fill="#334155">&bull; /app/auth/</text>
+      <text x="35" y="195" font-size="10" font-weight="600" fill="#334155">&bull; session.js</text>
+      <text x="35" y="212" font-size="10" font-weight="600" fill="#334155">&bull; emp_workspaces</text>
+      <text x="35" y="229" font-size="10" font-weight="600" fill="#334155">&bull; permissions</text>
+
+      <!-- BRANCH 2: CRM & CLIENTS -->
+      <rect x="170" y="110" width="140" height="32" rx="4" fill="#1e293b" stroke="#818cf8" stroke-width="1.5"/>
+      <text x="240" y="130" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">Sales &amp; CRM</text>
+
+      <line x1="240" y1="142" x2="240" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+      <rect x="175" y="160" width="130" height="85" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="185" y="178" font-size="10" font-weight="600" fill="#334155">&bull; /app/crm/</text>
+      <text x="185" y="195" font-size="9" fill="#059669">&bull; crm_leads</text>
+      <text x="185" y="212" font-size="9" fill="#059669">&bull; crm_clients</text>
+      <text x="185" y="229" font-size="9" fill="#059669">&bull; crm_partners</text>
+
+      <!-- BRANCH 3: PROJECTS & TASKS -->
+      <rect x="320" y="110" width="140" height="32" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+      <text x="390" y="130" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">Projects &amp; Tasks</text>
+
+      <line x1="390" y1="142" x2="390" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+      <rect x="325" y="160" width="130" height="85" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="335" y="178" font-size="10" font-weight="600" fill="#334155">&bull; /app/projects/</text>
+      <text x="335" y="195" font-size="10" font-weight="600" fill="#334155">&bull; /app/tasks/</text>
+      <text x="335" y="212" font-size="9" fill="#059669">&bull; projects (11)</text>
+      <text x="335" y="229" font-size="9" fill="#059669">&bull; tasks (58)</text>
+
+      <!-- BRANCH 4: TEAM & HR -->
+      <rect x="470" y="110" width="140" height="32" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+      <text x="540" y="130" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">Team &amp; HR</text>
+
+      <line x1="540" y1="142" x2="540" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+      <rect x="475" y="160" width="130" height="85" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="485" y="178" font-size="10" font-weight="600" fill="#334155">&bull; /app/team/</text>
+      <text x="485" y="195" font-size="9" fill="#059669">&bull; team_employees</text>
+      <text x="485" y="212" font-size="9" fill="#059669">&bull; team_attendance</text>
+      <text x="485" y="229" font-size="9" fill="#059669">&bull; finance_payroll</text>
+
+      <!-- BRANCH 5: FINANCE & ASSETS -->
+      <rect x="620" y="110" width="140" height="32" rx="4" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+      <text x="690" y="130" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">Finance &amp; Ledger</text>
+
+      <line x1="690" y1="142" x2="690" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+      <rect x="625" y="160" width="130" height="85" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="635" y="178" font-size="10" font-weight="600" fill="#334155">&bull; /app/finance/</text>
+      <text x="635" y="195" font-size="9" fill="#059669">&bull; finance_invoices</text>
+      <text x="635" y="212" font-size="9" fill="#059669">&bull; finance_expenses</text>
+      <text x="635" y="229" font-size="9" fill="#059669">&bull; finance_payments</text>
+
+      <!-- LOWER DATA ENGINE -->
+      <rect x="40" y="280" width="700" height="175" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+      <text x="55" y="305" font-size="12" font-weight="700" fill="#0f172a" text-transform="uppercase">Cloud Data Persistence Architecture (Supabase Realtime)</text>
+
+      <rect x="65" y="325" width="200" height="110" rx="6" fill="#ffffff" stroke="#e2e8f0"/>
+      <text x="75" y="345" font-size="11" font-weight="700" fill="#0f172a">Browser Client Layer</text>
+      <text x="75" y="365" font-size="10" fill="#64748b">&bull; localStorage Cache (Instant UI)</text>
+      <text x="75" y="382" font-size="10" fill="#64748b">&bull; PWA Service Worker (v89)</text>
+      <text x="75" y="399" font-size="10" fill="#64748b">&bull; Event Bus: verde:*</text>
+      <text x="75" y="416" font-size="10" fill="#64748b">&bull; Auto Interceptor (setItem)</text>
+
+      <line x1="265" y1="380" x2="300" y2="380" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+      <rect x="305" y="325" width="180" height="110" rx="6" fill="#ffffff" stroke="#e2e8f0"/>
+      <text x="315" y="345" font-size="11" font-weight="700" fill="#0f172a">Supabase Sync Service</text>
+      <text x="315" y="365" font-size="10" fill="#059669">&bull; Column Sanitizer</text>
+      <text x="315" y="382" font-size="10" fill="#059669">&bull; Batch Normalizer</text>
+      <text x="315" y="399" font-size="10" fill="#059669">&bull; Zero PGRST102/204</text>
+      <text x="315" y="416" font-size="10" fill="#059669">&bull; Realtime Subscriptions</text>
+
+      <line x1="485" y1="380" x2="520" y2="380" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+      <rect x="525" y="325" width="200" height="110" rx="6" fill="#064e3b" stroke="#10b981"/>
+      <text x="535" y="345" font-size="11" font-weight="700" fill="#6ee7b7">PostgreSQL Database</text>
+      <text x="535" y="365" font-size="10" fill="#ffffff">&bull; 19 Real-Time Tables</text>
+      <text x="535" y="382" font-size="10" fill="#ffffff">&bull; 117 Verified Records</text>
+      <text x="535" y="399" font-size="10" fill="#ffffff">&bull; Zero Daily Write Cap</text>
+      <text x="535" y="416" font-size="10" fill="#ffffff">&bull; Instant Multi-Peer Sync</text>
+    </svg>
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- SECTION 4: DOMAIN BREAKDOWN TABLE -->
+  <h2>4. Core Modules &amp; Data Relationships</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 20%;">Operational Domain</th>
+        <th style="width: 25%;">Pages &amp; Scripts</th>
+        <th style="width: 25%;">Supabase PostgreSQL Table</th>
+        <th style="width: 30%;">Key Functionality</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Authentication &amp; Gate</strong></td>
+        <td><code>app/auth/index.html</code><br/><code>app/assets/js/session.js</code></td>
+        <td><span class="table-tag">workspace_config</span></td>
+        <td>Validates login credentials, extracts workspace roles, loads user permissions matrix.</td>
+      </tr>
+      <tr>
+        <td><strong>Executive Dashboard</strong></td>
+        <td><code>app/dashboard/index.html</code><br/><code>app/dashboard/script.js</code></td>
+        <td><span class="table-tag">tasks</span>, <span class="table-tag">projects</span>, <span class="table-tag">team_attendance</span></td>
+        <td>Aggregates company-wide KPI rings, active team presence, billable productivity.</td>
+      </tr>
+      <tr>
+        <td><strong>Sales Pipeline &amp; CRM</strong></td>
+        <td><code>app/crm/index.html</code><br/><code>app/crm/script.js</code></td>
+        <td><span class="table-tag">crm_leads</span>, <span class="table-tag">crm_clients</span>, <span class="table-tag">crm_partners</span></td>
+        <td>Tracks leads from prospect to proposal, generates client profiles, handles deal values.</td>
+      </tr>
+      <tr>
+        <td><strong>Projects &amp; Tasks</strong></td>
+        <td><code>app/projects/</code>, <code>app/tasks/</code><br/><code>app/create-project/</code></td>
+        <td><span class="table-tag">projects</span>, <span class="table-tag">tasks</span></td>
+        <td>Kanban swimlanes, task status transitions (Todo &rarr; Done), deliverables, milestones.</td>
+      </tr>
+      <tr>
+        <td><strong>Team &amp; Attendance</strong></td>
+        <td><code>app/team/index.html</code><br/><code>app/team/script.js</code></td>
+        <td><span class="table-tag">team_employees</span>, <span class="table-tag">team_attendance</span></td>
+        <td>Daily biometric/manual check-in, late hour detection, work duration, historical registry.</td>
+      </tr>
+      <tr>
+        <td><strong>Payroll &amp; Payslips</strong></td>
+        <td><code>app/team/script.js</code></td>
+        <td><span class="table-tag">finance_payroll</span></td>
+        <td>Calculates monthly pay, applies late penalty deductions, renders printable payslips.</td>
+      </tr>
+      <tr>
+        <td><strong>Finance &amp; Ledger</strong></td>
+        <td><code>app/finance/index.html</code><br/><code>app/finance/script.js</code></td>
+        <td><span class="table-tag">finance_invoices</span>, <span class="table-tag">finance_expenses</span></td>
+        <td>Issues client invoices, logs operating expenses with GST breakdown and receipt uploads.</td>
+      </tr>
+      <tr>
+        <td><strong>Team Communications</strong></td>
+        <td><code>app/team-chat/index.html</code><br/><code>app/team-chat/script.js</code></td>
+        <td><span class="table-tag">team_chat_messages</span>, <span class="table-tag">meetings</span></td>
+        <td>Instant team messaging, unread badges, scheduled meetings, and client call logs.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- SECTION 5: REAL-TIME ARCHITECTURE -->
+  <h2>5. Multi-Device Real-Time Synchronization Flow</h2>
+  <div class="diagram-container">
+    <svg width="780" height="220" viewBox="0 0 780 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- ACTOR 1 -->
+      <rect x="30" y="20" width="130" height="45" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="95" y="47" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">Midhul's Device</text>
+      
+      <!-- ACTOR 2: LOCAL ENGINE -->
+      <rect x="200" y="20" width="140" height="45" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="270" y="47" font-size="11" font-weight="700" fill="#334155" text-anchor="middle">Local Storage Cache</text>
+
+      <!-- ACTOR 3: SUPABASE -->
+      <rect x="380" y="15" width="180" height="55" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
+      <text x="470" y="40" font-size="12" font-weight="800" fill="#6ee7b7" text-anchor="middle">Supabase PostgreSQL</text>
+      <text x="470" y="56" font-size="10" fill="#ffffff" text-anchor="middle">(WebSockets Realtime Engine)</text>
+
+      <!-- ACTOR 4: REMOTE CLIENT -->
+      <rect x="600" y="20" width="150" height="45" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+      <text x="675" y="47" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">Shahim's Screen</text>
+
+      <!-- LIFELINES -->
+      <line x1="95" y1="65" x2="95" y2="200" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4"/>
+      <line x1="270" y1="65" x2="270" y2="200" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4"/>
+      <line x1="470" y1="70" x2="470" y2="200" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4"/>
+      <line x1="675" y1="65" x2="675" y2="200" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4"/>
+
+      <!-- STEP 1 -->
+      <line x1="95" y1="95" x2="270" y2="95" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="182" y="90" font-size="10" font-weight="700" fill="#065f46" text-anchor="middle">1. Marks Attendance</text>
+
+      <!-- STEP 2 -->
+      <line x1="270" y1="125" x2="470" y2="125" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="370" y="120" font-size="10" font-weight="700" fill="#065f46" text-anchor="middle">2. Auto-Sanitizes &amp; Upserts</text>
+
+      <!-- STEP 3 -->
+      <line x1="470" y1="155" x2="675" y2="155" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="572" y="150" font-size="10" font-weight="700" fill="#1d4ed8" text-anchor="middle">3. Realtime WebSocket Push</text>
+
+      <!-- STEP 4 -->
+      <circle cx="675" cy="180" r="5" fill="#10b981"/>
+      <text x="660" y="184" font-size="10" font-weight="700" fill="#059669" text-anchor="end">4. Instant Screen Re-Render</text>
+    </svg>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div>Verde Studios ERP Platform &bull; System Architecture Document</div>
+    <div>Confidential &bull; Generated for Executive Review</div>
+  </div>
+
+</body>
+</html>

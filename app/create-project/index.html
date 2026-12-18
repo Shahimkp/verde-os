@@ -2,252 +2,28 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Create Project · VERDE OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Create Project � Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
-  <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <style>
-    /* Wizard Container & Stepper Styling */
-    .wiz-container {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding-bottom: 48px;
-    }
-
-    .wiz-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 32px;
-    }
-
-    .wiz-stepper-wrap {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg, 16px);
-      padding: 16px 24px;
-      margin-bottom: 32px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .wiz-stepper {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .step-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-3);
-      transition: all 200ms ease;
-      cursor: pointer;
-    }
-
-    .step-num {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--bg-subtle);
-      color: var(--text-3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 12px;
-      transition: all 200ms ease;
-    }
-
-    .step-item.active {
-      color: var(--primary);
-    }
-
-    .step-item.active .step-num {
-      background: var(--primary);
-      color: #ffffff;
-      box-shadow: 0 0 0 3px var(--primary-light);
-    }
-
-    .step-item.done {
-      color: var(--success-text);
-    }
-
-    .step-item.done .step-num {
-      background: var(--success);
-      color: #ffffff;
-    }
-
-    .step-div {
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-      margin: 0 16px;
-    }
-
-    /* Wizard Content Panels */
-    .step-content {
-      display: none;
-      animation: fadeUp 250ms ease-out forwards;
-    }
-
-    .step-content.active {
-      display: block;
-    }
-
-    .wiz-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg, 16px);
-      padding: 36px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .wiz-card-title {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text-1);
-      letter-spacing: -0.01em;
-      margin-bottom: 6px;
-    }
-
-    .wiz-card-subtitle {
-      font-size: 13px;
-      color: var(--text-3);
-      margin-bottom: 28px;
-    }
-
-    /* Step 2: Service Cards Grid */
-    .t-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-    }
-
-    .t-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md, 12px);
-      padding: 24px;
-      cursor: pointer;
-      transition: all 200ms ease;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .t-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-hover);
-      box-shadow: var(--shadow-md);
-    }
-
-    .t-card.active {
-      border-color: var(--primary);
-      background: var(--primary-light);
-      box-shadow: 0 0 0 2px var(--primary);
-    }
-
-    .t-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-sm, 8px);
-      background: var(--bg);
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .t-card.active .t-icon {
-      background: var(--primary);
-      color: #ffffff;
-    }
-
-    .t-name { font-size: 15px; font-weight: 700; color: var(--text-1); }
-    .t-desc { font-size: 12px; color: var(--text-2); line-height: 1.4; flex: 1; }
-    .t-dur { font-size: 11px; font-weight: 700; color: var(--text-3); }
-
-    /* Step 4: Team Selection Cards */
-    .tr-section-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-1);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 16px;
-    }
-
-    .tr-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    .tm-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md, 12px);
-      padding: 16px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      cursor: pointer;
-      transition: all 200ms ease;
-    }
-
-    .tm-card:hover {
-      border-color: var(--border-hover);
-      transform: translateY(-1px);
-    }
-
-    .tm-card.active {
-      border-color: var(--primary);
-      background: var(--primary-light);
-    }
-
-    .tm-av {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .tm-info { flex: 1; }
-    .tm-name { font-size: 14px; font-weight: 700; color: var(--text-1); }
-    .tm-role { font-size: 11px; color: var(--text-3); margin-top: 2px; }
-
-    /* Wizard Action Bar */
-    .wiz-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 32px;
-      padding-top: 24px;
-      border-top: 1px solid var(--border);
-    }
-
-    @media (max-width: 768px) {
-      .t-grid, .tr-grid { grid-template-columns: 1fr; }
-      .wiz-stepper { flex-direction: column; gap: 12px; align-items: flex-start; }
-      .step-div { display: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
 </head>
 
 <body>
@@ -263,7 +39,7 @@
           <div class="wiz-header">
             <div>
               <h1 style="font-size:24px; font-weight:800; color:var(--text-1); letter-spacing:-0.02em;">New Project Wizard</h1>
-              <p style="font-size:13px; color:var(--text-2);">Guided 5-step onboarding for VERDE LABS initiatives</p>
+              <p style="font-size:13px; color:var(--text-2);">Guided 7-step onboarding for VERDE LABS initiatives</p>
             </div>
             <button class="btn btn-ghost" onclick="window.location.href='../projects/index.html'">Cancel</button>
           </div>
@@ -281,7 +57,7 @@
 
               <div class="form-group" style="margin-bottom:20px;">
                 <label class="form-label">Project Name <span style="color:var(--danger)">*</span></label>
-                <input type="text" id="inpName" class="form-input" placeholder="e.g. Cabo Travels Portal Redesign" value="Cabo Travels Website" />
+                <input type="text" id="inpName" class="form-input" placeholder="e.g. Website Redesign & Client Portal" value="" />
               </div>
 
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px;">
@@ -318,18 +94,18 @@
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px;">
                 <div class="form-group">
                   <label class="form-label">Start Date</label>
-                  <input type="date" id="inpStartDate" class="form-date" value="2026-08-01" />
+                  <input type="date" id="inpStartDate" class="form-date" value="" />
                 </div>
 
                 <div class="form-group">
                   <label class="form-label">Due Date <span style="color:var(--danger)">*</span></label>
-                  <input type="date" id="inpDate" class="form-date" value="2026-08-30" />
+                  <input type="date" id="inpDate" class="form-date" value="" />
                 </div>
               </div>
 
               <div class="form-group">
                 <label class="form-label">Project Overview / Description</label>
-                <textarea id="inpDesc" class="form-textarea" placeholder="Briefly describe project objectives and core target deliverables...">Redesign and full-stack development of Cabo Travels web application and client dashboard.</textarea>
+                <textarea id="inpDesc" class="form-textarea" placeholder="Briefly describe project objectives and core target deliverables..."></textarea>
               </div>
             </div>
           </div>
@@ -400,6 +176,16 @@
                   <div class="t-desc">Custom LLM copilot integrations, predictive models, and automation agents.</div>
                   <div class="t-dur">Est. 8-12 Weeks</div>
                 </div>
+
+                <!-- Service 7 -->
+                <div class="t-card" onclick="selectTemplate(this)" data-type="SMM" data-duration="Ongoing">
+                  <div class="t-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                  </div>
+                  <div class="t-name">SMM</div>
+                  <div class="t-desc">Social media marketing, content creation, audience growth, and viral ad campaigns.</div>
+                  <div class="t-dur">Est. Ongoing</div>
+                </div>
               </div>
             </div>
           </div>
@@ -410,7 +196,7 @@
               <div class="wiz-card-title">Step 3: AI Execution Plan</div>
               <div class="wiz-card-subtitle">Review AI-assisted milestone breakdown and estimated phase delivery</div>
 
-              <div style="display:flex; flex-direction:column; gap:16px; margin-bottom:24px;">
+              <div id="execution-plan-phases" style="display:flex; flex-direction:column; gap:16px; margin-bottom:24px;">
                 <div style="padding:16px; background:var(--bg); border:1px solid var(--border); border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
                   <div>
                     <div style="font-weight:700; color:var(--text-1); font-size:14px;">Phase 1: Discovery & System Architecture</div>
@@ -437,7 +223,7 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label">Estimated Budget (₹)</label>
+                <label class="form-label">Estimated Budget (?)</label>
                 <input type="number" id="inpBudget" class="form-input" value="25000" />
               </div>
             </div>
@@ -458,41 +244,125 @@
             </div>
           </div>
 
-          <!-- STEP 5: REVIEW & LAUNCH -->
+          <!-- STEP 5: MANAGING RESPONSIBILITY (OPTIONAL) -->
           <div class="step-content" id="step-5">
             <div class="wiz-card">
-              <div class="wiz-card-title">Step 5: Review & Launch</div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+                <div class="wiz-card-title">Step 5: Managing Responsibility</div>
+                <span class="badge badge-secondary" style="font-size:11px; text-transform:uppercase;">Optional</span>
+              </div>
+              <div class="wiz-card-subtitle">Assign the primary person(s) holding operational, delivery, and management responsibility</div>
+
+              <div class="form-group" style="margin-bottom:20px;">
+                <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+                  <span>Select Managing Lead / Manager</span>
+                  <span style="font-size:12px; font-weight:400; color:var(--text-3);">(Optional � leave unassigned for shared team ownership)</span>
+                </label>
+                
+                <div class="tr-grid" id="manager-person-members">
+                  <div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-3); font-size: 14px;">
+                    Loading team members...
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:20px; padding-top:20px; border-top:1px solid var(--border);">
+                <div class="form-group">
+                  <label class="form-label">Management Role Title</label>
+                  <input type="text" id="inpManagerRole" class="form-input" placeholder="e.g. Project Manager, Lead Producer, Tech Lead" />
+                  <span style="font-size:11px; color:var(--text-3); margin-top:4px; display:block;">Custom designation for managing authority on this project</span>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Management Scope / Notes</label>
+                  <input type="text" id="inpManagerScope" class="form-input" placeholder="e.g. Milestone delivery, QA sign-off, client comms" />
+                  <span style="font-size:11px; color:var(--text-3); margin-top:4px; display:block;">Optional operational directives or delivery responsibilities</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 6: SALES PERSON (OPTIONAL) -->
+          <div class="step-content" id="step-6">
+            <div class="wiz-card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+                <div class="wiz-card-title">Step 6: Sales Representative</div>
+                <span class="badge badge-secondary" style="font-size:11px; text-transform:uppercase;">Optional</span>
+              </div>
+              <div class="wiz-card-subtitle">Attribute this deal to the sales person, account manager, or partner who closed it</div>
+
+              <div class="form-group" style="margin-bottom:20px;">
+                <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+                  <span>Select Sales Person</span>
+                  <span style="font-size:12px; font-weight:400; color:var(--text-3);">(Optional � leave unassigned for direct inbound / self-sourced)</span>
+                </label>
+                
+                <div class="tr-grid" id="sales-person-members">
+                  <div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-3); font-size: 14px;">
+                    Loading team members...
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:20px; padding-top:20px; border-top:1px solid var(--border);">
+                <div class="form-group">
+                  <label class="form-label">Sales Commission / Referral Rate (%)</label>
+                  <input type="number" id="inpSalesCommission" class="form-input" placeholder="e.g. 10" min="0" max="100" />
+                  <span style="font-size:11px; color:var(--text-3); margin-top:4px; display:block;">Optional commission percentage for finance and payroll attribution</span>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Sales Deal Reference / Notes</label>
+                  <input type="text" id="inpSalesNotes" class="form-input" placeholder="e.g. Inbound lead from LinkedIn, closed via demo" />
+                  <span style="font-size:11px; color:var(--text-3); margin-top:4px; display:block;">Optional lead context or deal attribution details</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 7: REVIEW & LAUNCH -->
+          <div class="step-content" id="step-7">
+            <div class="wiz-card">
+              <div class="wiz-card-title">Step 7: Review & Launch</div>
               <div class="wiz-card-subtitle">Verify all configurations before creating project</div>
 
               <div style="display:flex; flex-direction:column; gap:16px; margin-bottom:24px; padding:24px; background:var(--bg); border:1px solid var(--border); border-radius:12px;">
                 <div style="display:flex; justify-content:space-between;">
                   <span style="color:var(--text-3); font-weight:500;">Project Name:</span>
-                  <strong style="color:var(--text-1);" id="revName">Cabo Travels Website</strong>
+                  <strong style="color:var(--text-1);" id="revName">--</strong>
                 </div>
 
                 <div style="display:flex; justify-content:space-between;">
                   <span style="color:var(--text-3); font-weight:500;">Client:</span>
-                  <strong style="color:var(--text-1);" id="revClient">Cabo Travels</strong>
+                  <strong style="color:var(--text-1);" id="revClient">--</strong>
                 </div>
 
                 <div style="display:flex; justify-content:space-between;">
                   <span style="color:var(--text-3); font-weight:500;">Service Category:</span>
-                  <strong style="color:var(--text-1);" id="revService">Website Development</strong>
+                  <strong style="color:var(--text-1);" id="revService">--</strong>
                 </div>
 
                 <div style="display:flex; justify-content:space-between;">
                   <span style="color:var(--text-3); font-weight:500;">Target Due Date:</span>
-                  <strong style="color:var(--text-1);" id="revDate">Aug 30, 2026</strong>
+                  <strong style="color:var(--text-1);" id="revDate">--</strong>
                 </div>
 
                 <div style="display:flex; justify-content:space-between;">
                   <span style="color:var(--text-3); font-weight:500;">Budget:</span>
-                  <strong style="color:var(--primary);" id="revBudget">₹25,000.00</strong>
+                  <strong style="color:var(--primary);" id="revBudget">?0.00</strong>
                 </div>
 
                 <div style="display:flex; justify-content:space-between;">
                   <span style="color:var(--text-3); font-weight:500;">Assigned Team:</span>
-                  <strong style="color:var(--text-1);" id="revTeam">Shahim, Midhul</strong>
+                  <strong style="color:var(--text-1);" id="revTeam">None assigned</strong>
+                </div>
+
+                <div style="display:flex; justify-content:space-between;">
+                  <span style="color:var(--text-3); font-weight:500;">Managing Responsibility:</span>
+                  <strong style="color:var(--text-1);" id="revManager">Unassigned (Team Collective)</strong>
+                </div>
+
+                <div style="display:flex; justify-content:space-between;">
+                  <span style="color:var(--text-3); font-weight:500;">Sales Representative:</span>
+                  <strong style="color:var(--text-1);" id="revSalesPerson">None (Direct Inbound)</strong>
                 </div>
               </div>
             </div>
@@ -500,10 +370,10 @@
 
           <!-- WIZARD BOTTOM ACTIONS -->
           <div class="wiz-actions">
-            <button class="btn btn-ghost" id="btnBack" onclick="prevStep()">← Previous</button>
+            <button class="btn btn-ghost" id="btnBack" onclick="prevStep()">? Previous</button>
             <div style="display:flex; gap:12px;">
               <button class="btn btn-secondary" onclick="saveDraftWizard()">Save Draft</button>
-              <button class="btn btn-primary" id="btnNext" onclick="nextStep()">Continue →</button>
+              <button class="btn btn-primary" id="btnNext" onclick="nextStep()">Continue ?</button>
               <button class="btn btn-success" id="btnLaunch" style="display:none;" onclick="launchProject()">Create Project</button>
             </div>
           </div>
@@ -520,13 +390,21 @@
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
   <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js"></script>
-  <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
+  <script src="../assets/js/supabase/supabase.js?v=134"></script>
+  <script src="../assets/js/supabase/config.js?v=134"></script>
+  <script src="../assets/js/supabase/service.js?v=143"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="../assets/js/firebase/config.js?v=134"></script>
+  <script src="../assets/js/firebase/service.js?v=134"></script>
+  <script src="../assets/js/services.js?v=134"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
   <script src="../assets/js/app.js"></script>
   <script src="./script.js"></script>
 </body>

@@ -114,7 +114,7 @@
       if (_initSettings.appColor) applyColorPalette(_initSettings.appColor);
       if (_initSettings.appTheme) applyThemeMode(_initSettings.appTheme);
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // 1. Universal Sidebar Template String (SPEC 011 Unified Links)
   const SIDEBAR_HTML = `
@@ -176,12 +176,28 @@
         <span>CRM & Sales</span>
       </a>
 
+      <a href="../cold-mail/index.html" class="sidebar-item nav-item" data-page="cold-mail" title="Cold Mail">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+          <polyline points="22,6 12,13 2,6"></polyline>
+        </svg>
+        <span>Cold Mail</span>
+      </a>
+
       <a href="../projects/index.html" class="sidebar-item nav-item" data-page="projects" title="Projects">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
         </svg>
         <span>Projects</span>
         <span id="badge-nav-projects" class="badge badge-neutral nav-badge" style="display:none;"></span>
+      </a>
+
+      <a href="../create-project/index.html" class="sidebar-item nav-item" data-page="create-project" title="Create New Project">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Create Project</span>
       </a>
 
       <a href="../tasks/index.html" class="sidebar-item nav-item" data-page="tasks" title="Tasks">
@@ -201,6 +217,13 @@
           <line x1="22" y1="11" x2="16" y2="11"></line>
         </svg>
         <span>Team</span>
+      </a>
+
+      <a href="../team-chat/index.html" class="sidebar-item nav-item" data-page="team-chat" title="Internal Chat">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Internal Chat</span>
       </a>
 
       <!-- GROUP 2: BUSINESS -->
@@ -228,6 +251,16 @@
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
         </svg>
         <span>AI Hub</span>
+      </a>
+
+      <a href="../datas/index.html" class="sidebar-item nav-item" data-page="datas" title="Datas &amp; Sheets">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="3" y1="9" x2="21" y2="9"></line>
+          <line x1="3" y1="15" x2="21" y2="15"></line>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+        </svg>
+        <span>Datas</span>
       </a>
 
       <!-- GROUP 3: SYSTEM -->
@@ -279,7 +312,7 @@
 </aside>
 `;
 
-  // 2. Universal Topbar Template String (SPEC 011 Integration Topbar)
+  // 2. Universal Topbar + Horizontal Two-Tier Navigation Template String
   const TOPBAR_HTML = `
 <div class="app-topbar page-header">
   <div class="topbar-left">
@@ -290,18 +323,24 @@
         <line x1="3" y1="18" x2="21" y2="18"></line>
       </svg>
     </button>
+    <a href="../dashboard/index.html" class="topbar-brand" title="Verde Labs Home">
+      <div class="topbar-brand-logo" id="global-topbar-logo"><img src="../assets/icons/favicon-32-v2.png?v=2" alt="Verde Labs" /></div>
+      <div class="topbar-brand-text">
+        <span class="topbar-brand-name" id="global-topbar-name">VERDE LABS</span>
+      </div>
+    </a>
+    <span class="topbar-brand-sep" aria-hidden="true"></span>
     <span class="topbar-page" id="topbar-page-title">Verde Labs</span>
-    <div class="topbar-search" id="topbar-search-trigger" title="Global Search (Ctrl+K)">
+    <button type="button" class="topbar-search" id="topbar-search-trigger" title="Search workspace (Ctrl+K)" aria-label="Search workspace">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
-      <span>Search workspace (Ctrl+K)…</span>
-      <kbd>⌘K</kbd>
-    </div>
+    </button>
   </div>
 
   <div class="topbar-right">
+    <button id="topbar-attendance-indicator" class="topbar-att-pill" style="display:none;" onclick="window.VERDE_WIFI_ATTENDANCE && window.VERDE_WIFI_ATTENDANCE.openAttendanceModal()" title="WiFi Attendance Status"></button>
     <span class="topbar-date" id="topbar-date-display">Sunday, July 27, 2026</span>
 
     <button class="tb-btn tb-btn-primary" title="Quick Create (+)" id="topbar-quick-create" onclick="window.location.href='../create-project/index.html'">
@@ -338,6 +377,7 @@
           <div style="font-weight: 700; font-size: 13px;" id="profile-dropdown-name">Shahim</div>
           <div style="font-size: 11px; color: var(--text-3);" id="profile-dropdown-email">shahim091@gmail.com • SuperAdmin</div>
         </div>
+        <a href="../global/profile.html" class="dropdown-item" id="topbar-edit-profile">Edit Profile</a>
         <a href="../create-project/index.html" class="dropdown-item">Create New Project</a>
         <a href="../finance/index.html" class="dropdown-item">Billing & Subscription</a>
         <a href="../global/settings.html" class="dropdown-item">Workspace Settings</a>
@@ -346,21 +386,159 @@
     </div>
   </div>
 </div>
+
+<!-- Row 1: Primary Horizontal Navigation Tabs (All 13 Modules, Google Sheets-style Sub-Page Dropdowns) -->
+<nav class="verde-top-nav-tabs" id="verde-top-nav-tabs" aria-label="Primary Navigation">
+  <a href="../dashboard/index.html" class="top-nav-item" data-page="dashboard">Mission Control</a>
+
+  <a href="../my-work/index.html" class="top-nav-item" data-page="my-work">
+    <span>My Work</span>
+    <span id="top-badge-my-work" class="top-nav-badge" style="display:none;"></span>
+  </a>
+
+  <div class="verde-top-nav-group" data-group="crm">
+    <button type="button" class="top-nav-item verde-top-nav-trigger" data-page="crm">
+      <span>CRM &amp; Sales</span>
+      <svg class="top-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="verde-top-nav-dropdown">
+      <a href="../crm/index.html?tab=tab-leads" class="top-nav-dd-item" data-page="crm" data-subtab="tab-leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg><span>Leads Pipeline</span></a>
+      <a href="../crm/index.html?tab=tab-clients" class="top-nav-dd-item" data-page="crm" data-subtab="tab-clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Clients</span></a>
+      <a href="../crm/index.html?tab=tab-partners" class="top-nav-dd-item" data-page="crm" data-subtab="tab-partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg><span>Partners</span></a>
+      <div class="top-nav-dd-divider"></div>
+      <a href="../crm/index.html?tab=tab-meetings" class="top-nav-dd-item" data-page="crm" data-subtab="tab-meetings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line></svg><span>Meetings</span></a>
+      <a href="../crm/index.html?tab=tab-proposals" class="top-nav-dd-item" data-page="crm" data-subtab="tab-proposals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><span>Proposals</span></a>
+      <a href="../crm/index.html?tab=tab-activity" class="top-nav-dd-item" data-page="crm" data-subtab="tab-activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg><span>Activity Log</span></a>
+      <div class="top-nav-dd-divider"></div>
+      <a href="../cold-mail/index.html" class="top-nav-dd-item" data-page="cold-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg><span>Cold Mail</span></a>
+    </div>
+  </div>
+
+  <div class="verde-top-nav-group" data-group="projects">
+    <button type="button" class="top-nav-item verde-top-nav-trigger" data-page="projects">
+      <span>Projects</span>
+      <span id="top-badge-projects" class="top-nav-badge" style="display:none;"></span>
+      <svg class="top-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="verde-top-nav-dropdown">
+      <a href="../projects/index.html" class="top-nav-dd-item" data-page="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg><span>All Projects</span></a>
+      <a href="../create-project/index.html" class="top-nav-dd-item" data-page="create-project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span>Create New Project</span></a>
+    </div>
+  </div>
+
+  <a href="../tasks/index.html" class="top-nav-item" data-page="tasks">
+    <span>Tasks</span>
+    <span id="top-badge-tasks" class="top-nav-badge top-nav-badge-warn" style="display:none;"></span>
+  </a>
+
+  <div class="verde-top-nav-group" data-group="team">
+    <button type="button" class="top-nav-item verde-top-nav-trigger" data-page="team">
+      <span>Team</span>
+      <svg class="top-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="verde-top-nav-dropdown">
+      <a href="../team/index.html?tab=view-directory" class="top-nav-dd-item" data-page="team" data-subtab="view-directory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg><span>Directory</span></a>
+      <a href="../team/index.html?tab=view-attendance" class="top-nav-dd-item" data-page="team" data-subtab="view-attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>Attendance</span></a>
+      <a href="../team/index.html?tab=view-leave" class="top-nav-dd-item" data-page="team" data-subtab="view-leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line></svg><span>Leave</span></a>
+      <a href="../team/index.html?tab=view-payroll" class="top-nav-dd-item" data-page="team" data-subtab="view-payroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg><span>Payroll</span></a>
+      <div class="top-nav-dd-divider"></div>
+      <a href="../team-chat/index.html" class="top-nav-dd-item" data-page="team-chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Internal Chat</span></a>
+    </div>
+  </div>
+
+  <div class="verde-top-nav-group" data-group="finance">
+    <button type="button" class="top-nav-item verde-top-nav-trigger" data-page="finance">
+      <span>Finance</span>
+      <svg class="top-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="verde-top-nav-dropdown">
+      <a href="../finance/index.html?tab=dashboard" class="top-nav-dd-item" data-page="finance" data-subtab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>Dashboard</span></a>
+      <a href="../finance/index.html?tab=invoices" class="top-nav-dd-item" data-page="finance" data-subtab="invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><span>Invoices</span></a>
+      <a href="../finance/index.html?tab=expenses" class="top-nav-dd-item" data-page="finance" data-subtab="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg><span>Expenses</span></a>
+      <a href="../finance/index.html?tab=payments" class="top-nav-dd-item" data-page="finance" data-subtab="payments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg><span>Payments</span></a>
+      <div class="top-nav-dd-divider"></div>
+      <a href="../finance/index.html?tab=reports" class="top-nav-dd-item" data-page="finance" data-subtab="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>Finance Reports</span></a>
+    </div>
+  </div>
+
+  <div class="verde-top-nav-group" data-group="marketing">
+    <button type="button" class="top-nav-item verde-top-nav-trigger" data-page="marketing">
+      <span>Marketing</span>
+      <svg class="top-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="verde-top-nav-dropdown">
+      <a href="../marketing/index.html?tab=dashboard" class="top-nav-dd-item" data-page="marketing" data-subtab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>Dashboard</span></a>
+      <a href="../marketing/index.html?tab=campaigns" class="top-nav-dd-item" data-page="marketing" data-subtab="campaigns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg><span>Campaigns</span></a>
+      <a href="../marketing/index.html?tab=social" class="top-nav-dd-item" data-page="marketing" data-subtab="social"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line></svg><span>Social Scheduler</span></a>
+      <a href="../marketing/index.html?tab=analytics" class="top-nav-dd-item" data-page="marketing" data-subtab="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>Analytics &amp; Reports</span></a>
+    </div>
+  </div>
+
+  <div class="verde-top-nav-group" data-group="ai-hub">
+    <button type="button" class="top-nav-item verde-top-nav-trigger" data-page="ai-hub">
+      <span>AI Hub</span>
+      <svg class="top-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="verde-top-nav-dropdown">
+      <a href="../ai-hub/index.html?tab=dashboard" class="top-nav-dd-item" data-page="ai-hub" data-subtab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><span>AI Dashboard</span></a>
+      <a href="../ai-hub/index.html?tab=chat" class="top-nav-dd-item" data-page="ai-hub" data-subtab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>AI Chat</span></a>
+      <a href="../ai-hub/index.html?tab=documents" class="top-nav-dd-item" data-page="ai-hub" data-subtab="documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg><span>Document Studio</span></a>
+      <a href="../ai-hub/index.html?tab=tools" class="top-nav-dd-item" data-page="ai-hub" data-subtab="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg><span>AI Tools</span></a>
+      <div class="top-nav-dd-divider"></div>
+      <a href="../ai-hub/index.html?tab=workflows" class="top-nav-dd-item" data-page="ai-hub" data-subtab="workflows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line></svg><span>Workflow Automation</span></a>
+      <a href="../ai-hub/index.html?tab=prompts" class="top-nav-dd-item" data-page="ai-hub" data-subtab="prompts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg><span>Prompt Library</span></a>
+      <a href="../ai-hub/index.html?tab=settings" class="top-nav-dd-item" data-page="ai-hub" data-subtab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle></svg><span>AI Settings</span></a>
+      <a href="../ai-hub/index.html?tab=history" class="top-nav-dd-item" data-page="ai-hub" data-subtab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>AI History</span></a>
+    </div>
+  </div>
+
+  <div class="verde-top-nav-group" data-group="admin">
+    <button type="button" class="top-nav-item verde-top-nav-trigger" data-page="admin">
+      <span>Admin Panel</span>
+      <svg class="top-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="verde-top-nav-dropdown">
+      <a href="../admin/index.html?tab=analytics" class="top-nav-dd-item" data-page="admin" data-subtab="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>Overview &amp; Analytics</span></a>
+      <a href="../admin/index.html?tab=members" class="top-nav-dd-item" data-page="admin" data-subtab="members"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg><span>Member Progress</span></a>
+      <a href="../admin/index.html?tab=logins" class="top-nav-dd-item" data-page="admin" data-subtab="logins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg><span>Logins &amp; Sessions</span></a>
+      <a href="../admin/index.html?tab=activities" class="top-nav-dd-item" data-page="admin" data-subtab="activities"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg><span>Activity &amp; Audit Trail</span></a>
+    </div>
+  </div>
+
+  <a href="../datas/index.html" class="top-nav-item" data-page="datas">Datas</a>
+
+  <a href="../workspace/index.html" class="top-nav-item" data-page="workspace">Workspace</a>
+
+  <a href="../reports/index.html" class="top-nav-item" data-page="reports">Reports</a>
+
+  <div class="verde-top-nav-group" data-group="settings">
+    <button type="button" class="top-nav-item verde-top-nav-trigger" data-page="settings">
+      <span>Settings</span>
+      <svg class="top-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="verde-top-nav-dropdown">
+      <a href="../global/profile.html" class="top-nav-dd-item" data-page="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Personal Profile Settings</span></a>
+      <div class="top-nav-dd-divider"></div>
+      <a href="../global/settings.html?tab=general" class="top-nav-dd-item" data-page="settings" data-subtab="general"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle></svg><span>General</span></a>
+      <a href="../global/settings.html?tab=company" class="top-nav-dd-item" data-page="settings" data-subtab="company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg><span>Company</span></a>
+      <a href="../global/settings.html?tab=localization" class="top-nav-dd-item" data-page="settings" data-subtab="localization"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line></svg><span>Localization</span></a>
+      <a href="../global/settings.html?tab=appearance" class="top-nav-dd-item" data-page="settings" data-subtab="appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg><span>Appearance</span></a>
+      <div class="top-nav-dd-divider"></div>
+      <a href="../global/settings.html?tab=security" class="top-nav-dd-item" data-page="settings" data-subtab="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg><span>Security</span></a>
+      <a href="../global/settings.html?tab=wifi" class="top-nav-dd-item" data-page="settings" data-subtab="wifi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg><span>WiFi &amp; Attendance</span></a>
+      <a href="../global/settings.html?tab=roles" class="top-nav-dd-item" data-page="settings" data-subtab="roles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg><span>Roles &amp; Permissions</span></a>
+      <a href="../global/settings.html?tab=notifications" class="top-nav-dd-item" data-page="settings" data-subtab="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path></svg><span>Notifications</span></a>
+      <a href="../global/settings.html?tab=backup" class="top-nav-dd-item" data-page="settings" data-subtab="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg><span>Backup</span></a>
+      <div class="top-nav-dd-divider"></div>
+      <a href="../global/help.html" class="top-nav-dd-item" data-page="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>Help &amp; Docs</span></a>
+      <a href="../global/shortcuts.html" class="top-nav-dd-item" data-page="shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><line x1="6" y1="10" x2="6" y2="10"></line><line x1="10" y1="10" x2="10" y2="10"></line></svg><span>Keyboard Shortcuts</span></a>
+    </div>
+  </div>
+</nav>
 `;
 
-  // 3. Statusbar Component Template String
-  const STATUSBAR_HTML = `
-<footer class="app-statusbar" id="app-statusbar">
-  <div style="display: flex; align-items: center; gap: 8px;">
-    <span class="status-dot"></span>
-    <span>Verde Labs v2.0 Enterprise • Operational</span>
-  </div>
-  <div style="display: flex; align-items: center; gap: 16px;">
-    <span>Workspace: VERDE LABS</span>
-    <span>Latency: 18ms</span>
-  </div>
-</footer>
-`;
+  // 3. Statusbar Component (Removed per design cleanup)
+  const STATUSBAR_HTML = '';
 
   // 4. Overlays & Global Search Modal Template String (SPEC 011 Global Search Modal)
   const OVERLAYS_HTML = `
@@ -373,7 +551,7 @@
       <div style="display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border-subtle);">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input type="text" id="global-search-input" placeholder="Type a command or search across Projects, Tasks, Clients, Team…" style="width:100%;border:none;outline:none;font-size:15px;font-weight:600;color:var(--text-1);" autofocus />
-        <kbd style="font-size:10px;padding:2px 6px;border:1px solid var(--border);border-radius:4px;">ESC to close</kbd>
+        <kbd class="global-search-kbd" style="font-size:10px;padding:2px 6px;border:1px solid var(--border);border-radius:4px;white-space:nowrap;flex-shrink:0;">ESC to close</kbd>
       </div>
 
       <div style="max-height:360px;overflow-y:auto;padding-top:12px;display:flex;flex-direction:column;gap:8px;" id="global-search-results">
@@ -384,6 +562,7 @@
         <a href="../crm/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> CRM & Sales Pipeline</a>
         <a href="../team/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Team Directory & Roster</a>
         <a href="../finance/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg> Finance & Invoicing</a>
+        <a href="../datas/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="3" x2="9" y2="21"></line></svg> Datas &amp; Sheets Hub</a>
       </div>
     </div>
   </div>
@@ -421,6 +600,18 @@
       <div class="v-drawer-tabs">
         <button class="v-drawer-tab active" data-tab="all" id="notif-tab-all">All <span class="v-drawer-tab-pill" id="notif-pill-all">0</span></button>
         <button class="v-drawer-tab" data-tab="unread" id="notif-tab-unread">Unread <span class="v-drawer-tab-pill unread" id="notif-pill-unread">0</span></button>
+      </div>
+
+      <!-- Background Push Status Bar (Phone & Laptop Outside-App Alerts) -->
+      <div id="notif-push-status-bar" style="margin-top:10px; padding:8px 10px; border-radius:10px; background:var(--bg-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <div style="min-width:0; flex:1;">
+          <div id="notif-push-status-text" style="font-size:11.5px; font-weight:700; color:var(--text-1);">Background Push Alerts</div>
+          <div id="notif-push-status-sub" style="font-size:10.5px; color:var(--text-3);">Notify phone &amp; laptop even when closed</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button type="button" class="btn btn-sm btn-primary" id="notif-push-enable-btn" style="font-size:11px; padding:4px 10px;">Enable</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="notif-push-test-btn" style="display:none; font-size:11px; padding:4px 10px; border:1px solid var(--border);">Test</button>
+        </div>
       </div>
     </div>
 
@@ -486,9 +677,22 @@
       const statusbarContainer = document.getElementById('statusbar-container');
       const overlaysContainer = document.getElementById('overlays-container');
 
-      if (sidebarContainer && !sidebarContainer.innerHTML.trim()) sidebarContainer.innerHTML = SIDEBAR_HTML;
+      if (sidebarContainer && !sidebarContainer.innerHTML.trim()) {
+        const isCollapsed = localStorage.getItem('verde_sidebar_collapsed') === 'true';
+        if (isCollapsed) {
+          sidebarContainer.classList.add('collapsed');
+        }
+        sidebarContainer.innerHTML = SIDEBAR_HTML;
+        if (isCollapsed) {
+          const sb = sidebarContainer.querySelector('.app-sidebar');
+          if (sb) sb.classList.add('collapsed');
+        }
+      }
       if (topbarContainer && !topbarContainer.innerHTML.trim()) topbarContainer.innerHTML = TOPBAR_HTML;
-      if (statusbarContainer && !statusbarContainer.innerHTML.trim()) statusbarContainer.innerHTML = STATUSBAR_HTML;
+      if (statusbarContainer) {
+        statusbarContainer.innerHTML = '';
+        statusbarContainer.style.display = 'none';
+      }
       if (overlaysContainer && !overlaysContainer.innerHTML.trim()) overlaysContainer.innerHTML = OVERLAYS_HTML;
 
       // Never render mobile bottom navigation on login / auth pages
@@ -508,7 +712,7 @@
           document.body.appendChild(bottomNavDiv.firstElementChild);
         }
       }
-      
+
       if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBranding === 'function') {
         window.VERDE_COMPONENTS.syncBranding();
       } else if (typeof this.syncBranding === 'function') {
@@ -529,16 +733,40 @@
       var p = window.VERDE_PERMISSIONS;
       if (!p || !p.modules) return;
 
-      // 1. Filter desktop sidebar items
+      var aliasMap = { 'cold-mail': 'crm', 'create-project': 'projects', 'team-chat': 'team', 'help': 'settings', 'shortcuts': 'settings' };
+      function isPagePermitted(page) {
+        if (!page) return true;
+        var mapped = aliasMap[page] || page;
+        if (mapped in p.modules) return p.modules[mapped] === true;
+        return p.modules[page] !== false;
+      }
+
+      // 1. Filter desktop/mobile drawer sidebar items
       document.querySelectorAll('.app-sidebar .sidebar-item[data-page]').forEach(function (item) {
         var page = item.getAttribute('data-page');
         if (page) {
-          if (p.modules[page] !== true) {
-            item.style.display = 'none';
-          } else {
-            item.style.display = '';
-          }
+          item.style.display = isPagePermitted(page) ? '' : 'none';
         }
+      });
+
+      // 1b. Filter horizontal top navigation & quick-pill items
+      document.querySelectorAll('.verde-top-nav-tabs [data-page], .verde-top-subnav [data-page]').forEach(function (item) {
+        var page = item.getAttribute('data-page');
+        if (!page) return;
+        if (!isPagePermitted(page)) {
+          item.style.display = 'none';
+        } else if (!item.classList.contains('top-subnav-ctx')) {
+          item.style.display = '';
+        }
+      });
+
+      document.querySelectorAll('.verde-top-nav-group').forEach(function (grp) {
+        var ddItems = grp.querySelectorAll('.top-nav-dd-item');
+        var hasVisible = false;
+        ddItems.forEach(function (it) {
+          if (it.style.display !== 'none') hasVisible = true;
+        });
+        grp.style.display = hasVisible ? '' : 'none';
       });
 
       // 2. Filter mobile bottom navigation items
@@ -595,7 +823,7 @@
         var s = localStorage.getItem('verde_admin_settings');
         if (s) {
           var settings = JSON.parse(s);
-          
+
           if (settings.appColor) {
             applyColorPalette(settings.appColor);
           }
@@ -605,21 +833,23 @@
           applyLayoutSettings(settings);
 
           var logoEl = document.getElementById('global-sidebar-logo');
-          if (logoEl) {
+          var topLogoEl = document.getElementById('global-topbar-logo');
+          [logoEl, topLogoEl].forEach(function (el) {
+            if (!el) return;
             if (settings.coLogo) {
-              logoEl.innerHTML = '<img src="' + settings.coLogo + '" style="width:100%; height:100%; object-fit:cover; border-radius:8px;">';
-              logoEl.style.background = 'transparent';
-              logoEl.style.color = 'transparent';
-            } else {
-              logoEl.innerHTML = 'V';
-              logoEl.style.background = 'var(--primary)';
-              logoEl.style.color = '#fff';
+              el.innerHTML = '<img src="' + settings.coLogo + '" style="width:100%; height:100%; object-fit:cover; border-radius:8px;">';
+              el.style.background = 'transparent';
+              el.style.color = 'transparent';
             }
-          }
-          
+          });
+
           var nameEl = document.getElementById('global-sidebar-name');
+          var topNameEl = document.getElementById('global-topbar-name');
           if (nameEl && settings.coName) {
             nameEl.textContent = settings.coName.toUpperCase();
+          }
+          if (topNameEl && settings.coName) {
+            topNameEl.textContent = settings.coName.toUpperCase();
           }
         }
       } catch (e) {
@@ -652,7 +882,7 @@
             var parsed = JSON.parse(tasksRaw);
             if (Array.isArray(parsed)) {
               // Self-heal: filter out any demo tasks that lingered in local storage
-              var cleaned = parsed.filter(function(t) {
+              var cleaned = parsed.filter(function (t) {
                 if (!t || !t.title) return false;
                 var tTitle = (t.title || '').toLowerCase().trim();
                 var tId = (t.id || '').toUpperCase().trim();
@@ -672,22 +902,25 @@
                 return st !== 'done' && st !== 'completed' && st !== 'archived';
               });
             }
-          } catch(e) {}
+          } catch (e) { }
         }
 
         // 1. Tasks Badge
-        if (taskBadge) {
+        var topTaskBadge = document.getElementById('top-badge-tasks');
+        [taskBadge, topTaskBadge].forEach(function (el) {
+          if (!el) return;
           if (activeTasks.length > 0) {
-            taskBadge.textContent = activeTasks.length > 99 ? '99+' : activeTasks.length;
-            taskBadge.style.display = 'inline-flex';
+            el.textContent = activeTasks.length > 99 ? '99+' : activeTasks.length;
+            el.style.display = 'inline-flex';
           } else {
-            taskBadge.textContent = '';
-            taskBadge.style.display = 'none';
+            el.textContent = '';
+            el.style.display = 'none';
           }
-        }
+        });
 
         // 2. My Work Badge
-        if (myWorkBadge) {
+        var topMyWorkBadge = document.getElementById('top-badge-my-work');
+        if (myWorkBadge || topMyWorkBadge) {
           var currentUser = null;
           try {
             if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
@@ -696,7 +929,7 @@
               var sessionData = localStorage.getItem('verde_session');
               if (sessionData) currentUser = JSON.parse(sessionData);
             }
-          } catch (e) {}
+          } catch (e) { }
 
           if (currentUser && activeTasks.length > 0) {
             var cName = (currentUser.name || '').toLowerCase().trim();
@@ -721,13 +954,16 @@
             });
           }
 
-          if (myTasks.length > 0) {
-            myWorkBadge.textContent = myTasks.length > 99 ? '99+' : myTasks.length;
-            myWorkBadge.style.display = 'inline-flex';
-          } else {
-            myWorkBadge.textContent = '';
-            myWorkBadge.style.display = 'none';
-          }
+          [myWorkBadge, topMyWorkBadge].forEach(function (el) {
+            if (!el) return;
+            if (myTasks.length > 0) {
+              el.textContent = myTasks.length > 99 ? '99+' : myTasks.length;
+              el.style.display = 'inline-flex';
+            } else {
+              el.textContent = '';
+              el.style.display = 'none';
+            }
+          });
         }
 
         // 3. Projects Badge
@@ -743,53 +979,59 @@
                 return st === 'in_progress' || st === 'active' || st === 'in progress';
               });
             }
-          } catch(e) {}
+          } catch (e) { }
         }
 
-        if (projBadge) {
+        var topProjBadge = document.getElementById('top-badge-projects');
+        [projBadge, topProjBadge].forEach(function (el) {
+          if (!el) return;
           if (activeProjects.length > 0) {
-            projBadge.textContent = activeProjects.length > 99 ? '99+' : activeProjects.length;
-            projBadge.style.display = 'inline-flex';
+            el.textContent = activeProjects.length > 99 ? '99+' : activeProjects.length;
+            el.style.display = 'inline-flex';
           } else {
-            projBadge.textContent = '';
-            projBadge.style.display = 'none';
+            el.textContent = '';
+            el.style.display = 'none';
           }
-        }
+        });
       } catch (e) {
         console.warn('Failed to sync navigation badges', e);
       }
     }
   };
 
-  window.addEventListener('verde:company-updated', function() {
+  window.addEventListener('verde:company-updated', function () {
     if (window.VERDE_COMPONENTS) window.VERDE_COMPONENTS.syncBranding();
   });
 
-  window.addEventListener('verde:permissions-updated', function() {
+  window.addEventListener('verde:permissions-updated', function () {
+    if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+      var u = window.VERDE_SESSION.getUser();
+      if (u) window.VERDE_SESSION.loadPermissions(u);
+    }
     if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.applySidebarPermissions === 'function') {
       window.VERDE_COMPONENTS.applySidebarPermissions();
     }
   });
 
-  window.addEventListener('verde:tasks-updated', function() {
+  window.addEventListener('verde:tasks-updated', function () {
     if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
       window.VERDE_COMPONENTS.syncBadges();
     }
   });
 
-  window.addEventListener('verde:projects-updated', function() {
+  window.addEventListener('verde:projects-updated', function () {
     if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
       window.VERDE_COMPONENTS.syncBadges();
     }
   });
 
-  window.addEventListener('verde:badge-sync', function() {
+  window.addEventListener('verde:badge-sync', function () {
     if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
       window.VERDE_COMPONENTS.syncBadges();
     }
   });
 
-  window.addEventListener('storage', function(e) {
+  window.addEventListener('storage', function (e) {
     if (e.key === 'verde_admin_settings' && window.VERDE_COMPONENTS) {
       window.VERDE_COMPONENTS.syncBranding();
     }
@@ -810,11 +1052,502 @@
   });
 
   // Reactive periodic heartbeat to ensure badges always reflect real active tasks
-  setInterval(function() {
+  setInterval(function () {
     if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
       window.VERDE_COMPONENTS.syncBadges();
     }
   }, 1500);
+
+  // Universal Native Control Portal (prevents transparent/blank <select>, <input type="date">,
+  // <input type="time">, and <input type="month"> native popups in Windows Chromium PWA)
+  (function initNativeInputPortals() {
+    var activePortal = null;
+    var activeControl = null;
+
+    function closePortal() {
+      if (activePortal && activePortal.parentNode) {
+        activePortal.parentNode.removeChild(activePortal);
+      }
+      activePortal = null;
+      activeControl = null;
+    }
+
+    function positionPortal(portal, targetEl) {
+      var rect = targetEl.getBoundingClientRect();
+      var menuH = portal.offsetHeight || 260;
+      var menuW = portal.offsetWidth || rect.width;
+      var spaceBelow = window.innerHeight - rect.bottom - 8;
+      var spaceAbove = rect.top - 8;
+      var top = (spaceBelow >= menuH || spaceBelow >= spaceAbove)
+        ? Math.min(rect.bottom + 4, window.innerHeight - menuH - 8)
+        : Math.max(8, rect.top - menuH - 4);
+      var left = Math.max(8, Math.min(rect.left, window.innerWidth - menuW - 8));
+      portal.style.top = top + 'px';
+      portal.style.left = left + 'px';
+    }
+
+    function emitControlChange(el, val) {
+      el.value = val;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+    function openSelectPortal(selectEl) {
+      if (!selectEl || selectEl.disabled || selectEl.multiple || (selectEl.size && selectEl.size > 1)) return;
+      if (activeControl === selectEl && activePortal) { closePortal(); return; }
+      closePortal();
+
+      var rect = selectEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      var portal = document.createElement('div');
+      portal.id = 'verde-select-portal-menu';
+      portal.setAttribute('role', 'listbox');
+      portal.style.cssText =
+        'position:fixed;z-index:999999;background:#ffffff;color:#0f172a;' +
+        'border:1px solid #cbd5e1;border-radius:10px;' +
+        'box-shadow:0 12px 32px rgba(15,23,42,0.16),0 2px 8px rgba(15,23,42,0.08);' +
+        'padding:4px;max-height:260px;overflow-y:auto;box-sizing:border-box;' +
+        'min-width:' + Math.max(rect.width, 140) + 'px;max-width:min(420px,calc(100vw - 16px));' +
+        'font-family:var(--font,Inter,sans-serif);';
+
+      var opts = Array.from(selectEl.options || []);
+      if (opts.length === 0) return;
+
+      opts.forEach(function (opt, idx) {
+        var row = document.createElement('div');
+        var isSel = idx === selectEl.selectedIndex;
+        var isDis = !!opt.disabled;
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', isSel ? 'true' : 'false');
+        row.textContent = opt.textContent || opt.label || '';
+        row.style.cssText =
+          'padding:8px 12px;font-size:13px;border-radius:7px;cursor:' + (isDis ? 'not-allowed' : 'pointer') + ';' +
+          'display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;' +
+          'overflow:hidden;text-overflow:ellipsis;transition:background-color 120ms ease;' +
+          'font-weight:' + (isSel ? '700' : '500') + ';' +
+          'color:' + (isDis ? '#94a3b8' : (isSel ? '#00008A' : '#0f172a')) + ';' +
+          'background:' + (isSel ? '#EEF2FF' : 'transparent') + ';';
+
+        if (!isDis) {
+          row.addEventListener('mouseenter', function () {
+            if (!isSel) row.style.background = '#f1f5f9';
+          });
+          row.addEventListener('mouseleave', function () {
+            row.style.background = isSel ? '#EEF2FF' : 'transparent';
+          });
+          row.addEventListener('mousedown', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            selectEl.selectedIndex = idx;
+            closePortal();
+            emitControlChange(selectEl, opt.value);
+            try { selectEl.focus(); } catch (err) {}
+          });
+        }
+        portal.appendChild(row);
+      });
+
+      document.body.appendChild(portal);
+      activePortal = portal;
+      activeControl = selectEl;
+      positionPortal(portal, selectEl);
+
+      var selectedItem = portal.querySelector('[aria-selected="true"]');
+      if (selectedItem && selectedItem.scrollIntoView) {
+        selectedItem.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function openDatePortal(inputEl) {
+      if (!inputEl || inputEl.disabled || inputEl.readOnly) return;
+      if (activeControl === inputEl && activePortal) { closePortal(); return; }
+      closePortal();
+
+      var rect = inputEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      var now = new Date();
+      var todayStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+      var selStr = /^\d{4}-\d{2}-\d{2}$/.test(inputEl.value) ? inputEl.value : '';
+      var initParts = (selStr || todayStr).split('-');
+      var viewYear = parseInt(initParts[0], 10);
+      var viewMonth = parseInt(initParts[1], 10) - 1;
+      var minStr = inputEl.min && /^\d{4}-\d{2}-\d{2}$/.test(inputEl.min) ? inputEl.min : '';
+      var maxStr = inputEl.max && /^\d{4}-\d{2}-\d{2}$/.test(inputEl.max) ? inputEl.max : '';
+
+      var portal = document.createElement('div');
+      portal.id = 'verde-date-portal-menu';
+      portal.style.cssText =
+        'position:fixed;z-index:999999;background:#ffffff;color:#0f172a;width:276px;' +
+        'border:1px solid #cbd5e1;border-radius:12px;padding:12px;box-sizing:border-box;' +
+        'box-shadow:0 14px 34px rgba(15,23,42,0.18),0 2px 8px rgba(15,23,42,0.08);' +
+        'font-family:var(--font,Inter,sans-serif);user-select:none;';
+
+      var monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      var dayNames = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+      function renderCalendar() {
+        portal.innerHTML = '';
+
+        var header = document.createElement('div');
+        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px;';
+
+        function navBtn(label, title, onClick) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.title = title;
+          b.style.cssText = 'width:28px;height:28px;border:1px solid #e2e8f0;background:#f8fafc;color:#0f172a;border-radius:7px;cursor:pointer;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;';
+          b.addEventListener('mousedown', function (ev) { ev.preventDefault(); ev.stopPropagation(); onClick(); });
+          return b;
+        }
+
+        var prevBtn = navBtn('‹', 'Previous month', function () {
+          viewMonth--;
+          if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+          renderCalendar();
+        });
+        var nextBtn = navBtn('›', 'Next month', function () {
+          viewMonth++;
+          if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+          renderCalendar();
+        });
+
+        var titleWrap = document.createElement('div');
+        titleWrap.style.cssText = 'font-size:13px;font-weight:700;color:#0f172a;text-align:center;flex:1;';
+        titleWrap.textContent = monthNames[viewMonth] + ' ' + viewYear;
+
+        header.appendChild(prevBtn);
+        header.appendChild(titleWrap);
+        header.appendChild(nextBtn);
+        portal.appendChild(header);
+
+        var grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:repeat(7,1fr);gap:2px;';
+
+        dayNames.forEach(function (dn) {
+          var h = document.createElement('div');
+          h.textContent = dn;
+          h.style.cssText = 'text-align:center;font-size:11px;font-weight:700;color:#64748b;padding:4px 0;';
+          grid.appendChild(h);
+        });
+
+        var firstDay = new Date(viewYear, viewMonth, 1).getDay();
+        var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        var prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+        function makeDayCell(y, m, d, outside) {
+          var ds = y + '-' + pad2(m + 1) + '-' + pad2(d);
+          var isSel = ds === selStr;
+          var isToday = ds === todayStr;
+          var isDis = (minStr && ds < minStr) || (maxStr && ds > maxStr);
+          var cell = document.createElement('button');
+          cell.type = 'button';
+          cell.textContent = String(d);
+          cell.disabled = !!isDis;
+          cell.style.cssText =
+            'height:32px;border-radius:7px;font-size:12px;border:1px solid ' + (isToday && !isSel ? '#93c5fd' : 'transparent') + ';' +
+            'cursor:' + (isDis ? 'not-allowed' : 'pointer') + ';' +
+            'font-weight:' + (isSel || isToday ? '700' : '500') + ';' +
+            'background:' + (isSel ? '#00008A' : 'transparent') + ';' +
+            'color:' + (isDis ? '#cbd5e1' : (isSel ? '#ffffff' : (outside ? '#94a3b8' : '#0f172a'))) + ';';
+          if (!isDis) {
+            cell.addEventListener('mouseenter', function () { if (!isSel) cell.style.background = '#EEF2FF'; });
+            cell.addEventListener('mouseleave', function () { cell.style.background = isSel ? '#00008A' : 'transparent'; });
+            cell.addEventListener('mousedown', function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              closePortal();
+              emitControlChange(inputEl, ds);
+              try { inputEl.focus(); } catch (err) {}
+            });
+          }
+          return cell;
+        }
+
+        for (var i = firstDay - 1; i >= 0; i--) {
+          var pm = viewMonth - 1;
+          var py = pm < 0 ? viewYear - 1 : viewYear;
+          if (pm < 0) pm = 11;
+          grid.appendChild(makeDayCell(py, pm, prevMonthDays - i, true));
+        }
+        for (var d = 1; d <= daysInMonth; d++) {
+          grid.appendChild(makeDayCell(viewYear, viewMonth, d, false));
+        }
+        var totalCells = firstDay + daysInMonth;
+        var trailing = (7 - (totalCells % 7)) % 7;
+        for (var t = 1; t <= trailing; t++) {
+          var nm = viewMonth + 1;
+          var ny = nm > 11 ? viewYear + 1 : viewYear;
+          if (nm > 11) nm = 0;
+          grid.appendChild(makeDayCell(ny, nm, t, true));
+        }
+
+        portal.appendChild(grid);
+
+        var footer = document.createElement('div');
+        footer.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;';
+
+        var clrBtn = document.createElement('button');
+        clrBtn.type = 'button';
+        clrBtn.textContent = 'Clear';
+        clrBtn.style.cssText = 'font-size:12px;font-weight:600;color:#64748b;background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;';
+        clrBtn.addEventListener('mousedown', function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          closePortal();
+          emitControlChange(inputEl, '');
+        });
+
+        var todBtn = document.createElement('button');
+        todBtn.type = 'button';
+        todBtn.textContent = 'Today';
+        todBtn.style.cssText = 'font-size:12px;font-weight:700;color:#00008A;background:#EEF2FF;border:none;cursor:pointer;padding:4px 10px;border-radius:6px;';
+        todBtn.addEventListener('mousedown', function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          if ((minStr && todayStr < minStr) || (maxStr && todayStr > maxStr)) return;
+          closePortal();
+          emitControlChange(inputEl, todayStr);
+        });
+
+        footer.appendChild(clrBtn);
+        footer.appendChild(todBtn);
+        portal.appendChild(footer);
+      }
+
+      renderCalendar();
+      document.body.appendChild(portal);
+      activePortal = portal;
+      activeControl = inputEl;
+      positionPortal(portal, inputEl);
+    }
+
+    function openMonthPortal(inputEl) {
+      if (!inputEl || inputEl.disabled || inputEl.readOnly) return;
+      if (activeControl === inputEl && activePortal) { closePortal(); return; }
+      closePortal();
+
+      var now = new Date();
+      var curMonthStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+      var selStr = /^\d{4}-\d{2}$/.test(inputEl.value) ? inputEl.value : '';
+      var viewYear = parseInt((selStr || curMonthStr).split('-')[0], 10);
+      var shortMonths = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+      var portal = document.createElement('div');
+      portal.id = 'verde-month-portal-menu';
+      portal.style.cssText =
+        'position:fixed;z-index:999999;background:#ffffff;color:#0f172a;width:248px;' +
+        'border:1px solid #cbd5e1;border-radius:12px;padding:12px;box-sizing:border-box;' +
+        'box-shadow:0 14px 34px rgba(15,23,42,0.18),0 2px 8px rgba(15,23,42,0.08);' +
+        'font-family:var(--font,Inter,sans-serif);user-select:none;';
+
+      function renderMonths() {
+        portal.innerHTML = '';
+        var header = document.createElement('div');
+        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;';
+        function yBtn(lbl, delta) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = lbl;
+          b.style.cssText = 'width:28px;height:28px;border:1px solid #e2e8f0;background:#f8fafc;color:#0f172a;border-radius:7px;cursor:pointer;font-weight:700;';
+          b.addEventListener('mousedown', function (ev) { ev.preventDefault(); ev.stopPropagation(); viewYear += delta; renderMonths(); });
+          return b;
+        }
+        var yrLbl = document.createElement('div');
+        yrLbl.textContent = String(viewYear);
+        yrLbl.style.cssText = 'font-size:14px;font-weight:700;color:#0f172a;';
+        header.appendChild(yBtn('‹', -1));
+        header.appendChild(yrLbl);
+        header.appendChild(yBtn('›', 1));
+        portal.appendChild(header);
+
+        var grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;';
+        shortMonths.forEach(function (mName, idx) {
+          var ms = viewYear + '-' + pad2(idx + 1);
+          var isSel = ms === selStr;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = mName;
+          btn.style.cssText =
+            'padding:8px 4px;border-radius:7px;font-size:12px;border:1px solid ' + (ms === curMonthStr && !isSel ? '#93c5fd' : 'transparent') + ';' +
+            'cursor:pointer;font-weight:' + (isSel ? '700' : '500') + ';' +
+            'background:' + (isSel ? '#00008A' : '#f8fafc') + ';color:' + (isSel ? '#ffffff' : '#0f172a') + ';';
+          btn.addEventListener('mousedown', function (ev) {
+            ev.preventDefault(); ev.stopPropagation();
+            closePortal();
+            emitControlChange(inputEl, ms);
+          });
+          grid.appendChild(btn);
+        });
+        portal.appendChild(grid);
+
+        var footer = document.createElement('div');
+        footer.style.cssText = 'display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;';
+        var clr = document.createElement('button');
+        clr.type = 'button'; clr.textContent = 'Clear';
+        clr.style.cssText = 'font-size:12px;font-weight:600;color:#64748b;background:none;border:none;cursor:pointer;';
+        clr.addEventListener('mousedown', function (ev) { ev.preventDefault(); ev.stopPropagation(); closePortal(); emitControlChange(inputEl, ''); });
+        var cur = document.createElement('button');
+        cur.type = 'button'; cur.textContent = 'This Month';
+        cur.style.cssText = 'font-size:12px;font-weight:700;color:#00008A;background:#EEF2FF;border:none;cursor:pointer;padding:4px 10px;border-radius:6px;';
+        cur.addEventListener('mousedown', function (ev) { ev.preventDefault(); ev.stopPropagation(); closePortal(); emitControlChange(inputEl, curMonthStr); });
+        footer.appendChild(clr);
+        footer.appendChild(cur);
+        portal.appendChild(footer);
+      }
+
+      renderMonths();
+      document.body.appendChild(portal);
+      activePortal = portal;
+      activeControl = inputEl;
+      positionPortal(portal, inputEl);
+    }
+
+    function openTimePortal(inputEl) {
+      if (!inputEl || inputEl.disabled || inputEl.readOnly) return;
+      if (activeControl === inputEl && activePortal) { closePortal(); return; }
+      closePortal();
+
+      var now = new Date();
+      var valMatch = /^(\d{2}):(\d{2})/.exec(inputEl.value || '');
+      var h24 = valMatch ? parseInt(valMatch[1], 10) : now.getHours();
+      var mVal = valMatch ? parseInt(valMatch[2], 10) : now.getMinutes();
+      var ampm = h24 >= 12 ? 'PM' : 'AM';
+      var h12 = h24 % 12 || 12;
+
+      var portal = document.createElement('div');
+      portal.id = 'verde-time-portal-menu';
+      portal.style.cssText =
+        'position:fixed;z-index:999999;background:#ffffff;color:#0f172a;width:230px;' +
+        'border:1px solid #cbd5e1;border-radius:12px;padding:10px;box-sizing:border-box;' +
+        'box-shadow:0 14px 34px rgba(15,23,42,0.18),0 2px 8px rgba(15,23,42,0.08);' +
+        'font-family:var(--font,Inter,sans-serif);user-select:none;';
+
+      function commitTime() {
+        var outH = h12 % 12;
+        if (ampm === 'PM') outH += 12;
+        emitControlChange(inputEl, pad2(outH) + ':' + pad2(mVal));
+      }
+
+      function renderTime() {
+        portal.innerHTML = '';
+        var cols = document.createElement('div');
+        cols.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;height:184px;';
+
+        function makeCol(items, activeVal, onPick) {
+          var col = document.createElement('div');
+          col.style.cssText = 'overflow-y:auto;border:1px solid #f1f5f9;border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:2px;';
+          items.forEach(function (it) {
+            var isSel = it.val === activeVal;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = it.lbl;
+            btn.style.cssText =
+              'padding:5px 4px;border-radius:6px;font-size:12px;border:none;cursor:pointer;flex-shrink:0;' +
+              'font-weight:' + (isSel ? '700' : '500') + ';' +
+              'background:' + (isSel ? '#00008A' : 'transparent') + ';color:' + (isSel ? '#ffffff' : '#0f172a') + ';';
+            if (isSel) btn.dataset.selected = '1';
+            btn.addEventListener('mousedown', function (ev) {
+              ev.preventDefault(); ev.stopPropagation();
+              onPick(it.val);
+            });
+            col.appendChild(btn);
+          });
+          return col;
+        }
+
+        var hrs = [];
+        for (var i = 1; i <= 12; i++) hrs.push({ val: i, lbl: pad2(i) });
+        var mins = [];
+        for (var j = 0; j < 60; j++) mins.push({ val: j, lbl: pad2(j) });
+        var aps = [{ val: 'AM', lbl: 'AM' }, { val: 'PM', lbl: 'PM' }];
+
+        cols.appendChild(makeCol(hrs, h12, function (v) { h12 = v; commitTime(); renderTime(); }));
+        cols.appendChild(makeCol(mins, mVal, function (v) { mVal = v; commitTime(); renderTime(); }));
+        cols.appendChild(makeCol(aps, ampm, function (v) { ampm = v; commitTime(); renderTime(); }));
+        portal.appendChild(cols);
+
+        var footer = document.createElement('div');
+        footer.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;';
+        var nowBtn = document.createElement('button');
+        nowBtn.type = 'button'; nowBtn.textContent = 'Now';
+        nowBtn.style.cssText = 'font-size:12px;font-weight:700;color:#00008A;background:#EEF2FF;border:none;cursor:pointer;padding:4px 10px;border-radius:6px;';
+        nowBtn.addEventListener('mousedown', function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          var d = new Date();
+          h24 = d.getHours(); mVal = d.getMinutes(); ampm = h24 >= 12 ? 'PM' : 'AM'; h12 = h24 % 12 || 12;
+          commitTime(); closePortal();
+        });
+        var doneBtn = document.createElement('button');
+        doneBtn.type = 'button'; doneBtn.textContent = 'Done';
+        doneBtn.style.cssText = 'font-size:12px;font-weight:700;color:#ffffff;background:#00008A;border:none;cursor:pointer;padding:4px 12px;border-radius:6px;';
+        doneBtn.addEventListener('mousedown', function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          commitTime(); closePortal();
+        });
+        footer.appendChild(nowBtn);
+        footer.appendChild(doneBtn);
+        portal.appendChild(footer);
+
+        setTimeout(function () {
+          portal.querySelectorAll('[data-selected="1"]').forEach(function (el) {
+            if (el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+          });
+        }, 0);
+      }
+
+      renderTime();
+      document.body.appendChild(portal);
+      activePortal = portal;
+      activeControl = inputEl;
+      positionPortal(portal, inputEl);
+    }
+
+    document.addEventListener('mousedown', function (e) {
+      if (activePortal && activePortal.contains(e.target)) return;
+      var target = e.target;
+      var sel = target && target.closest ? target.closest('select') : null;
+      var inp = target && target.closest ? target.closest('input') : null;
+      var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 768;
+
+      if (sel) {
+        if (isCoarse || sel.disabled || sel.multiple || (sel.size && sel.size > 1)) {
+          closePortal();
+          return;
+        }
+        e.preventDefault();
+        try { sel.focus(); } catch (err) {}
+        openSelectPortal(sel);
+        return;
+      }
+
+      if (inp && (inp.type === 'date' || inp.type === 'month' || inp.type === 'time')) {
+        if (isCoarse || inp.disabled || inp.readOnly) {
+          closePortal();
+          return;
+        }
+        e.preventDefault();
+        try { inp.focus(); } catch (err) {}
+        if (inp.type === 'date') openDatePortal(inp);
+        else if (inp.type === 'month') openMonthPortal(inp);
+        else openTimePortal(inp);
+        return;
+      }
+
+      if (activePortal) closePortal();
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && activePortal) closePortal();
+    });
+    window.addEventListener('resize', closePortal);
+    document.addEventListener('scroll', function (e) {
+      if (activePortal && !activePortal.contains(e.target)) closePortal();
+    }, true);
+  })();
 
   // Execute immediately to inject layout before first paint!
   window.VERDE_COMPONENTS.render();

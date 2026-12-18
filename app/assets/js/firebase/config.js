@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   'use strict';
 
   var firebaseConfig = {
@@ -23,17 +23,13 @@
     
     // Make auth and db accessible
     window.verdeAuth = firebase.auth();
-    window.verdeDb = firebase.firestore();
-    
-    // Enable offline persistence for Firestore
-    window.verdeDb.enablePersistence({ synchronizeTabs: true })
-      .catch(function(err) {
-        if (err.code == 'failed-precondition') {
-          console.warn('Multiple tabs open, offline persistence enabled in first tab only');
-        } else if (err.code == 'unimplemented') {
-          console.warn('Browser does not support offline persistence');
-        }
-      });
+    if (typeof firebase.firestore === 'function') {
+      window.verdeDb = firebase.firestore();
+      window.verdeFirestore = window.verdeDb; // Alias used by service.js sync engine
+      
+      // Supabase is the primary PostgreSQL realtime database for Verde OS.
+      // Firestore synchronizeTabs persistence is disabled to prevent multi-megabyte localStorage mutation bloat.
+    }
       
     console.log("[VERDE OS] Firebase Foundation Connected");
   } catch (error) {

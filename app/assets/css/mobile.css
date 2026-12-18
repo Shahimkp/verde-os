@@ -1,0 +1,1100 @@
+/* ==========================================================================
+   VERDE LABS — COMPREHENSIVE MOBILE OPTIMIZATION SYSTEM
+   Native App Feel: Touch Ergonomics, Fluid Typography, Container Sizing,
+   Card Layouts, Bottom Navigation, Safe Areas, Scroll Snap, Micro-animations
+   ========================================================================== */
+
+/* ─────────────────────────────────────────────────────────────────────────
+   0. SAFE BASE RESETS (all viewports)
+   ───────────────────────────────────────────────────────────────────────── */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Touch-specific resets — ONLY on mobile */
+@media (max-width: 768px) {
+  *, *::before, *::after {
+    -webkit-tap-highlight-color: transparent;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    overscroll-behavior-y: none;
+  }
+  .shell-container {
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   0B. TABLET & SMALL DESKTOP BREAKPOINT (<= 1024px)
+   Keep identical two-tier header + nav strip scaled for tablet screens
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .app-topbar, .page-header {
+    height: 48px;
+    padding: 0 14px;
+  }
+  .topbar-date {
+    display: none !important;
+  }
+  .verde-top-nav-tabs {
+    padding: 0 14px;
+    gap: 14px;
+    min-height: 36px;
+  }
+  .top-nav-item {
+    font-size: 12.5px;
+    padding: 8px 2px 6px;
+  }
+  .app-sidebar, .sidebar {
+    z-index: 1400;
+  }
+  .sidebar-backdrop {
+    z-index: 1350;
+  }
+  /* Collapse 4-6 col inline grids to clean 2 columns on tablet */
+  [style*="grid-template-columns: repeat(4"],
+  [style*="grid-template-columns:repeat(4"],
+  [style*="grid-template-columns: repeat(5"],
+  [style*="grid-template-columns:repeat(5"],
+  [style*="grid-template-columns: repeat(6"],
+  [style*="grid-template-columns:repeat(6"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   1. MOBILE BREAKPOINT (<= 768px)
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+
+  /* Shell & Content Padding */
+  .app-content, .content-wrap {
+    padding: 14px 12px calc(74px + env(safe-area-inset-bottom, 0px)) 12px !important;
+    max-width: 100% !important;
+  }
+
+  /* Topbar: Same two-tier structure, compact mobile proportions */
+  .app-topbar, .page-header {
+    height: auto;
+    min-height: 48px;
+    padding: max(6px, env(safe-area-inset-top, 0px)) 12px 6px 12px;
+    border-bottom: 1px solid var(--border);
+    background-color: var(--surface);
+  }
+  .topbar-left { gap: 8px; flex: 1; min-width: 0; overflow: hidden; }
+  .topbar-brand { gap: 6px; flex-shrink: 0; }
+  .topbar-brand-logo { width: 24px; height: 24px; border-radius: 6px; }
+  .topbar-brand-name { font-size: 12px; }
+  .topbar-brand-sep { height: 14px; }
+  .topbar-page {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    max-width: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-1);
+  }
+  .topbar-right { gap: 5px; flex-shrink: 0; }
+  .topbar-att-pill {
+    padding: 0 8px !important;
+    height: 32px !important;
+    min-width: 32px;
+    border-radius: 9px !important;
+    gap: 4px;
+    justify-content: center;
+  }
+  .topbar-att-pill .att-pill-text { display: none !important; }
+  .topbar-att-pill .att-dot { margin-right: 0 !important; }
+  .topbar-att-pill svg { margin-right: 0 !important; }
+  .tb-btn, .topbar-ai, .tb-avatar, .mobile-toggle {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: 9px;
+  }
+  .topbar-search {
+    width: 32px; height: 32px; padding: 0;
+    border-radius: 9px; justify-content: center; flex-shrink: 0;
+  }
+  .topbar-search span, .topbar-search kbd, .topbar-date { display: none !important; }
+  .topbar-ai span { display: none; }
+  .topbar-ai { padding: 0; width: 32px; justify-content: center; }
+  .sidebar-collapse-btn { display: none !important; }
+  .app-statusbar { display: none !important; }
+
+  .verde-top-nav-tabs {
+    padding: 0 12px;
+    gap: 12px;
+    min-height: 35px;
+  }
+  .top-nav-item {
+    font-size: 12px;
+    padding: 7px 2px 5px;
+  }
+  .global-search-kbd { display: none !important; }
+
+  /* Bottom Navigation */
+  .mobile-bottom-nav {
+    display: flex !important;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: calc(52px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background-color: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 20px rgba(0,0,0,0.06);
+    z-index: 150;
+    align-items: stretch;
+    justify-content: space-around;
+  }
+  .mobile-nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 2px; font-size: 9.5px; font-weight: 600;
+    letter-spacing: 0.01em; color: var(--text-3);
+    padding: 4px 2px; border: none; background: none;
+    cursor: pointer; transition: color 200ms ease, transform 150ms ease;
+    -webkit-tap-highlight-color: transparent; position: relative;
+  }
+  .mobile-nav-item svg {
+    width: 19px; height: 19px; stroke-width: 1.75;
+    transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .mobile-nav-item.active { color: var(--primary); font-weight: 700; }
+  .mobile-nav-item.active svg { transform: scale(1.12); }
+  .mobile-nav-item.active::before {
+    content: ''; position: absolute; top: 0; left: 50%;
+    transform: translateX(-50%); width: 28px; height: 3px;
+    background: var(--primary); border-radius: 0 0 3px 3px;
+  }
+  .mobile-nav-item:active svg { transform: scale(0.88); }
+
+  /* Sidebar Drawer */
+  .app-sidebar, .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0;
+    width: 300px; max-width: 88vw;
+    transform: translateX(-100%);
+    box-shadow: 4px 0 32px rgba(0,0,0,0.12);
+    z-index: 1400;
+    transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-right: none; overflow-y: auto;
+    overscroll-behavior: contain; padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top, 16px));
+  }
+  .shell-container.sidebar-open .app-sidebar,
+  .shell-container.sidebar-open .sidebar { transform: translateX(0); }
+  .sidebar-backdrop {
+    display: block; position: fixed; inset: 0;
+    background: rgba(15,23,42,0.5); backdrop-filter: blur(4px);z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity 300ms ease;
+  }
+  .shell-container.sidebar-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
+  .sidebar-backdrop { z-index: 1350 !important; }
+  .sidebar-item, .nav-item {
+    min-height: 46px; font-size: 14px;
+    padding: 12px 14px; border-radius: 10px; gap: 14px;
+  }
+  .sidebar-item svg, .nav-item svg { width: 20px; height: 20px; }
+
+  /* Typography */
+  .ws-title, .view-title, .premium-header-title { font-size: 20px !important; letter-spacing: -0.02em; line-height: 1.2; }
+  .mc-hero-greeting { font-size: 22px !important; letter-spacing: -0.02em; }
+  .mc-section-title, .ws-section-title { font-size: 16px !important; font-weight: 800; }
+  .premium-header-desc, .ws-desc { font-size: 13px !important; }
+
+  /* Module Headers */
+  .module-page-header, .premium-header, .ws-header-top {
+    flex-direction: column; align-items: flex-start; gap: 12px; padding-bottom: 16px;
+  }
+  .top-actions, .ws-actions-left, .ws-actions-right, .ws-meta-group {
+    flex-wrap: wrap; gap: 8px; width: 100%;
+  }
+  .top-actions .btn, .ws-actions-right .btn, .ws-action-bar .btn {
+    flex: 1; min-width: 100px; justify-content: center; height: 42px; font-size: 13px;
+  }
+  .premium-toolbar {
+    flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px;
+  }
+  .premium-toolbar-group { width: 100%; gap: 8px; flex-wrap: wrap; }
+  .premium-toolbar-group .btn { flex: 1; justify-content: center; }
+  .ws-action-bar {
+    flex-direction: column; align-items: flex-start; gap: 10px;
+    padding: 12px 14px; border-radius: 12px;
+  }
+  .filter-select, select.filter-select {
+    height: 42px; font-size: 14px; padding: 0 12px;
+    border-radius: 10px; width: 100%;
+  }
+
+  /* Cards */
+  .card, .mc-card, .premium-kpi-card, .fin-box, .rep-box, .ws-box,
+  .mkt-box, .task-box, .proj-card, .crm-lead-card, .crm-kcard,
+  .team-dir-card, .perf-card, .surface-card, .mc-health-card,
+  .mc-project-card, .mc-perf-card, .team-alloc-card, .milestone-card {
+    padding: 16px; border-radius: 14px;
+  }
+
+  /* KPI Grids: 2-column */
+  .premium-kpi-grid, .proj-kpi-grid, .crm-kpi-grid, .crm-kcard-grid,
+  .team-kpi-grid, .fin-kpi-grid, .fin-quick-grid, .task-kpi-grid,
+  .ws-kpi-grid, .mkt-kpi-grid, .mc-kpi-grid, .rep-kpi-grid,
+  .team-alloc-grid, .milestones-grid, .mc-hero-stats, .mc-health-grid,
+  .mc-mission-stats {
+    grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .premium-kpi-value, .mc-health-value { font-size: 22px !important; font-weight: 800; }
+  .premium-kpi-label, .mc-health-label, .mc-stat-label { font-size: 11px; }
+
+  /* Dashboard Hero */
+  .mc-hero { padding: 20px; border-radius: 16px; }
+  .mc-hero-date { font-size: 13px; margin-bottom: 16px; }
+  .mc-hero-ai { padding: 12px; gap: 12px; border-radius: 10px; }
+  .mc-hero-ai-text { font-size: 12px; }
+
+  /* Mission Card */
+  .mc-mission-card { flex-direction: column; align-items: center; gap: 20px; padding: 20px; }
+  .mc-progress-ring { width: 120px; height: 120px; }
+  .mc-progress-pct { font-size: 24px !important; }
+  .mc-mission-stats { grid-template-columns: 1fr 1fr; width: 100%; gap: 12px; }
+  .mc-mstat-value { font-size: 18px !important; }
+
+  /* Projects */
+  .mc-projects-list { grid-template-columns: 1fr; gap: 10px; }
+  .mc-project-card { padding: 16px; }
+
+  /* Dashboard layout */
+  .mc-dashboard-layout { grid-template-columns: 1fr !important; gap: 24px; }
+  .mc-sidebar-pull { display: none !important; }
+  .mc-right-sidebar {
+    position: static !important; height: auto !important;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 24px; margin-top: 0; overflow: visible;
+  }
+
+  /* Performance Grid */
+  .mc-performance-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mc-perf-avatar { width: 40px; height: 40px; font-size: 14px; }
+
+  /* Spacing */
+  .mc-main-content { gap: 32px !important; }
+  .premium-module-layout { gap: 32px !important; }
+  .premium-section { gap: 16px !important; }
+  .mc-section-head { margin-bottom: 14px; flex-direction: row; align-items: center; justify-content: space-between; }
+
+  /* Tables */
+  .table-container, .table-enterprise-wrap, .task-table-container,
+  .crm-table-container, .fin-table-container, .rep-table-container,
+  .ws-table-container, .mkt-table-container, .team-table-container,
+  .premium-table-container {
+    border-radius: 14px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-enterprise th, .premium-table th {
+    padding: 12px 16px; font-size: 10px; white-space: nowrap;
+  }
+  .table-enterprise td, .premium-table td { padding: 12px 16px; font-size: 13px; }
+
+  /* Kanban */
+  .crm-kanban-board {
+    display: flex; gap: 12px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px; padding-left: 2px; padding-right: 2px;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .crm-kanban-board::-webkit-scrollbar { display: none; }
+  .crm-kanban-col {
+    flex: 0 0 calc(85vw - 28px); max-width: 320px;
+    scroll-snap-align: start; border-radius: 14px;
+    padding: 14px; min-height: 360px;
+  }
+
+  /* Forms & Inputs */
+  .form-input, .form-select, .form-textarea, .form-date,
+  .modal-content input[type="text"], .modal-content input[type="email"],
+  .modal-content input[type="password"], .modal-content input[type="number"],
+  .modal-content input[type="date"], .modal-content input[type="tel"],
+  .modal-content select, .modal-content textarea,
+  .cm-form input[type="text"], .cm-form input[type="email"],
+  .cm-form select, .cm-form textarea,
+  .gs-inp, .ai-setting-inp {
+    font-size: 16px !important;
+    min-height: 40px;
+    height: auto;
+    border-radius: 10px;
+    padding: 8px 12px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .form-textarea, textarea {
+    height: auto; min-height: 92px; padding: 10px 12px;
+  }
+  .form-label, .premium-label { font-size: 12.5px; font-weight: 600; }
+  .premium-form-group { margin-bottom: 14px; }
+  .premium-form-actions {
+    flex-direction: column; gap: 10px; margin-top: 16px; padding-top: 14px;
+  }
+  .premium-form-actions .btn {
+    width: 100%; justify-content: center; height: 42px; font-size: 14px;
+  }
+
+  /* Universal inline grid & min-width overflow guards (preserves 7-day calendars & small month pickers) */
+  [style*="grid-template-columns"]:not(.mc-cal-grid):not([style*="repeat(7"]):not(#fin-picker-months-container):not(#task-cal-days):not(.no-mobile-stack) {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  main, .card, .mc-card, .cm-card, .fin-box, .rep-box, .ws-box, .mkt-box, .task-box, .proj-box {
+    min-width: 0;
+  }
+
+  /* Modals & Drawers: Above bottom-nav and sticky header */
+  .modal-overlay, .modal {
+    align-items: flex-end;
+    padding: 0;
+    z-index: 1500 !important;
+  }
+  .modal-content, .modal-lg, .modal-sm {
+    width: 100% !important; max-width: 100% !important;
+    max-height: 90dvh; max-height: 90vh;
+    height: auto !important;
+    overflow-y: auto;
+    border-radius: 18px 18px 0 0 !important;
+    padding: 18px 14px;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .modal-content::before, .modal-lg::before, .modal-sm::before {
+    content: ''; display: block;
+    width: 36px; height: 4px; background: var(--border);
+    border-radius: 2px; margin: 0 auto 14px;
+  }
+  .v-drawer-backdrop { z-index: 1440 !important; }
+  .v-drawer-panel { width: min(400px, 100vw) !important; max-width: 100vw !important; z-index: 1450 !important; }
+
+  /* Buttons */
+  .btn { min-height: 36px; border-radius: 9px; font-size: 13px; }
+  .btn-lg { height: 44px; padding: 0 18px; font-size: 14px; border-radius: 11px; }
+  .btn-sm { height: 32px; padding: 0 10px; font-size: 12px; }
+  .btn:active, .card:active { transform: scale(0.97) !important; transition-duration: 80ms !important; }
+
+  /* Badges */
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+
+  /* Activity / List Items */
+  .mc-activity-item { gap: 12px; padding: 14px 0; }
+  .mc-activity-text { font-size: 13px; }
+  .mc-approval-item { gap: 10px; padding: 14px 0; flex-wrap: wrap; }
+  .mc-approval-actions { width: 100%; gap: 8px; }
+  .mc-btn-sm { flex: 1; justify-content: center; height: 36px; font-size: 13px; text-align: center; }
+  .mkt-campaign-item, .task-item, .rep-item, .pend-item, .task-list-item {
+    flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px;
+  }
+
+  /* Grids: Single Column */
+  .proj-grid, .ws-dept-grid, .ws-int-grid, .team-dir-grid,
+  .mkt-social-grid, .perf-grid, .grid-4 { grid-template-columns: 1fr; gap: 10px; }
+  .proj-half-grid, .crm-grid-half, .rep-half-grid, .fin-half-grid,
+  .ws-half-grid, .mkt-grid-2-1, .mc-grid-half, .ds-component-grid {
+    grid-template-columns: 1fr; gap: 14px;
+  }
+
+  /* Timeline */
+  .proj-timeline-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .proj-timeline-label { width: 100%; font-size: 12px; }
+  .proj-timeline-bar-bg { height: 28px; }
+
+  /* AI Hub */
+  .ai-floating-panel {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    right: 12px; width: calc(100vw - 24px);
+    max-width: 340px; border-radius: 16px;
+  }
+
+  /* Calendar */
+  .mc-cal-day { font-size: 11px; border-radius: 6px; }
+  .mc-sidebar-title { font-size: 14px; margin-bottom: 12px; }
+
+  /* Workspace Header */
+  .ws-header { gap: 12px; margin-bottom: 16px; padding-bottom: 14px; }
+  .ws-icon-box { width: 40px; height: 40px; }
+  .ws-title-group { gap: 12px; }
+  .ws-breadcrumb { font-size: 11px; }
+
+  /* Footer */
+  .ws-footer { flex-direction: column; gap: 8px; text-align: center; margin-top: 32px; padding-top: 16px; }
+
+  /* Empty States */
+  .empty-state, .ws-empty-state { padding: 32px 16px; }
+  .empty-state-icon { width: 48px; height: 48px; }
+  .empty-state-title { font-size: 15px; }
+  .empty-state-desc { font-size: 12px; }
+  .skeleton-card { min-height: 80px; border-radius: 14px; }
+
+  /* Dropdowns */
+  .dropdown-menu {
+    max-width: calc(100vw - 24px) !important;
+    right: 0; left: auto;
+    top: 44px; border-radius: 12px;
+  }
+  .dropdown-item { padding: 10px 14px; font-size: 13.5px; min-height: 40px; }
+
+  /* Table overflow inside card/section boundaries (no horizontal page bleed) */
+  .table-container, .table-enterprise-wrap, .task-table-container,
+  .crm-table-container, .fin-table-container, .rep-table-container,
+  .ws-table-container, .mkt-table-container, .team-table-container,
+  .team-table-scroll, .ai-table-container, .premium-table-container {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Toast positioning */
+  .verde-toast, #verde-toast-container, .toast-container {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important; left: 12px !important; right: 12px !important;
+    width: auto !important; max-width: calc(100vw - 24px) !important;
+  }
+  .toast, .verde-toast { border-radius: 12px; font-size: 13px; padding: 12px 16px; }
+
+  /* Avatar stacks */
+  .mc-avatars .mc-avatar { width: 22px; height: 22px; font-size: 8px; margin-left: -5px; }
+
+  /* FAB */
+  .fab-add {
+    position: fixed; right: 16px;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 138, 0.35);
+    z-index: 140; border: none; cursor: pointer;
+    transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
+  }
+  .fab-add:active { transform: scale(0.9); box-shadow: 0 2px 10px rgba(0, 0, 138, 0.2); }
+  .fab-add svg { width: 24px; height: 24px; }
+
+  /* No hover lift on mobile */
+  .card:hover, .surface-card:hover, .proj-card:hover, .crm-lead-card:hover,
+  .mc-card:hover, .fin-box:hover, .mc-project-card:hover, .premium-kpi-card:hover {
+    transform: none; box-shadow: var(--shadow-sm);
+  }
+  .btn:hover, .ds-btn:hover { transform: none; box-shadow: none; }
+  .sidebar-item:hover, .nav-item:hover { transform: none; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   2. SMALL MOBILE (<= 480px)
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .app-content, .content-wrap {
+    padding: 12px 10px calc(68px + env(safe-area-inset-bottom, 0px)) 10px !important;
+  }
+  .app-topbar, .page-header {
+    padding: max(6px, env(safe-area-inset-top, 0px)) 10px 6px 10px;
+    min-height: 46px;
+  }
+  .topbar-brand-name { display: none; }
+  .topbar-page { font-size: 13px; }
+  .topbar-right { gap: 4px; }
+  .tb-btn, .topbar-ai, .tb-avatar, .topbar-search, .mobile-toggle, .topbar-att-pill {
+    width: 30px !important; height: 30px !important;
+    min-width: 30px !important; min-height: 30px !important;
+    padding: 0 !important;
+  }
+
+  .premium-kpi-grid, .proj-kpi-grid, .crm-kpi-grid, .fin-kpi-grid,
+  .task-kpi-grid, .mc-kpi-grid, .rep-kpi-grid, .mc-hero-stats,
+  .mc-health-grid, .mc-mission-stats, .mc-performance-grid {
+    grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .premium-kpi-card, .mc-health-card, .mc-hero-stat-card { padding: 12px 10px; }
+  .premium-kpi-value { font-size: 19px !important; }
+  .mc-hero { padding: 14px; }
+  .mc-hero-greeting { font-size: 19px !important; }
+  .mc-progress-ring { width: 108px; height: 108px; }
+  .mc-card, .card, .proj-card { padding: 13px; border-radius: 12px; }
+  .btn-lg { height: 42px; font-size: 13.5px; }
+  .btn { min-height: 36px; font-size: 12.5px; }
+  .ws-title, .view-title, .premium-header-title { font-size: 17px !important; }
+  .mc-section-title { font-size: 14.5px !important; }
+  .crm-kanban-col { flex: 0 0 84vw; }
+  .modal-content, .modal-lg, .modal-sm {
+    max-height: 92dvh; max-height: 92vh;
+    padding: 14px 12px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .team-alloc-grid, .milestones-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mobile-bottom-nav { height: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-nav-item { font-size: 9.5px; gap: 3px; padding: 6px 2px; }
+  .mobile-nav-item svg { width: 19px; height: 19px; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   3. TINY SCREENS (<= 375px)
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 375px) {
+  .app-content, .content-wrap {
+    padding: 10px 8px calc(64px + env(safe-area-inset-bottom, 0px)) 8px !important;
+  }
+  .topbar-page { font-size: 12.5px; }
+  .mc-hero-stats, .mc-performance-grid {
+    grid-template-columns: 1fr; gap: 8px;
+  }
+  .premium-kpi-grid, .mc-health-grid {
+    grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .premium-kpi-card, .mc-hero-stat-card { padding: 11px 9px; border-radius: 10px; }
+  .premium-kpi-value { font-size: 17px !important; }
+  .mc-hero-greeting { font-size: 17px !important; }
+  .mc-hero { padding: 12px; border-radius: 12px; }
+  .card, .mc-card { padding: 11px; border-radius: 11px; }
+  .crm-kanban-col { flex: 0 0 86vw; }
+  .ws-title, .view-title { font-size: 16px !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   4. AUTH PAGE MOBILE
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* Hide bottom navigation bar completely on mobile for login / auth page */
+  body.auth-page .mobile-bottom-nav,
+  .auth-page .mobile-bottom-nav,
+  body:has(.auth-shell) .mobile-bottom-nav,
+  body:has(#authShell) .mobile-bottom-nav,
+  .auth-shell ~ .mobile-bottom-nav,
+  .auth-shell + .mobile-bottom-nav,
+  #authShell ~ .mobile-bottom-nav {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    opacity: 0 !important;
+  }
+
+  .auth-shell { flex-direction: column; min-height: 100dvh; }
+  .auth-left { display: none !important; }
+  .auth-right {
+    flex: 1; padding: 32px 20px;
+    padding-top: max(40px, env(safe-area-inset-top, 40px));
+    padding-bottom: max(32px, env(safe-area-inset-bottom, 32px));
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .auth-box { width: 100% !important; max-width: 100% !important; padding: 0; box-shadow: none; border: none; }
+  .auth-logo { margin-bottom: 20px; }
+  .auth-logo-name { font-size: 20px; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   5. LANDSCAPE PHONE
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-height: 500px) and (orientation: landscape) {
+  .mobile-bottom-nav { display: none !important; }
+  .app-content, .content-wrap { padding-bottom: 16px !important; }
+  .app-topbar, .page-header { min-height: 48px; }
+  .mc-hero { padding: 16px; }
+  .mc-hero-greeting { font-size: 18px !important; }
+  .mc-hero-date { margin-bottom: 12px; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   6. DARK THEME MOBILE
+   ───────────────────────────────────────────────────────────────────────── */
+[data-theme="dark"] .mobile-bottom-nav { box-shadow: 0 -2px 20px rgba(0,0,0,0.3); }
+[data-theme="dark"] .mc-hero { background: linear-gradient(135deg, var(--surface) 0%, var(--bg-subtle) 100%); }
+[data-theme="dark"] .modal-content, [data-theme="dark"] .modal-lg, [data-theme="dark"] .modal-sm { border-top: 1px solid var(--border); }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   7. HORIZONTAL SCROLL SNAP UTILITY
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .h-scroll-snap {
+    display: flex; gap: 12px; overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px; scroll-padding-left: 14px;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .h-scroll-snap::-webkit-scrollbar { display: none; }
+  .h-scroll-snap > * { scroll-snap-align: start; flex-shrink: 0; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   8. HEROUI MEDIUM-DENSITY & BLENDED UI SCALE (ALL PAGES)
+   Normalizes module headers, KPI grids, quick actions, icon boxes, and
+   SVGs after page-local style.css so every module blends seamlessly.
+   ───────────────────────────────────────────────────────────────────────── */
+.adm-layout, .ai-layout, .crm-layout, .fin-layout, .mkt-layout,
+.mywork-layout, .projects-layout, .rep-layout, .tasks-layout,
+.team-layout, .ws-layout, .set-layout, .wiz-layout {
+  padding-bottom: 32px;
+}
+
+.adm-header, .ai-header, .crm-header, .fin-header, .mkt-header,
+.my-header, .proj-header, .rep-header, .task-header,
+.team-header, .ws-header, .set-header, .wiz-header, .chat-page-header {
+  margin-bottom: 18px;
+}
+
+.adm-header-title, .ai-header-title, .crm-header-title, .fin-header-title,
+.mkt-header-title, .my-header-title, .proj-header-title, .rep-header-title,
+.task-header-title, .team-header-title, .ws-header-title, .set-header-title,
+.chat-page-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 3px;
+}
+
+.adm-header-desc, .ai-header-desc, .crm-header-desc, .fin-header-desc,
+.mkt-header-desc, .my-header-desc, .proj-header-desc, .rep-header-desc,
+.task-header-desc, .team-header-desc, .ws-header-desc, .set-header-desc {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.adm-kpi-grid, .ai-kpi-grid, .crm-kpi-grid, .fin-kpi-grid,
+.mkt-kpi-grid, .my-kpi-grid, .proj-kpi-grid, .rep-kpi-grid,
+.task-kpi-grid, .team-kpi-grid, .ws-kpi-grid {
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.adm-kpi-card, .ai-kpi-card, .crm-kpi-card, .fin-kpi-card,
+.mkt-kpi-card, .my-kpi-card, .proj-kpi-card, .rep-kpi-card,
+.task-kpi-card, .team-kpi-card, .ws-kpi-card {
+  padding: 13px 15px;
+  border-radius: 12px;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.adm-kpi-val, .crm-kpi-value, .fin-kpi-value, .mkt-kpi-value,
+.my-kpi-value, .proj-kpi-value, .rep-kpi-value, .task-kpi-value,
+.team-kpi-value, .ws-kpi-value {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.adm-kpi-label, .crm-kpi-label, .fin-kpi-label, .mkt-kpi-label,
+.my-kpi-label, .proj-kpi-label, .rep-kpi-label, .task-kpi-label,
+.team-kpi-label, .ws-kpi-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.ai-section, .crm-section, .fin-section, .mkt-section,
+.my-section, .proj-section, .rep-section, .task-section,
+.team-section, .ws-section, .set-section {
+  margin-bottom: 24px;
+}
+
+.ai-section-header, .crm-section-header, .fin-section-header,
+.mkt-section-header, .my-section-header, .proj-section-header,
+.rep-section-header, .team-section-header, .ws-section-header,
+.set-section-header, .section-header {
+  margin-bottom: 12px;
+}
+
+.adm-card-title, .ai-section-title, .ai-box-title, .crm-section-title,
+.fin-box-title, .mkt-section-title, .mkt-box-title, .my-section-title,
+.my-box-title, .proj-section-title, .rep-chart-title, .task-box-title,
+.team-section-title, .ws-section-title, .ws-box-title, .set-section-title,
+.set-box-title, .section-title {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.adm-card, .fin-box, .rep-chart-card, .ws-box, .mkt-box, .set-card, .wiz-card {
+  padding: 15px 16px;
+  border-radius: 13px;
+}
+
+.fin-quick-grid {
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.fin-quick-card, .quick-card, .rep-cat-card, .rep-export-card, .ai-tool-card {
+  padding: 11px 13px;
+  border-radius: 11px;
+  gap: 10px;
+}
+
+.fin-quick-icon, .quick-icon, .rep-cat-icon, .rep-export-icon,
+.ai-item-icon, .ai-tool-icon, .mkt-kpi-icon, .mkt-social-icon,
+.my-icon, .task-icon, .perf-icon, .adm-kpi-icon-wrap,
+.set-profile-icon, .ws-profile-icon, .t-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.fin-quick-icon svg, .quick-icon svg, .rep-cat-icon svg, .rep-export-icon svg,
+.ai-item-icon svg, .ai-tool-icon svg, .mkt-kpi-icon svg, .mkt-social-icon svg,
+.my-icon svg, .task-icon svg, .perf-icon svg, .adm-kpi-icon-wrap svg,
+.set-profile-icon svg, .ws-profile-icon svg, .t-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ai-search, .crm-search, .fin-search, .my-search,
+.proj-search, .rep-search, .task-search, .team-search,
+.ws-search, .set-search, .chat-search {
+  padding: 5px 10px;
+  min-height: 34px;
+  border-radius: 10px;
+  width: 215px;
+  background-color: var(--bg-2, #F4F4F5);
+  border-color: var(--border, #E4E4E7);
+}
+
+.ai-search svg, .crm-search svg, .fin-search svg, .my-search svg,
+.proj-search svg, .rep-search svg, .task-search svg, .team-search svg,
+.ws-search svg, .set-search svg, .chat-search svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ai-search input, .crm-search input, .fin-search input, .my-search input,
+.proj-search input, .rep-search input, .task-search input, .team-search input,
+.ws-search input, .set-search input, .chat-search input {
+  font-size: 12.5px;
+  min-height: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.team-avatar-lg, .set-profile-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+}
+
+.proj-card, .team-dir-card, .perf-card, .ws-dept-card, .task-card {
+  padding: 14px;
+  border-radius: 12px;
+}
+
+@media (max-width: 768px) {
+  .ai-search, .crm-search, .fin-search, .my-search,
+  .proj-search, .rep-search, .task-search, .team-search,
+  .ws-search, .set-search, .chat-search {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    border-radius: 9px !important;
+  }
+  .ai-search input, .crm-search input, .fin-search input, .my-search input,
+  .proj-search input, .rep-search input, .task-search input, .team-search input,
+  .ws-search input, .set-search input, .chat-search input {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    font-size: 13px !important;
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────
+     9. MOBILE FILES-STYLE COMPACT CONTAINER DENSITY (<= 768px & <= 480px)
+     Overrides desktop spacing after Section 8 so containers fit densely
+     without excessive vertical scrolling.
+     ─────────────────────────────────────────────────────────────────────── */
+  .app-content, .content-wrap {
+    padding: 10px 10px calc(62px + env(safe-area-inset-bottom, 0px)) 10px !important;
+  }
+
+  /* Tight module headers & action toolbars */
+  .adm-layout, .ai-layout, .crm-layout, .fin-layout, .mkt-layout,
+  .mywork-layout, .projects-layout, .rep-layout, .tasks-layout,
+  .team-layout, .ws-layout, .set-layout, .wiz-layout, .cm-layout {
+    padding-bottom: 16px !important;
+  }
+
+  .adm-header, .ai-header, .crm-header, .fin-header, .mkt-header,
+  .my-header, .proj-header, .rep-header, .task-header,
+  .team-header, .ws-header, .set-header, .wiz-header, .cm-header,
+  .chat-page-header {
+    margin-bottom: 10px !important;
+    padding-bottom: 8px !important;
+    gap: 8px !important;
+  }
+
+  .adm-header-title, .ai-header-title, .crm-header-title, .fin-header-title,
+  .mkt-header-title, .my-header-title, .proj-header-title, .rep-header-title,
+  .task-header-title, .team-header-title, .ws-header-title, .set-header-title,
+  .cm-header-title, .chat-page-title,
+  .ws-title, .view-title, .premium-header-title {
+    font-size: 16.5px !important;
+    line-height: 1.2 !important;
+    margin-bottom: 2px !important;
+  }
+
+  .adm-header-desc, .ai-header-desc, .crm-header-desc, .fin-header-desc,
+  .mkt-header-desc, .my-header-desc, .proj-header-desc, .rep-header-desc,
+  .task-header-desc, .team-header-desc, .ws-header-desc, .set-header-desc,
+  .cm-header-desc, .premium-header-desc, .ws-desc {
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* Compact toolbar chips/buttons instead of oversized full-width stacks */
+  .adm-toolbar, .ai-toolbar, .crm-toolbar, .fin-toolbar, .mkt-toolbar,
+  .my-toolbar, .proj-toolbar, .rep-toolbar, .task-toolbar,
+  .team-toolbar, .ws-toolbar, .set-toolbar, .cm-toolbar {
+    gap: 6px !important;
+  }
+
+  .adm-toolbar .btn, .ai-toolbar .btn, .crm-toolbar .btn, .fin-toolbar .btn,
+  .mkt-toolbar .btn, .my-toolbar .btn, .proj-toolbar .btn, .rep-toolbar .btn,
+  .task-toolbar .btn, .team-toolbar .btn, .ws-toolbar .btn, .cm-toolbar .btn {
+    min-height: 31px !important;
+    height: 31px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+    border-radius: 8px !important;
+    flex: 0 1 auto !important;
+  }
+
+  .task-toolbar #btn-create-task {
+    width: auto !important;
+    flex: 1 1 auto !important;
+  }
+
+  .cm-status-pill {
+    height: 31px !important;
+    padding: 0 9px !important;
+    font-size: 11px !important;
+    border-radius: 8px !important;
+  }
+
+  /* Compact 2-column KPI & Quick Action Grids (cuts mobile scroll height in half) */
+  .adm-kpi-grid, .ai-kpi-grid, .crm-kpi-grid, .crm-kcard-grid,
+  .fin-kpi-grid, .fin-quick-grid, .mkt-kpi-grid, .my-kpi-grid,
+  .proj-kpi-grid, .rep-kpi-grid, .rep-cat-grid, .rep-export-grid,
+  .task-kpi-grid, .team-kpi-grid, .ws-kpi-grid, .cm-kpi-grid,
+  .mc-kpi-grid, .mc-health-grid, .mc-mission-stats, .quick-grid,
+  .premium-kpi-grid, .team-alloc-grid, .milestones-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 7px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .adm-kpi-card, .ai-kpi-card, .crm-kpi-card, .fin-kpi-card,
+  .mkt-kpi-card, .my-kpi-card, .proj-kpi-card, .rep-kpi-card,
+  .task-kpi-card, .team-kpi-card, .ws-kpi-card, .cm-kpi-card,
+  .mc-health-card, .mc-hero-stat-card, .premium-kpi-card {
+    padding: 9px 10px !important;
+    border-radius: 10px !important;
+    gap: 3px !important;
+    min-height: 0 !important;
+  }
+
+  .fin-quick-card, .quick-card, .rep-cat-card, .rep-export-card {
+    padding: 8px 10px !important;
+    border-radius: 10px !important;
+    gap: 8px !important;
+  }
+
+  .adm-kpi-val, .crm-kpi-value, .fin-kpi-value, .mkt-kpi-value,
+  .my-kpi-value, .proj-kpi-value, .rep-kpi-value, .task-kpi-value,
+  .team-kpi-value, .ws-kpi-value, .cm-kpi-value,
+  .premium-kpi-value, .mc-health-value {
+    font-size: 16.5px !important;
+    line-height: 1.15 !important;
+  }
+
+  .adm-kpi-label, .crm-kpi-label, .fin-kpi-label, .mkt-kpi-label,
+  .my-kpi-label, .proj-kpi-label, .rep-kpi-label, .task-kpi-label,
+  .team-kpi-label, .ws-kpi-label, .cm-kpi-label,
+  .premium-kpi-label, .mc-health-label, .mc-stat-label {
+    font-size: 9.5px !important;
+    letter-spacing: 0.03em !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Compact Sections, Cards & Box Containers */
+  .ai-section, .crm-section, .fin-section, .mkt-section,
+  .my-section, .proj-section, .rep-section, .task-section,
+  .team-section, .ws-section, .set-section, .section, .layout-section {
+    margin-bottom: 12px !important;
+  }
+
+  .ai-section-header, .crm-section-header, .fin-section-header,
+  .mkt-section-header, .my-section-header, .proj-section-header,
+  .rep-section-header, .team-section-header, .ws-section-header,
+  .set-section-header, .section-header, .mc-section-head {
+    margin-bottom: 8px !important;
+    gap: 6px !important;
+  }
+
+  .mc-main-content, .premium-module-layout, .mc-dashboard-layout, .mc-right-sidebar {
+    gap: 12px !important;
+  }
+
+  .mc-right-sidebar {
+    padding-top: 12px !important;
+  }
+
+  .card, .mc-card, .cm-card, .fin-box, .rep-box, .rep-chart-card,
+  .ws-box, .ws-card, .ws-dept-card, .ws-int-card, .mkt-box, .task-box,
+  .proj-card, .proj-box, .crm-lead-card, .crm-kcard, .team-dir-card,
+  .perf-card, .adm-card, .adm-member-card, .ai-tool-card, .ai-card,
+  .set-card, .set-box, .wiz-card, .mc-project-card, .mc-perf-card,
+  .surface-card, .team-alloc-card, .milestone-card {
+    padding: 10px 11px !important;
+    border-radius: 10px !important;
+    gap: 8px !important;
+  }
+
+  .task-box-header, .fin-box-header, .proj-box-header, .rep-box-header,
+  .my-box-header, .ws-box-header, .cm-card-head, .set-box-header,
+  .adm-card-header {
+    padding: 8px 11px !important;
+    margin-bottom: 6px !important;
+    min-height: 0 !important;
+  }
+
+  .adm-card-title, .ai-section-title, .ai-box-title, .crm-section-title,
+  .fin-box-title, .mkt-section-title, .mkt-box-title, .my-section-title,
+  .my-box-title, .proj-section-title, .rep-chart-title, .task-box-title,
+  .team-section-title, .ws-section-title, .ws-box-title, .set-section-title,
+  .set-box-title, .section-title, .cm-card-title, .mc-section-title {
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Compact Hero & Mission Progress Card */
+  .mc-hero {
+    padding: 12px !important;
+    border-radius: 11px !important;
+  }
+  .mc-hero-greeting { font-size: 16.5px !important; margin-bottom: 2px !important; }
+  .mc-hero-date { font-size: 11px !important; margin-bottom: 8px !important; }
+  .mc-hero-stats { grid-template-columns: repeat(2, 1fr) !important; gap: 7px !important; }
+  .mc-hero-ai { padding: 8px 10px !important; gap: 8px !important; font-size: 11px !important; }
+  .mc-mission-card { padding: 11px !important; gap: 10px !important; }
+  .mc-progress-ring { width: 80px !important; height: 80px !important; }
+  .mc-progress-pct { font-size: 17px !important; }
+  .mc-mstat-value { font-size: 15px !important; }
+
+  /* Compact List Rows, Focus Items, Timeline & Activity Items */
+  .task-list-item, .my-list-item, .mkt-campaign-item, .mkt-list-item,
+  .rep-item, .pend-item, .ws-list-item, .notif-feed-row, .adm-dos-item,
+  .proj-list-item {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  .mc-activity-item, .mc-approval-item {
+    padding: 7px 0 !important;
+    gap: 8px !important;
+  }
+
+  .mc-activity-text { font-size: 12px !important; }
+  .timeline, .notes-area { padding: 10px 11px !important; }
+
+  /* Compact Tabs, Charts, Kanban & Tables */
+  .crm-tabs, .fin-main-tabs, .mkt-main-tabs, .team-main-tabs,
+  .ai-tabs, .rep-tabs, .set-tabs, .cm-tabs, .ws-tabs {
+    margin-bottom: 10px !important;
+    gap: 12px !important;
+  }
+
+  .crm-tab, .fin-main-tab, .mkt-main-tab, .team-main-tab,
+  .ai-tab, .rep-tab, .set-tab, .cm-tab, .ws-tab {
+    padding: 6px 2px !important;
+    font-size: 12px !important;
+  }
+
+  .task-charts-scroll-wrap, .task-kpi-scroll-wrap {
+    margin-bottom: 10px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .task-charts-grid { gap: 8px !important; }
+
+  .adm-chart-box canvas, .rep-chart-card canvas, .mkt-chart-wrap canvas, canvas {
+    max-height: 170px !important;
+  }
+
+  .task-board { padding: 8px !important; gap: 8px !important; }
+  .task-col { height: 360px !important; padding: 9px !important; gap: 7px !important; }
+  .task-card { padding: 9px 10px !important; border-radius: 9px !important; }
+  .crm-kanban-col { min-height: 240px !important; padding: 9px !important; }
+
+  .table-enterprise th, .v-table th, .fin-table th,
+  .crm-table th, .rep-table th, .task-table th {
+    padding: 7px 10px !important;
+    font-size: 10px !important;
+  }
+
+  .table-enterprise td, .v-table td, .fin-table td,
+  .crm-table td, .rep-table td, .task-table td {
+    padding: 7px 10px !important;
+    font-size: 11.5px !important;
+  }
+
+  .crm-table-toolbar, .fin-table-toolbar, .rep-table-toolbar, .team-table-toolbar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  .ws-profile-card { padding: 12px !important; gap: 10px !important; margin-bottom: 12px !important; }
+  .ws-profile-logo { width: 52px !important; height: 52px !important; font-size: 20px !important; border-radius: 12px !important; }
+  .ws-profile-name { font-size: 17px !important; }
+  .ws-footer { margin-top: 14px !important; padding-top: 10px !important; }
+
+  /* Dense grids for inline 2/3-col modal forms */
+  [style*="grid-template-columns"]:not(.mc-cal-grid):not([style*="repeat(7"]):not(#fin-picker-months-container):not(#task-cal-days):not(.no-mobile-stack) {
+    gap: 8px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-content, .content-wrap {
+    padding: 8px 8px calc(58px + env(safe-area-inset-bottom, 0px)) 8px !important;
+  }
+  .mobile-bottom-nav {
+    height: calc(48px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .mobile-nav-item { font-size: 9px !important; gap: 2px !important; }
+  .mobile-nav-item svg { width: 17px !important; height: 17px !important; }
+  .adm-kpi-grid, .ai-kpi-grid, .crm-kpi-grid, .fin-kpi-grid,
+  .mkt-kpi-grid, .my-kpi-grid, .proj-kpi-grid, .rep-kpi-grid,
+  .task-kpi-grid, .team-kpi-grid, .ws-kpi-grid, .cm-kpi-grid,
+  .mc-kpi-grid, .mc-health-grid, .mc-hero-stats, .quick-grid, .fin-quick-grid {
+    gap: 6px !important;
+  }
+  .adm-kpi-card, .ai-kpi-card, .crm-kpi-card, .fin-kpi-card,
+  .mkt-kpi-card, .my-kpi-card, .proj-kpi-card, .rep-kpi-card,
+  .task-kpi-card, .team-kpi-card, .ws-kpi-card, .cm-kpi-card,
+  .mc-health-card, .mc-hero-stat-card {
+    padding: 8px 9px !important;
+  }
+}

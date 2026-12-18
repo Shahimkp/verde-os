@@ -272,18 +272,9 @@
     if (raw) {
       try { marketingCampaigns = JSON.parse(raw); } catch (e) { marketingCampaigns = []; }
     } else {
-      // Seed initial data based on mock if empty
-      marketingCampaigns = [
-        { id: 'CMP-1001', name: 'Q4 Enterprise SaaS Targeting', objective: 'Lead Generation', platform: 'Google Ads', budget: 150000, start: '2023-10-01', end: '2023-12-31', targetAudience: 'B2B Enterprise', description: '', status: 'Running' },
-        { id: 'CMP-1002', name: 'Product Update Walkthroughs', objective: 'Brand Awareness', platform: 'Instagram', budget: 45000, start: '2023-10-15', end: '2023-11-15', targetAudience: 'Current Users', description: '', status: 'Running' },
-        { id: 'CMP-1003', name: 'B2B Networking Lead Gen', objective: 'Lead Generation', platform: 'LinkedIn', budget: 120000, start: '2023-11-01', end: '2023-11-30', targetAudience: 'C-Level Execs', description: '', status: 'Draft' }
-      ];
-      saveCampaigns();
+      marketingCampaigns = [];
+      localStorage.setItem('verde_marketing_campaigns', JSON.stringify(marketingCampaigns));
     }
-  }
-
-  function saveCampaigns() {
-    localStorage.setItem('verde_marketing_campaigns', JSON.stringify(marketingCampaigns));
     if (window.refreshDashboardData) window.refreshDashboardData();
     if (window.refreshAnalytics) window.refreshAnalytics();
   }
@@ -644,18 +635,9 @@
     var raw = localStorage.getItem('verde_marketing_posts');
     if (raw) {
       try { marketingPosts = JSON.parse(raw); } catch (e) { marketingPosts = []; }
-    } else {
-      marketingPosts = [
-        { id: 'POST-8001', campaignId: 'CMP-1001', platform: 'LinkedIn', title: 'Q4 Updates Post', caption: 'Here are the latest updates for Q4...', media: 'Q4_update.jpg', scheduledDate: '2023-10-05', scheduledTime: '09:00', status: 'Published' },
-        { id: 'POST-8002', campaignId: 'CMP-1002', platform: 'Instagram', title: 'Feature Walkthrough', caption: 'Swipe left to see our new feature in action.', media: 'walkthrough.mp4', scheduledDate: '2023-11-15', scheduledTime: '15:30', status: 'Scheduled' },
-        { id: 'POST-8003', campaignId: 'CMP-1003', platform: 'Facebook', title: 'Webinar Invite', caption: 'Join us for a webinar on B2B networking.', media: 'webinar_banner.png', scheduledDate: '2023-12-01', scheduledTime: '11:00', status: 'Draft' }
-      ];
-      savePosts();
+      marketingPosts = [];
+      localStorage.setItem('verde_marketing_posts', JSON.stringify(marketingPosts));
     }
-  }
-
-  function savePosts() {
-    localStorage.setItem('verde_marketing_posts', JSON.stringify(marketingPosts));
     if (window.refreshDashboardData) window.refreshDashboardData(); // Dashboard sync
     if (window.refreshAnalytics) window.refreshAnalytics();
   }

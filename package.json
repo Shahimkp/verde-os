@@ -1,4 +1,8 @@
 {
+  "scripts": {
+    "dev": "python -m http.server 5000",
+    "start": "python -m http.server 5000"
+  },
   "dependencies": {
     "jsdom": "^29.1.1"
   }

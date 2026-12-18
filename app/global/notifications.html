@@ -2,70 +2,28 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Notifications · VERDE OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Notifications · Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
   <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <style>
-    .notif-layout {
-      display: flex;
-      gap: 32px;
-      align-items: flex-start;
-    }
-    .notif-sidebar {
-      width: 250px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .notif-filter {
-      padding: 12px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-2);
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: all 150ms ease;
-    }
-    .notif-filter:hover { background: var(--bg); color: var(--text-1); }
-    .notif-filter.active { background: var(--surface); border: 1px solid var(--border); color: var(--text-1); box-shadow: var(--shadow-sm); }
-    
-    .notif-feed {
-      flex: 1;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-    .notif-item {
-      display: flex;
-      gap: 16px;
-      padding: 24px;
-      border-bottom: 1px solid var(--border-subtle);
-      transition: background 150ms ease;
-    }
-    .notif-item:last-child { border-bottom: none; }
-    .notif-item:hover { background: var(--bg); }
-    .notif-item.unread { background: var(--primary-light); }
-    .notif-item.unread:hover { background: var(--bg); }
-    
-    @media (max-width: 768px) {
-      .notif-layout { flex-direction: column; }
-      .notif-sidebar { width: 100%; flex-direction: row; overflow-x: auto; }
-      .notif-filter { flex-shrink: 0; }
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
 </head>
 
 <body>
@@ -83,8 +41,14 @@
               <h1 class="premium-header-title">Notification Center</h1>
               <p class="premium-header-desc">System alerts, team mentions, and action requests</p>
             </div>
-            <div class="premium-toolbar-group">
-              <button class="btn btn-ghost">Mark all as read</button>
+            <div class="premium-toolbar-group" style="display:flex; gap:10px; align-items:center;">
+              <button class="btn btn-ghost" id="notif-sound-btn" style="display:flex; align-items:center; gap:6px;">
+                <span id="notif-sound-icon" style="display:flex; align-items:center;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                </span>
+                <span id="notif-sound-text">Sound: On</span>
+              </button>
+              <button class="btn btn-primary" id="notif-mark-all-read">Mark all as read</button>
             </div>
           </header>
 
@@ -92,89 +56,41 @@
             
             <!-- Sidebar Filters -->
             <div class="notif-sidebar">
-              <div class="notif-filter active">
+              <div class="notif-filter active" data-filter="all">
                 <span>Inbox</span>
-                <span class="badge badge-primary">3</span>
+                <span class="badge badge-primary" id="notif-badge-inbox">0</span>
               </div>
-              <div class="notif-filter">
-                <span>Mentions & Replies</span>
+              <div class="notif-filter" data-filter="mentions">
+                <span>Mentions & Chat</span>
               </div>
-              <div class="notif-filter">
-                <span>Approvals</span>
-                <span class="badge badge-warning">1</span>
+              <div class="notif-filter" data-filter="approvals">
+                <span>Approvals & Tasks</span>
+                <span class="badge badge-warning" id="notif-badge-approvals">0</span>
               </div>
-              <div class="notif-filter">
-                <span>System Alerts</span>
+              <div class="notif-filter" data-filter="alerts">
+                <span>System & Finance</span>
               </div>
             </div>
 
             <!-- Feed -->
             <div class="notif-feed">
               <div style="padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--bg);">
-                <div style="font-weight: 700; font-size: 14px;">Recent Activity</div>
-                <button class="btn btn-sm btn-ghost">Filter by Project</button>
+                <div style="font-weight: 700; font-size: 14px;" id="notif-feed-title">Recent Activity</div>
+                <button class="btn btn-sm btn-ghost" id="notif-test-sound-btn" style="font-size:12px; display:inline-flex; align-items:center; gap:6px;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                  Test Sound
+                </button>
               </div>
 
-              <!-- Unread Mention -->
-              <div class="notif-item unread">
-                <div class="avatar" style="background:#F59E0B;color:#fff;">MK</div>
-                <div style="flex: 1;">
-                  <div style="margin-bottom: 4px;">
-                    <span style="font-weight: 700; font-size: 14px; color: var(--text-1);">Midhul K</span> 
-                    <span style="font-size: 13px; color: var(--text-2);">mentioned you in</span>
-                    <span style="font-weight: 700; font-size: 13px; color: var(--text-1);">Vertex Systems API</span>
-                  </div>
-                  <div style="font-size: 13px; color: var(--text-1); line-height: 1.5; padding: 12px; background: white; border: 1px solid var(--border-subtle); border-radius: 8px; margin: 8px 0;">
-                    "@Shahim Can you review the final API payload structure? I've attached the JSON."
-                  </div>
-                  <div style="font-size: 11px; font-weight: 600; color: var(--primary);">2 mins ago</div>
-                </div>
+              <!-- Empty State -->
+              <div style="padding: 60px 24px; text-align: center; color: var(--text-3);" id="notif-empty-state">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:16px; opacity:0.6;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                <div style="font-size: 16px; font-weight: 700; color: var(--text-1); margin-bottom: 8px;">All Caught Up</div>
+                <div style="font-size: 13px; max-width: 320px; margin: 0 auto; line-height: 1.5;">You have no new notifications or pending team approvals at this time.</div>
               </div>
 
-              <!-- Approval Request -->
-              <div class="notif-item unread">
-                <div class="avatar" style="background:#EC4899;color:#fff;">AM</div>
-                <div style="flex: 1;">
-                  <div style="margin-bottom: 4px;">
-                    <span style="font-weight: 700; font-size: 14px; color: var(--text-1);">Ameen</span> 
-                    <span style="font-size: 13px; color: var(--text-2);">requested approval for</span>
-                    <span style="font-weight: 700; font-size: 13px; color: var(--text-1);">Annual Leave</span>
-                  </div>
-                  <div style="margin: 12px 0; display: flex; gap: 8px;">
-                    <button class="btn btn-sm btn-primary">Approve Request</button>
-                    <button class="btn btn-sm btn-ghost">Review Details</button>
-                  </div>
-                  <div style="font-size: 11px; font-weight: 600; color: var(--primary);">1 hour ago</div>
-                </div>
-              </div>
-
-              <!-- System Alert (Read) -->
-              <div class="notif-item">
-                <div class="avatar" style="background:var(--success);color:#fff;">₹</div>
-                <div style="flex: 1;">
-                  <div style="margin-bottom: 4px;">
-                    <span style="font-weight: 700; font-size: 14px; color: var(--text-1);">System Billing</span> 
-                  </div>
-                  <div style="font-size: 13px; color: var(--text-2); line-height: 1.5;">
-                    Invoice #INV-2026-084 for ₹1,20,000 has been successfully processed. The funds should reflect in the GreenLeaf account shortly.
-                  </div>
-                  <div style="font-size: 11px; font-weight: 600; color: var(--text-3); margin-top: 8px;">Yesterday at 4:30 PM</div>
-                </div>
-              </div>
-
-              <!-- System Alert (Read) -->
-              <div class="notif-item">
-                <div class="avatar" style="background:var(--danger);color:#fff;">!</div>
-                <div style="flex: 1;">
-                  <div style="margin-bottom: 4px;">
-                    <span style="font-weight: 700; font-size: 14px; color: var(--text-1);">System Monitor</span> 
-                  </div>
-                  <div style="font-size: 13px; color: var(--text-2); line-height: 1.5;">
-                    The automated database backup completed successfully. No anomalies detected.
-                  </div>
-                  <div style="font-size: 11px; font-weight: 600; color: var(--text-3); margin-top: 8px;">2 days ago</div>
-                </div>
-              </div>
+              <!-- Active Feed List -->
+              <div id="notif-feed-list" style="display:none;"></div>
 
             </div>
 
@@ -192,13 +108,223 @@
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
   <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js"></script>
   <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
   <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/router.js"></script>
+  <script>
+    (function() {
+      let currentFilter = 'all';
+
+      function updateSoundBtn() {
+        const isMuted = window.VerdeAudio && window.VerdeAudio.isMuted();
+        const icon = document.getElementById('notif-sound-icon');
+        const text = document.getElementById('notif-sound-text');
+        if (icon) {
+          icon.innerHTML = isMuted
+            ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-3);"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>'
+            : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>';
+        }
+        if (text) text.textContent = isMuted ? 'Sound: Muted' : 'Sound: On';
+      }
+
+      function getCategoryMeta(type, title) {
+        type = (type || '').toLowerCase();
+        const tLower = (title || '').toLowerCase();
+
+        if (type === 'task' || tLower.includes('task')) {
+          return { cat: 'TASKS', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' };
+        }
+        if (type === 'client' || type === 'lead' || type === 'partner' || type === 'proposal' || tLower.includes('client') || tLower.includes('lead') || tLower.includes('partner') || tLower.includes('proposal')) {
+          return { cat: 'CRM', bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
+        }
+        if (type === 'finance' || tLower.includes('finance') || tLower.includes('payment') || tLower.includes('invoice') || tLower.includes('expense')) {
+          return { cat: 'FINANCE', bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
+        }
+        if (type === 'chat' || type === 'message' || tLower.includes('chat') || tLower.includes('message')) {
+          return { cat: 'CHAT', bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' };
+        }
+        if (type === 'meeting' || tLower.includes('meeting')) {
+          return { cat: 'MEETINGS', bg: '#ecfeff', color: '#0e7490', border: '#a5f3fc' };
+        }
+        if (type === 'team' || type === 'attendance' || type === 'leave' || tLower.includes('attendance') || tLower.includes('leave') || tLower.includes('member')) {
+          return { cat: 'TEAM', bg: '#fdf2f8', color: '#be185d', border: '#fbcfe8' };
+        }
+        if (type === 'project' || tLower.includes('project') || tLower.includes('milestone')) {
+          return { cat: 'PROJECTS', bg: '#eef2ff', color: '#3730a3', border: '#c7d2fe' };
+        }
+        return { cat: 'SYSTEM', bg: '#f1f5f9', color: '#334155', border: '#cbd5e1' };
+      }
+
+      function renderFeed() {
+        if (!window.VerdeServices || !window.VerdeServices.Notifications) return;
+        window.VerdeServices.Notifications.getNotifications().then(function(allNotifs) {
+          const emptyState = document.getElementById('notif-empty-state');
+          const feedList = document.getElementById('notif-feed-list');
+          const inboxBadge = document.getElementById('notif-badge-inbox');
+          const approvalsBadge = document.getElementById('notif-badge-approvals');
+
+          const unreadCount = allNotifs.filter(n => !n.read).length;
+          if (inboxBadge) inboxBadge.textContent = unreadCount;
+
+          const approvalsCount = allNotifs.filter(n => {
+            const t = (n.title || '').toLowerCase();
+            return !n.read && (t.includes('leave') || t.includes('task') || t.includes('proposal') || t.includes('milestone'));
+          }).length;
+          if (approvalsBadge) approvalsBadge.textContent = approvalsCount;
+
+          // Apply Filter
+          let filtered = allNotifs;
+          if (currentFilter === 'mentions') {
+            filtered = allNotifs.filter(n => (n.type === 'chat' || (n.title || '').toLowerCase().includes('message') || (n.title || '').toLowerCase().includes('chat') || (n.title || '').toLowerCase().includes('comment')));
+          } else if (currentFilter === 'approvals') {
+            filtered = allNotifs.filter(n => {
+              const t = (n.title || '').toLowerCase();
+              return t.includes('leave') || t.includes('task') || t.includes('proposal') || t.includes('milestone') || t.includes('assign');
+            });
+          } else if (currentFilter === 'alerts') {
+            filtered = allNotifs.filter(n => {
+              const t = (n.title || '').toLowerCase();
+              return t.includes('finance') || t.includes('payment') || t.includes('system') || t.includes('report') || t.includes('delete') || t.includes('remove');
+            });
+          }
+
+          if (filtered.length === 0) {
+            emptyState.style.display = 'block';
+            feedList.style.display = 'none';
+            feedList.innerHTML = '';
+            return;
+          }
+
+          emptyState.style.display = 'none';
+          feedList.style.display = 'block';
+
+          let html = '';
+          filtered.forEach(function(n) {
+            const meta = getCategoryMeta(n.type, n.title);
+            const isUnread = !n.read;
+            const bg = isUnread ? 'var(--bg-subtle, rgba(0,0,138,0.03))' : 'transparent';
+            const borderLeft = isUnread ? '3px solid var(--primary, #00008A)' : '3px solid transparent';
+            const timeStr = new Date(n.createdAt).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) + ' · ' + new Date(n.createdAt).toLocaleDateString();
+
+            html += `
+              <div class="notif-feed-row" data-id="${n.id}" data-url="${n.url || ''}" data-title="${encodeURIComponent(n.title || '')}" style="display:flex; flex-wrap:wrap; gap:10px 14px; padding:14px 16px; border-bottom:1px solid var(--border-subtle); background:${bg}; border-left:${borderLeft}; cursor:pointer; transition:background 0.15s ease;">
+                <div style="flex-shrink:0;">
+                  <span style="font-size:10px; font-weight:800; padding:3px 8px; border-radius:6px; background:${meta.bg}; color:${meta.color}; border:1px solid ${meta.border}; letter-spacing:0.04em;">${meta.cat}</span>
+                </div>
+                <div style="flex:1; min-width:180px;">
+                  <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 10px; margin-bottom:4px;">
+                    <div style="font-weight:700; font-size:13px; color:var(--text-1);">${n.title}</div>
+                    <div style="font-size:11px; color:var(--text-3); flex-shrink:0;">${timeStr}</div>
+                  </div>
+                  <div style="font-size:12.5px; color:var(--text-2); line-height:1.45;">${n.desc}</div>
+                </div>
+                <div style="flex-shrink:0; display:flex; align-items:center;">
+                  ${isUnread ? '<span style="width:8px; height:8px; border-radius:50%; background:var(--primary); display:inline-block;" title="Unread"></span>' : ''}
+                </div>
+              </div>
+            `;
+          });
+
+          feedList.innerHTML = html;
+
+          // Wire row clicks
+          const rows = feedList.querySelectorAll('.notif-feed-row');
+          rows.forEach(r => {
+            r.addEventListener('click', function() {
+              const notifId = this.getAttribute('data-id');
+              let targetUrl = this.getAttribute('data-url');
+              const title = decodeURIComponent(this.getAttribute('data-title') || '').toLowerCase();
+
+              if (!targetUrl) {
+                if (title.includes('task')) targetUrl = '/app/tasks/index.html';
+                else if (title.includes('client') || title.includes('lead') || title.includes('partner') || title.includes('proposal')) targetUrl = '/app/crm/index.html';
+                else if (title.includes('chat') || title.includes('message')) targetUrl = '/app/team-chat/index.html';
+                else if (title.includes('finance') || title.includes('payment') || title.includes('invoice')) targetUrl = '/app/finance/index.html';
+                else if (title.includes('attendance') || title.includes('leave') || title.includes('member')) targetUrl = '/app/team/index.html';
+                else if (title.includes('project')) targetUrl = '/app/projects/index.html';
+              }
+
+              if (notifId && window.VerdeServices && window.VerdeServices.Notifications) {
+                window.VerdeServices.Notifications.markAsRead(notifId).then(function() {
+                  renderFeed();
+                  if (window.updateNotificationUI) window.updateNotificationUI();
+                });
+              }
+
+              if (targetUrl && window.location.pathname !== targetUrl) {
+                window.location.href = targetUrl;
+              }
+            });
+          });
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        updateSoundBtn();
+        renderFeed();
+
+        // Sound settings button
+        const soundBtn = document.getElementById('notif-sound-btn');
+        if (soundBtn && window.VerdeAudio) {
+          soundBtn.addEventListener('click', function() {
+            const muted = window.VerdeAudio.toggleMute();
+            updateSoundBtn();
+            if (!muted) window.VerdeAudio.play('chime');
+            if (window.VerdeToast) window.VerdeToast.info(muted ? 'Notification sound muted' : 'Notification sound active');
+          });
+        }
+
+        // Test sound button
+        const testBtn = document.getElementById('notif-test-sound-btn');
+        if (testBtn && window.VerdeAudio) {
+          testBtn.addEventListener('click', function() {
+            window.VerdeAudio.play('success');
+            if (window.VerdeInternalNotifications) {
+              window.VerdeInternalNotifications.show('Sound Preview', 'This is how Verde OS notification alerts chime for all activities.', { type: 'general', soundType: 'success' });
+            }
+          });
+        }
+
+        // Mark all as read button
+        const markAllBtn = document.getElementById('notif-mark-all-read');
+        if (markAllBtn && window.VerdeServices && window.VerdeServices.Notifications) {
+          markAllBtn.addEventListener('click', function() {
+            window.VerdeServices.Notifications.markAsRead().then(function() {
+              renderFeed();
+              if (window.updateNotificationUI) window.updateNotificationUI();
+              if (window.VerdeToast) window.VerdeToast.success('All notifications marked as read.');
+            });
+          });
+        }
+
+        // Filter tabs
+        const filters = document.querySelectorAll('.notif-filter');
+        filters.forEach(f => {
+          f.addEventListener('click', function() {
+            filters.forEach(x => x.classList.remove('active'));
+            this.classList.add('active');
+            currentFilter = this.getAttribute('data-filter') || 'all';
+            const titleEl = document.getElementById('notif-feed-title');
+            if (titleEl) {
+              const label = this.querySelector('span:first-child') ? this.querySelector('span:first-child').textContent : 'Activity';
+              titleEl.textContent = label;
+            }
+            renderFeed();
+          });
+        });
+
+        // Listen for new notifications in real-time
+        window.addEventListener('verde:notification', function() {
+          renderFeed();
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

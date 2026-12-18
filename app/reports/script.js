@@ -221,7 +221,7 @@
     invoices.forEach(function(inv) {
       var isPaid = inv.status === 'Paid' || inv.status === 'Completed' || (inv.type === 'Income' && inv.status !== 'Pending' && inv.status !== 'Draft');
       if (isPaid && isDateInRange(inv.issueDate, range)) {
-        sum += (inv.total || 0);
+        sum += parseAmount(inv.total || 0);
       }
     });
     return sum;
@@ -232,7 +232,7 @@
     invoices.forEach(function(inv) {
       var isUnpaid = inv.status !== 'Paid' && inv.status !== 'Completed' && inv.status !== 'Cancelled';
       if (isUnpaid && isDateInRange(inv.issueDate, range)) {
-        sum += (inv.total || 0);
+        sum += parseAmount(inv.total || 0);
       }
     });
     return sum;

@@ -2,471 +2,36 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Team · VERDE OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Team � Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
-  <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <style>
-    .team-layout {
-      padding: 0 0 64px 0;
-      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  <link rel="stylesheet" href="./style.css?v=111" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) { r.update(); });
+      });
     }
-
-    /* Page Header */
-    .team-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 48px;
-    }
-
-    .team-header-title {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: var(--text-1);
-      margin-bottom: 8px;
-    }
-
-    .team-header-desc {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    .team-toolbar {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .team-search {
-      display: flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      width: 240px;
-    }
-
-    .team-search input {
-      border: none;
-      background: transparent;
-      outline: none;
-      width: 100%;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-left: 8px;
-    }
-
-    .team-search input::placeholder {
-      color: var(--text-3);
-    }
-
-    /* KPI Grid */
-    .team-kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-      margin-bottom: 48px;
-    }
-
-    .team-kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .team-kpi-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .team-kpi-value {
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: -1px;
-      color: var(--text-1);
-      line-height: 1;
-    }
-
-    .team-kpi-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    /* Sections */
-    .team-section {
-      margin-bottom: 64px;
-    }
-
-    .team-section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-    }
-
-    .team-section-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text-1);
-      letter-spacing: -0.3px;
-    }
-
-    /* Team Directory Grid */
-    .team-dir-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-    }
-
-    .team-dir-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 16px;
-      transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-      box-shadow: var(--shadow-sm);
-      position: relative;
-    }
-
-    .team-dir-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .team-status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      border: 2px solid var(--surface);
-      position: absolute;
-      top: 24px;
-      right: 24px;
-    }
-
-    .status-online {
-      background: var(--success);
-    }
-
-    .status-offline {
-      background: var(--text-3);
-    }
-
-    .status-busy {
-      background: var(--danger);
-    }
-
-    .team-avatar-lg {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: var(--primary-10);
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      font-weight: 800;
-    }
-
-    .team-dir-name {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .team-dir-role {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-2);
-    }
-
-    .team-dir-dept {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-top: -8px;
-    }
-
-    .team-dir-workload {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 100%;
-      text-align: left;
-      margin-top: 8px;
-      border-top: 1px dashed var(--border);
-      padding-top: 16px;
-    }
-
-    .team-wl-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-2);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .team-wl-bar {
-      height: 4px;
-      background: var(--bg-2);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .team-wl-fill {
-      height: 100%;
-      background: var(--primary);
-      border-radius: 4px;
-    }
-
-    .team-dir-action {
-      width: 100%;
-      margin-top: 8px;
-    }
-
-    /* Performance Overview Grid */
-    .perf-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-    }
-
-    .perf-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 250ms ease, box-shadow 250ms ease;
-    }
-
-    .perf-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .perf-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .perf-info {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .perf-val {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .perf-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-3);
-    }
-
-    .badge-perf {
-      font-size: 10px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-
-    /* Attendance Table */
-    .team-table-container {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-      transition: transform 250ms ease, box-shadow 250ms ease;
-    }
-
-    .team-table-toolbar {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--bg);
-    }
-
-    .team-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    .team-table th {
-      text-align: left;
-      padding: 16px 24px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-2);
-    }
-
-    .team-table td {
-      padding: 16px 24px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-1);
-      border-bottom: 1px solid var(--border-subtle);
-      transition: background 0.15s;
-    }
-
-    .team-table tbody tr:hover td {
-      background: var(--bg-2);
-    }
-
-    .team-table tbody tr:last-child td {
-      border-bottom: none;
-    }
-
-    /* Half Grid for Leaves & Activity */
-    .team-half-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-    }
-
-    .team-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 250ms ease, box-shadow 250ms ease;
-    }
-
-    .team-box:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .team-box-header {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .team-box-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .team-list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .team-list-item:last-child {
-      border-bottom: none;
-    }
-
-    .team-list-content {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .team-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--bg-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-2);
-    }
-
-    .team-item-text {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-1);
-    }
-
-    .team-item-sub {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    .badge-leave-pending {
-      background: var(--warning-10);
-      color: var(--warning);
-    }
-
-    .badge-leave-approved {
-      background: var(--success-10);
-      color: var(--success);
-    }
-
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .view-content { display: none; }
-    .view-content.active { display: block; animation: fadeUp 0.4s ease forwards; }
-    .team-main-tabs { display: flex; gap: 32px; border-bottom: 1px solid var(--border); margin-bottom: 32px; padding: 0 4px; }
-    .team-main-tab { padding: 12px 0; font-size: 14px; font-weight: 700; color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s ease; }
-    .team-main-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-    .team-main-tab:hover:not(.active) { color: var(--text-1); }
-  </style>
+  </script>
 </head>
 
 <body>
@@ -492,7 +57,7 @@
                   <circle cx="11" cy="11" r="8"></circle>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="text" placeholder="Search employee..." />
+                <input type="text" placeholder="Search members..." />
               </div>
               <button class="btn btn-ghost" style="background:var(--surface); border:1px solid var(--border);">
                 Department
@@ -500,374 +65,209 @@
               <button class="btn btn-ghost" style="background:var(--surface); border:1px solid var(--border);">
                 Status
               </button>
-              <button class="btn btn-ghost" style="background:var(--surface); border:1px solid var(--border); color:var(--primary); font-weight:600;" onclick="window.location.href='../team-chat/index.html'">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:text-bottom;">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              <button class="btn btn-ghost"
+                style="background:var(--surface); border:1px solid var(--border); color:var(--primary); font-weight:600;"
+                onclick="window.location.href='../team-chat/index.html'">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  style="margin-right:4px; vertical-align:text-bottom;">
+                  <path
+                    d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z">
+                  </path>
                 </svg>
                 Internal Chat
               </button>
-              <button class="btn btn-primary" onclick="window.openAddEmployeeModal && window.openAddEmployeeModal()">+ Add Employee</button>
+              <button class="btn btn-primary" onclick="window.openAddEmployeeModal && window.openAddEmployeeModal()">+
+                Add Member</button>
             </div>
           </header>
 
           <div class="team-main-tabs">
-            <div class="team-main-tab active" data-target="view-directory">Directory</div>
-            <div class="team-main-tab" data-target="view-attendance">Attendance</div>
-            <div class="team-main-tab" data-target="view-leave">Leave</div>
-            <div class="team-main-tab" data-target="view-payroll">Payroll</div>
+            <div class="team-main-tab active" data-target="view-directory"
+              onclick="window.switchTeamTab && window.switchTeamTab('view-directory')">Directory</div>
+            <div class="team-main-tab" data-target="view-attendance"
+              onclick="window.switchTeamTab && window.switchTeamTab('view-attendance')">Attendance</div>
+            <div class="team-main-tab" data-target="view-leave"
+              onclick="window.switchTeamTab && window.switchTeamTab('view-leave')">Leave</div>
+            <div class="team-main-tab" data-target="view-payroll"
+              onclick="window.switchTeamTab && window.switchTeamTab('view-payroll')">Payroll</div>
           </div>
 
           <div id="view-directory" class="view-content active">
-          <!-- 2. KPI Cards (Max 4) -->
-          <section class="team-kpi-grid">
-            <div class="team-kpi-card">
-              <div class="team-kpi-value" id="kpi-total-employees">42</div>
-              <div class="team-kpi-label">Total Employees</div>
-            </div>
-            <div class="team-kpi-card">
-              <div class="team-kpi-value" id="kpi-online-now" style="color:var(--success);">38</div>
-              <div class="team-kpi-label">Online Now</div>
-            </div>
-            <div class="team-kpi-card">
-              <div class="team-kpi-value" id="kpi-on-leave" style="color:var(--warning);">4</div>
-              <div class="team-kpi-label">On Leave</div>
-            </div>
-            <div class="team-kpi-card">
-              <div class="team-kpi-value" id="kpi-avg-productivity" style="color:var(--primary);">94%</div>
-              <div class="team-kpi-label">Average Productivity</div>
-            </div>
-          </section>
+            <!-- 2. KPI Cards (Max 4) -->
+            <section class="team-kpi-grid">
+              <div class="team-kpi-card">
+                <div class="team-kpi-value" id="kpi-total-employees">1</div>
+                <div class="team-kpi-label">Total Members</div>
+              </div>
+              <div class="team-kpi-card">
+                <div class="team-kpi-value" id="kpi-online-now" style="color:var(--success);">1</div>
+                <div class="team-kpi-label">Online Now</div>
+              </div>
+              <div class="team-kpi-card">
+                <div class="team-kpi-value" id="kpi-on-leave" style="color:var(--warning);">0</div>
+                <div class="team-kpi-label">On Leave</div>
+              </div>
+              <div class="team-kpi-card">
+                <div class="team-kpi-value" id="kpi-avg-productivity" style="color:var(--primary);">0%</div>
+                <div class="team-kpi-label">Average Productivity</div>
+              </div>
+            </section>
 
-          <!-- 3. Team Directory -->
-          <section class="team-section">
-            <div class="team-section-header">
-              <h2 class="team-section-title">Team Directory</h2>
-            </div>
-            <div class="team-dir-grid">
-
-              <!-- Employee 1 -->
-              <div class="team-dir-card">
-                <div class="team-status-dot status-online"></div>
-                <div class="team-avatar-lg" style="background:var(--primary-10); color:var(--primary);">SH</div>
-                <div>
-                  <div class="team-dir-name">Shahim</div>
-                  <div class="team-dir-role">CEO</div>
-                </div>
-                <div class="team-dir-dept">Executive</div>
-                <div class="team-dir-workload">
-                  <div class="team-wl-label"><span>Current Workload</span> <span>100%</span></div>
-                  <div class="team-wl-bar">
-                    <div class="team-wl-fill" style="width: 100%; background:var(--danger);"></div>
-                  </div>
-                </div>
-                <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--border);" onclick="window.openEmployeeProfile && window.openEmployeeProfile('EMP-001')">View
-                  Profile</button>
+            <!-- 3. Team Directory -->
+            <section class="team-section">
+              <div class="team-section-header">
+                <h2 class="team-section-title">Team Directory</h2>
+              </div>
+              <div class="team-dir-grid">
+                <!-- Dynamically populated from team employees -->
               </div>
 
-              <!-- Employee 2 -->
-              <div class="team-dir-card">
-                <div class="team-status-dot status-online"></div>
-                <div class="team-avatar-lg" style="background:var(--success-10); color:var(--success);">MI</div>
-                <div>
-                  <div class="team-dir-name">Midhul</div>
-                  <div class="team-dir-role">Full Stack Developer</div>
-                </div>
-                <div class="team-dir-dept">Engineering</div>
-                <div class="team-dir-workload">
-                  <div class="team-wl-label"><span>Current Workload</span> <span>85%</span></div>
-                  <div class="team-wl-bar">
-                    <div class="team-wl-fill" style="width: 85%; background:var(--warning);"></div>
-                  </div>
-                </div>
-                <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--border);" onclick="window.openEmployeeProfile && window.openEmployeeProfile('EMP-002')">View
-                  Profile</button>
-              </div>
-
-              <!-- Employee 3 -->
-              <div class="team-dir-card">
-                <div class="team-status-dot status-busy"></div>
-                <div class="team-avatar-lg" style="background:var(--warning-10); color:var(--warning);">AM</div>
-                <div>
-                  <div class="team-dir-name">Ameen</div>
-                  <div class="team-dir-role">UI/UX Designer</div>
-                </div>
-                <div class="team-dir-dept">Design</div>
-                <div class="team-dir-workload">
-                  <div class="team-wl-label"><span>Current Workload</span> <span>60%</span></div>
-                  <div class="team-wl-bar">
-                    <div class="team-wl-fill" style="width: 60%; background:var(--primary);"></div>
-                  </div>
-                </div>
-                <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--border);" onclick="window.openEmployeeProfile && window.openEmployeeProfile('EMP-003')">View
-                  Profile</button>
-              </div>
-
-              <!-- Employee 4 -->
-              <div class="team-dir-card">
-                <div class="team-status-dot status-offline"></div>
-                <div class="team-avatar-lg" style="background:var(--text-3); color:#fff;">NH</div>
-                <div>
-                  <div class="team-dir-name">Nihal</div>
-                  <div class="team-dir-role">Marketing Executive</div>
-                </div>
-                <div class="team-dir-dept">Marketing</div>
-                <div class="team-dir-workload">
-                  <div class="team-wl-label"><span>Current Workload</span> <span>45%</span></div>
-                  <div class="team-wl-bar">
-                    <div class="team-wl-fill" style="width: 45%; background:var(--success);"></div>
-                  </div>
-                </div>
-                <button class="btn btn-ghost btn-sm team-dir-action" style="border:1px solid var(--border);" onclick="window.openEmployeeProfile && window.openEmployeeProfile('EMP-004')">View
-                  Profile</button>
-              </div>
-
-            </div>
-
-            <!-- UX States (Hidden by default) -->
-            <div style="display:none;" class="empty-state">
-              <div class="empty-state-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-              </div>
-              <div class="empty-state-title">No Team Members Found</div>
-              <div class="empty-state-desc">You don't have any team members matching your search.</div>
-              <button class="btn btn-primary" style="margin-top:16px;">Invite Member</button>
-            </div>
-
-            <div style="display:none; margin-top:24px; gap:24px;" class="team-grid">
-              <div class="skeleton-card" style="height:250px;"></div>
-              <div class="skeleton-card" style="height:250px;"></div>
-              <div class="skeleton-card" style="height:250px;"></div>
-              <div class="skeleton-card" style="height:250px;"></div>
-            </div>
-
-            <div style="display:none; margin-top:24px;" class="alert alert-danger">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-              <span>Failed to fetch team directory. Please try again.</span>
-            </div>
-
-            <div style="display:none; margin-top:24px;" class="alert alert-success">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-              <span>Team member successfully invited.</span>
-            </div>
-          </section>
-
-          <!-- 4. Performance Overview -->
-          <section class="team-section">
-            <div class="team-section-header">
-              <h2 class="team-section-title">Performance Overview</h2>
-            </div>
-            <div class="perf-grid">
-              <div class="perf-card">
-                <div class="perf-icon" style="background:var(--primary-10); color:var(--primary);">
+              <!-- UX States (Hidden by default) -->
+              <div style="display:none;" class="empty-state">
+                <div class="empty-state-icon">
                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                   </svg>
                 </div>
-                <div class="perf-info">
-                  <div class="perf-val">94%</div>
-                  <div class="perf-label">Productivity</div>
+                <div class="empty-state-title">No Team Members Found</div>
+                <div class="empty-state-desc">You don't have any team members matching your search.</div>
+                <button class="btn btn-primary" style="margin-top:16px;">Invite Member</button>
+              </div>
+
+              <div style="display:none; margin-top:24px; gap:24px;" class="team-grid">
+                <div class="skeleton-card" style="height:250px;"></div>
+                <div class="skeleton-card" style="height:250px;"></div>
+                <div class="skeleton-card" style="height:250px;"></div>
+                <div class="skeleton-card" style="height:250px;"></div>
+              </div>
+
+              <div style="display:none; margin-top:24px;" class="alert alert-danger">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>Failed to fetch team directory. Please try again.</span>
+              </div>
+
+              <div style="display:none; margin-top:24px;" class="alert alert-success">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                <span>Team member successfully invited.</span>
+              </div>
+            </section>
+
+            <!-- 4. Performance Overview -->
+            <section class="team-section">
+              <div class="team-section-header">
+                <h2 class="team-section-title">Performance Overview</h2>
+              </div>
+              <div class="perf-grid">
+                <div class="perf-card">
+                  <div class="perf-icon" style="background:var(--primary-10); color:var(--primary);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                  </div>
+                  <div class="perf-info">
+                    <div class="perf-val" id="perf-productivity">0%</div>
+                    <div class="perf-label">Productivity</div>
+                  </div>
+                </div>
+                <div class="perf-card">
+                  <div class="perf-icon" style="background:var(--success-10); color:var(--success);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 11 12 14 22 4"></polyline>
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                  </div>
+                  <div class="perf-info">
+                    <div class="perf-val" id="perf-tasks-completed">0</div>
+                    <div class="perf-label">Tasks Completed</div>
+                  </div>
+                </div>
+                <div class="perf-card">
+                  <div class="perf-icon" style="background:var(--warning-10); color:var(--warning);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                  </div>
+                  <div class="perf-info">
+                    <div class="perf-val" id="perf-hours-worked">0h</div>
+                    <div class="perf-label">Hours Worked</div>
+                  </div>
+                </div>
+                <div class="perf-card">
+                  <div class="perf-icon" style="background:rgba(239, 68, 68, 0.12); color:var(--danger, #ef4444);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="15" y1="9" x2="9" y2="15"></line>
+                      <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                  </div>
+                  <div class="perf-info">
+                    <div class="perf-val" id="perf-tasks-failed" style="color:var(--danger, #ef4444);">0</div>
+                    <div class="perf-label">Failed Deliveries</div>
+                  </div>
+                </div>
+                <div class="perf-card">
+                  <div class="perf-icon" style="background:var(--danger-10); color:var(--danger);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon
+                        points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                      </polygon>
+                    </svg>
+                  </div>
+                  <div class="perf-info">
+                    <div class="perf-val" id="perf-badge">Active</div>
+                    <div class="perf-label">Performance Badge</div>
+                  </div>
                 </div>
               </div>
-              <div class="perf-card">
-                <div class="perf-icon" style="background:var(--success-10); color:var(--success);">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="9 11 12 14 22 4"></polyline>
-                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                  </svg>
+            </section>
+
+            <!-- 6 & 7. Leave Requests & Recent Activity -->
+            <section class="team-half-grid">
+
+              <!-- 6. Leave Requests -->
+              <div class="team-box">
+                <div class="team-box-header">
+                  <div class="team-box-title">Leave Requests</div>
                 </div>
-                <div class="perf-info">
-                  <div class="perf-val">128</div>
-                  <div class="perf-label">Tasks Completed</div>
-                </div>
-              </div>
-              <div class="perf-card">
-                <div class="perf-icon" style="background:var(--warning-10); color:var(--warning);">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polyline points="12 6 12 12 16 14"></polyline>
-                  </svg>
-                </div>
-                <div class="perf-info">
-                  <div class="perf-val">1,450h</div>
-                  <div class="perf-label">Hours Worked</div>
+                <div class="team-list">
+                  <div style="padding:24px 16px; text-align:center; color:var(--text-3); font-size:12px;">No pending
+                    leave requests</div>
                 </div>
               </div>
-              <div class="perf-card">
-                <div class="perf-icon" style="background:var(--danger-10); color:var(--danger);">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon
-                      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-                    </polygon>
-                  </svg>
+
+              <!-- 7. Recent Team Activity -->
+              <div class="team-box">
+                <div class="team-box-header">
+                  <div class="team-box-title">Recent Team Activity</div>
                 </div>
-                <div class="perf-info">
-                  <div class="perf-val">Excellent</div>
-                  <div class="perf-label">Performance Badge</div>
+                <div class="team-list">
+                  <div style="padding:24px 16px; text-align:center; color:var(--text-3); font-size:12px;">No recent team
+                    activity</div>
                 </div>
               </div>
-            </div>
-          </section>
 
-          <!-- 6 & 7. Leave Requests & Recent Activity -->
-          <section class="team-half-grid">
-
-            <!-- 6. Leave Requests -->
-            <div class="team-box">
-              <div class="team-box-header">
-                <div class="team-box-title">Leave Requests</div>
-              </div>
-              <div class="team-list">
-
-                <div class="team-list-item">
-                  <div class="team-list-content">
-                    <div class="team-avatar-lg"
-                      style="width:32px; height:32px; font-size:11px; background:var(--text-3); color:#fff;">NH</div>
-                    <div>
-                      <div class="team-item-text">Nihal</div>
-                      <div class="team-item-sub">Sick Leave • Aug 10 - Aug 12</div>
-                    </div>
-                  </div>
-                  <div style="display:flex; gap:8px;">
-                    <button class="btn btn-sm btn-primary" onclick="alert('Request approved.')">Approve</button>
-                    <button class="btn btn-sm btn-ghost" style="border:1px solid var(--border);" onclick="alert('Request rejected.')">Reject</button>
-                  </div>
-                </div>
-
-                <div class="team-list-item">
-                  <div class="team-list-content">
-                    <div class="team-avatar-lg"
-                      style="width:32px; height:32px; font-size:11px; background:var(--primary-10); color:var(--primary);">
-                      SH</div>
-                    <div>
-                      <div class="team-item-text">Shahim</div>
-                      <div class="team-item-sub">Annual Leave • Sep 01 - Sep 05</div>
-                    </div>
-                  </div>
-                  <div style="display:flex; gap:8px;">
-                    <button class="btn btn-sm btn-primary" onclick="alert('Request approved.')">Approve</button>
-                    <button class="btn btn-sm btn-ghost" style="border:1px solid var(--border);" onclick="alert('Request rejected.')">Reject</button>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            <!-- 7. Recent Team Activity -->
-            <div class="team-box">
-              <div class="team-box-header">
-                <div class="team-box-title">Recent Team Activity</div>
-              </div>
-              <div class="team-list">
-
-                <div class="team-list-item" style="padding: 12px 24px;">
-                  <div class="team-list-content">
-                    <div class="team-icon" style="width:28px; height:28px; color:var(--primary);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <line x1="19" y1="8" x2="19" y2="14"></line>
-                        <line x1="22" y1="11" x2="16" y2="11"></line>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="team-item-text" style="font-size:12px;">Joined Project</div>
-                      <div class="team-item-sub" style="font-size:11px;">Midhul joined BlueWave CRM Portal</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="team-list-item" style="padding: 12px 24px;">
-                  <div class="team-list-content">
-                    <div class="team-icon" style="width:28px; height:28px; color:var(--success);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="team-item-text" style="font-size:12px;">Completed Task</div>
-                      <div class="team-item-sub" style="font-size:11px;">Ameen completed UI Design Handoff</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="team-list-item" style="padding: 12px 24px;">
-                  <div class="team-list-content">
-                    <div class="team-icon" style="width:28px; height:28px; color:var(--warning);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="team-item-text" style="font-size:12px;">Requested Leave</div>
-                      <div class="team-item-sub" style="font-size:11px;">Nihal requested Sick Leave (2 days)</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="team-list-item" style="padding: 12px 24px;">
-                  <div class="team-list-content">
-                    <div class="team-icon" style="width:28px; height:28px; color:var(--info);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="17 8 12 3 7 8"></polyline>
-                        <line x1="12" y1="3" x2="12" y2="15"></line>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="team-item-text" style="font-size:12px;">Uploaded File</div>
-                      <div class="team-item-sub" style="font-size:11px;">Shahim uploaded Q3 Financial Report</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="team-list-item" style="padding: 12px 24px;">
-                  <div class="team-list-content">
-                    <div class="team-icon" style="width:28px; height:28px; color:var(--danger);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <polygon
-                          points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-                        </polygon>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="team-item-text" style="font-size:12px;">Promoted</div>
-                      <div class="team-item-sub" style="font-size:11px;">Ameen promoted to Senior Designer</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="team-list-item" style="padding: 12px 24px;">
-                  <div class="team-list-content">
-                    <div class="team-icon" style="width:28px; height:28px; color:var(--success);">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </div>
-                    <div>
-                      <div class="team-item-text" style="font-size:12px;">Completed Task</div>
-                      <div class="team-item-sub" style="font-size:11px;">Midhul completed Server Migration</div>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-          </section>
+            </section>
           </div>
 
           <div id="view-attendance" class="view-content">
@@ -896,41 +296,136 @@
               <div class="team-section-header">
                 <h2 class="team-section-title">Attendance Records</h2>
               </div>
-              <div class="team-table-container">
+              <div class="team-table-container attendance-table-card">
                 <div class="team-table-toolbar">
-                  <div class="team-search" style="width: 300px; border-color: transparent; background: var(--bg-2);">
+                  <div class="team-search" style="flex: 1 1 180px; max-width: 240px; min-width: 150px; border-color: transparent; background: var(--bg-2);">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
                       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                       style="color:var(--text-3)">
                       <circle cx="11" cy="11" r="8"></circle>
                       <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
-                    <input type="text" id="attendance-search-input" placeholder="Filter by employee..." />
+                    <input type="text" id="attendance-search-input" placeholder="Filter by member..."
+                      oninput="window.renderAttendanceTable && window.renderAttendanceTable()" />
                   </div>
-                  <div style="display:flex; gap:12px; align-items:center;">
-                    <input type="date" id="attendance-date-filter" class="form-input" style="width:160px; height:36px; padding: 0 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface);" />
-                    <button class="btn btn-primary btn-sm" onclick="window.openMarkAttendanceModal && window.openMarkAttendanceModal()">Mark Attendance</button>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <div style="position:relative; display:flex; align-items:center;">
+                      <input type="date" id="attendance-date-filter" class="form-input"
+                        style="width:160px; height:36px; padding: 0 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface);"
+                        onchange="window.renderAttendanceTable && window.renderAttendanceTable()"
+                        oninput="window.renderAttendanceTable && window.renderAttendanceTable()"
+                        title="Filter attendance records by date" />
+                      <button id="btn-att-clear-date" type="button" class="btn btn-ghost"
+                        style="display:none; position:absolute; right:28px; height:20px; width:20px; padding:0; border-radius:50%; align-items:center; justify-content:center; font-size:12px; line-height:1; color:var(--text-3); background:var(--bg-2); border:none; cursor:pointer;"
+                        onclick="window.clearAttendanceDateFilter && window.clearAttendanceDateFilter()"
+                        title="Clear date filter">&times;</button>
+                    </div>
+                    <!-- Attendance Period Roll-Down / Dropdown Selector -->
+                      <div class="att-period-dropdown-wrap" id="att-period-dropdown-wrap">
+                        <button type="button" class="att-period-dropdown-btn" id="att-period-dropdown-btn"
+                          aria-haspopup="listbox" aria-expanded="false" title="Scroll with mouse wheel or click to select period">
+                          <span class="att-period-icon">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                              <line x1="16" y1="2" x2="16" y2="6"></line>
+                              <line x1="8" y1="2" x2="8" y2="6"></line>
+                              <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                          </span>
+                          <span class="att-period-text-roller">
+                            <span class="att-period-label" id="att-period-label">All Attendance</span>
+                          </span>
+                          <span class="att-period-chevron">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                          </span>
+                        </button>
+
+                        <!-- Dropdown Menu (Scrolls / Drops Down) -->
+                        <div class="att-period-menu" id="att-period-menu" role="listbox" tabindex="-1">
+                          <div class="att-period-item" data-period="today" role="option">
+                            <div class="att-period-item-left">
+                              <span class="att-period-item-bullet"></span>
+                              <span class="att-period-item-title">Today</span>
+                            </div>
+                            <span class="att-period-item-hint">Current Day</span>
+                          </div>
+                          <div class="att-period-item" data-period="week" role="option">
+                            <div class="att-period-item-left">
+                              <span class="att-period-item-bullet"></span>
+                              <span class="att-period-item-title">This Week</span>
+                            </div>
+                            <span class="att-period-item-hint">Mon &ndash; Sun</span>
+                          </div>
+                          <div class="att-period-item" data-period="month" role="option">
+                            <div class="att-period-item-left">
+                              <span class="att-period-item-bullet"></span>
+                              <span class="att-period-item-title">This Month</span>
+                            </div>
+                            <span class="att-period-item-hint">Current Month</span>
+                          </div>
+                          <div class="att-period-item active" data-period="all" role="option">
+                            <div class="att-period-item-left">
+                              <span class="att-period-item-bullet"></span>
+                              <span class="att-period-item-title">All Attendance</span>
+                            </div>
+                            <span class="att-period-item-hint">All Records</span>
+                          </div>
+                        </div>
+                      </div>
+
+                    <span id="att-cloud-status" class="badge badge-success"
+                      style="font-size:11px; font-weight:600; padding:6px 10px; border-radius:20px; display:inline-flex; align-items:center; gap:4px; height:32px;">
+                      <span
+                        style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--success);"></span>Cloud
+                      Synced
+                    </span>
+
+                    <button class="btn btn-ghost btn-sm" id="btn-att-sync-cloud" type="button"
+                      style="height:36px; padding:0 10px; border:1px solid var(--border); border-radius:8px; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:5px;"
+                      onclick="window.syncAttendanceCloud && window.syncAttendanceCloud()"
+                      title="Re-sync attendance with Firestore cloud">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                      </svg>
+                      Sync Cloud
+                    </button>
+
+                    <button class="btn btn-ghost btn-sm" type="button"
+                      style="height:36px; padding:0 10px; border:1px solid var(--border); border-radius:8px; font-size:12px; font-weight:600;"
+                      onclick="window.openAttendanceImportExportModal && window.openAttendanceImportExportModal()"
+                      title="Share or import attendance records between devices">
+                      Import / Share
+                    </button>
+
+                    <button class="btn btn-primary btn-sm" style="height:36px;"
+                      onclick="window.openMarkAttendanceModal && window.openMarkAttendanceModal()">Mark
+                      Attendance</button>
                   </div>
                 </div>
 
-                <table class="table-enterprise" id="attendance-table">
-                  <thead>
-                    <tr>
-                      <th>Employee</th>
-                      <th>Employee ID</th>
-                      <th>Department</th>
-                      <th>Date</th>
-                      <th>Check-in</th>
-                      <th>Check-out</th>
-                      <th>Total Hours</th>
-                      <th>Status</th>
-                      <th style="text-align: right;">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="attendance-table-body">
-                    <!-- Populated by JS -->
-                  </tbody>
-                </table>
+                <div class="team-table-scroll">
+                  <table class="table-enterprise" id="attendance-table">
+                    <thead>
+                      <tr>
+                        <th style="white-space: nowrap;">Member</th>
+                        <th style="white-space: nowrap;">Member ID</th>
+                        <th style="white-space: nowrap;">Department</th>
+                        <th style="white-space: nowrap;">Date</th>
+                        <th style="white-space: nowrap;">Check-in</th>
+                        <th style="white-space: nowrap;">Check-out</th>
+                        <th style="white-space: nowrap;">Total Hours</th>
+                        <th style="white-space: nowrap;">Status</th>
+                        <th style="text-align: right; white-space: nowrap;">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="attendance-table-body">
+                      <!-- Populated by JS -->
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
           </div>
@@ -948,7 +443,7 @@
               </div>
               <div class="team-kpi-card">
                 <div class="team-kpi-value" id="kpi-leave-active" style="color:var(--primary);">0</div>
-                <div class="team-kpi-label">Employees On Leave</div>
+                <div class="team-kpi-label">Members On Leave</div>
               </div>
               <div class="team-kpi-card">
                 <div class="team-kpi-value" id="kpi-leave-balance">--</div>
@@ -964,94 +459,119 @@
               <div class="team-table-container">
                 <div class="team-table-toolbar">
                   <div class="team-search" style="width: 300px; border-color: transparent; background: var(--bg-2);">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-3)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                      style="color:var(--text-3)">
                       <circle cx="11" cy="11" r="8"></circle>
                       <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
-                    <input type="text" id="leave-search-input" placeholder="Filter by employee..." />
+                    <input type="text" id="leave-search-input" placeholder="Filter by member..." />
                   </div>
                   <div style="display:flex; gap:12px; align-items:center;">
-                    <button class="btn btn-primary btn-sm" onclick="window.openLeaveModal && window.openLeaveModal()">Create Request</button>
+                    <button class="btn btn-primary btn-sm"
+                      onclick="window.openLeaveModal && window.openLeaveModal()">Create Request</button>
                   </div>
                 </div>
 
-                <table class="table-enterprise" id="leave-table">
-                  <thead>
-                    <tr>
-                      <th>Employee</th>
-                      <th>Employee ID</th>
-                      <th>Department</th>
-                      <th>Leave Type</th>
-                      <th>Start Date</th>
-                      <th>End Date</th>
-                      <th>Total Days</th>
-                      <th>Reason</th>
-                      <th>Status</th>
-                      <th style="text-align: right;">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="leave-table-body">
-                    <!-- Populated by JS -->
-                  </tbody>
-                </table>
+                <div class="team-table-scroll">
+                  <table class="table-enterprise" id="leave-table">
+                    <thead>
+                      <tr>
+                        <th>Member</th>
+                        <th>Member ID</th>
+                        <th>Department</th>
+                        <th>Leave Type</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Total Days</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th style="text-align: right;">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="leave-table-body">
+                      <!-- Populated by JS -->
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
           </div>
 
           <div id="view-payroll" class="view-content">
-            <!-- Payroll Summary KPIs -->
+            <!-- Payroll Month Selector -->
+            <div
+              style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <label style="font-size:13px; font-weight:700; color:var(--text-1);">Review Month:</label>
+                <input type="month" id="payroll-month-selector" class="form-input"
+                  style="height:36px; padding:0 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); font-family:inherit; font-size:13px; color:var(--text-1);">
+              </div>
+              <button class="btn btn-primary btn-sm" style="height:36px;"
+                onclick="window.generateAutoPayroll && window.generateAutoPayroll()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  style="margin-right:4px; vertical-align:text-bottom;">
+                  <path
+                    d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                </svg>
+                Generate Salary Report
+              </button>
+            </div>
+
+            <!-- Revenue & Salary Pool KPIs -->
             <section class="team-kpi-grid">
               <div class="team-kpi-card">
-                <div class="team-kpi-value" id="kpi-payroll-total">₹0</div>
-                <div class="team-kpi-label">Total Monthly Payroll</div>
+                <div class="team-kpi-value" id="kpi-payroll-revenue" style="color:var(--success);">?0</div>
+                <div class="team-kpi-label">Month's Paid Revenue</div>
               </div>
               <div class="team-kpi-card">
-                <div class="team-kpi-value" id="kpi-payroll-paid" style="color:var(--success);">0</div>
-                <div class="team-kpi-label">Employees Paid</div>
+                <div class="team-kpi-value" id="kpi-payroll-pool" style="color:var(--primary);">?0</div>
+                <div class="team-kpi-label">Salary Pool (30%)</div>
               </div>
               <div class="team-kpi-card">
-                <div class="team-kpi-value" id="kpi-payroll-pending" style="color:var(--warning);">0</div>
-                <div class="team-kpi-label">Pending Payments</div>
+                <div class="team-kpi-value" id="kpi-payroll-per-person">?0</div>
+                <div class="team-kpi-label">Base Per Person (10%)</div>
               </div>
               <div class="team-kpi-card">
-                <div class="team-kpi-value" id="kpi-payroll-avg" style="color:var(--primary);">₹0</div>
-                <div class="team-kpi-label">Average Salary</div>
+                <div class="team-kpi-value" id="kpi-payroll-working-days" style="color:var(--warning);">30</div>
+                <div class="team-kpi-label">Working Days in Month</div>
               </div>
             </section>
 
-            <!-- Payroll Table Section -->
-            <section class="team-section">
+            <!-- Cofounder Salary Breakdown Cards -->
+            <section class="team-section" style="margin-top:8px;">
               <div class="team-section-header">
-                <h2 class="team-section-title">Payroll Management</h2>
+                <h2 class="team-section-title">Co-Founder Salary Breakdown</h2>
+              </div>
+              <div id="payroll-salary-cards" style="display:flex; flex-direction:column; gap:16px;">
+                <!-- Dynamically populated salary cards -->
+                <div style="padding:48px; text-align:center; color:var(--text-3); font-size:13px;">
+                  Click <strong>"Generate Salary Report"</strong> to calculate salaries based on attendance and revenue.
+                </div>
+              </div>
+            </section>
+
+            <!-- Payroll History Table -->
+            <section class="team-section" style="margin-top:24px;">
+              <div class="team-section-header">
+                <h2 class="team-section-title">Payroll History</h2>
               </div>
               <div class="team-table-container">
-                <div class="team-table-toolbar">
-                  <div class="team-search" style="width: 300px; border-color: transparent; background: var(--bg-2);">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-3)">
-                      <circle cx="11" cy="11" r="8"></circle>
-                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                    <input type="text" id="payroll-search-input" placeholder="Filter by employee..." />
-                  </div>
-                  <div style="display:flex; gap:12px; align-items:center;">
-                    <button class="btn btn-primary btn-sm" onclick="window.openPayrollModal && window.openPayrollModal()">Generate Payroll</button>
-                  </div>
-                </div>
-
                 <div style="width: 100%; overflow-x: auto; padding-bottom: 8px;">
                   <table class="table-enterprise" id="payroll-table" style="min-width: 100%;">
                     <thead>
                       <tr>
-                        <th style="white-space: nowrap;">Employee</th>
-                        <th style="white-space: nowrap;">Employee ID</th>
-                        <th style="white-space: nowrap;">Department</th>
-                        <th style="white-space: nowrap;">Payroll Month</th>
-                        <th style="white-space: nowrap;">Basic Salary</th>
-                        <th style="white-space: nowrap;">Allowances</th>
-                        <th style="white-space: nowrap;">Bonus</th>
+                        <th style="white-space: nowrap;">Member</th>
+                        <th style="white-space: nowrap;">Month</th>
+                        <th style="white-space: nowrap;">Base (10%)</th>
+                        <th style="white-space: nowrap;">Worked Days</th>
+                        <th style="white-space: nowrap;">Absent</th>
+                        <th style="white-space: nowrap;">WFH</th>
+                        <th style="white-space: nowrap;">Late Hours</th>
                         <th style="white-space: nowrap;">Deductions</th>
                         <th style="white-space: nowrap;">Net Salary</th>
-                        <th style="white-space: nowrap;">Payment Status</th>
+                        <th style="white-space: nowrap;">Status</th>
                         <th style="text-align: right; white-space: nowrap;">Actions</th>
                       </tr>
                     </thead>
@@ -1073,18 +593,22 @@
   <div id="statusbar-container"></div>
   <div id="overlays-container"></div>
 
-  <script src="../assets/js/models.js"></script>
-  <script src="../assets/js/mock-data.js"></script>
-  <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
-  <script src="../assets/js/toast.js"></script>
-  <script src="../assets/js/modal.js"></script>
-  <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="../team/script.js"></script>
+  <script src="../assets/js/models.js?v=18"></script>
+  <script src="../assets/js/mock-data.js?v=18"></script>
+  <script src="../assets/js/state.js?v=18"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
+  <script src="../assets/js/toast.js?v=18"></script>
+  <script src="../assets/js/modal.js?v=18"></script>
+  <script src="../assets/js/supabase/supabase.js?v=107"></script>
+  <script src="../assets/js/supabase/config.js?v=107"></script>
+  <script src="../assets/js/supabase/service.js?v=143"></script>
+  <script src="../assets/js/services.js?v=128"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
+  <script src="../assets/js/wifi-attendance.js?v=123"></script>
+  <script src="../assets/js/app.js?v=128"></script>
+  <script src="./script.js?v=141"></script>
 </body>
 
 </html>

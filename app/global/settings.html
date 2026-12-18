@@ -2,436 +2,29 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Settings · VERDE OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Settings · Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
   <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <style>
-    .set-layout {
-      padding: 0 0 64px 0;
-      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    /* Page Header */
-    .set-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 48px;
-    }
-
-    .set-header-title {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: var(--text-1);
-      margin-bottom: 8px;
-    }
-
-    .set-header-desc {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    .set-toolbar {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .set-search {
-      display: flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      width: 240px;
-    }
-
-    .set-search input {
-      border: none;
-      background: transparent;
-      outline: none;
-      width: 100%;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-left: 8px;
-    }
-
-    .set-search input::placeholder {
-      color: var(--text-3);
-    }
-
-    /* Core Layouts */
-    .set-section {
-      margin-bottom: 64px;
-    }
-
-    .set-section-header {
-      margin-bottom: 24px;
-    }
-
-    .set-section-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .set-half-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-
-    /* Generic Box */
-    .set-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      transition: transform 250ms ease, box-shadow 250ms ease;
-      overflow: hidden;
-    }
-
-    .set-box:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .set-box-header {
-      padding: 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .set-box-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    /* 2. Profile Settings */
-    .set-profile-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 32px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 64px;
-      display: flex;
-      gap: 32px;
-      transition: transform 250ms ease, box-shadow 250ms ease;
-    }
-
-    .set-profile-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .set-profile-avatar {
-      width: 120px;
-      height: 120px;
-      background: var(--primary);
-      color: #fff;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 40px;
-      font-weight: 900;
-      flex-shrink: 0;
-    }
-
-    .set-profile-content {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .set-profile-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 24px;
-    }
-
-    .set-profile-name {
-      font-size: 24px;
-      font-weight: 900;
-      color: var(--text-1);
-      letter-spacing: -0.5px;
-    }
-
-    .set-profile-job {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--primary);
-      margin-top: 4px;
-    }
-
-    .set-profile-details {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-    }
-
-    .set-profile-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-2);
-    }
-
-    .set-profile-icon {
-      color: var(--text-3);
-    }
-
-    /* 4. Notifications Grid */
-    .set-notif-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-
-    .set-notif-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      box-shadow: var(--shadow-sm);
-      transition: transform 250ms ease, box-shadow 250ms ease;
-    }
-
-    .set-notif-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .set-notif-info {
-      flex: 1;
-    }
-
-    .set-notif-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-1);
-      margin-bottom: 4px;
-    }
-
-    .set-notif-desc {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    /* Toggle Switch */
-    .toggle-switch {
-      position: relative;
-      display: inline-block;
-      width: 40px;
-      height: 24px;
-      flex-shrink: 0;
-    }
-
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: var(--border);
-      transition: .2s;
-      border-radius: 24px;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 16px;
-      width: 16px;
-      left: 4px;
-      bottom: 4px;
-      background-color: white;
-      transition: .2s;
-      border-radius: 50%;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
-
-    input:checked+.slider {
-      background-color: var(--primary);
-    }
-
-    input:checked+.slider:before {
-      transform: translateX(16px);
-    }
-
-    /* Lists (Account, Appearance, Language, Privacy) */
-    .set-list {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .set-list-item {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: background 150ms ease;
-      cursor: pointer;
-    }
-
-    .set-list-item:hover {
-      background: var(--bg);
-    }
-
-    .set-list-item:last-child {
-      border-bottom: none;
-    }
-
-    .set-list-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-1);
-    }
-
-    .set-list-title.danger {
-      color: var(--danger);
-    }
-
-    .set-list-sub {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-      margin-top: 4px;
-    }
-
-    .set-list-value {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-2);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* 8. Connected Devices Table */
-    .set-table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
-
-    .set-table th {
-      padding: 16px 24px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-2);
-    }
-
-    .set-table td {
-      padding: 16px 24px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-2);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .set-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .set-table tr:hover td {
-      background: var(--bg);
-    }
-
-    .set-device-name {
-      font-weight: 700;
-      color: var(--text-1);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Badges */
-    .badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
-      display: inline-block;
-    }
-
-    .badge-success {
-      background: var(--success-10);
-      color: var(--success);
-    }
-
-    .badge-warning {
-      background: var(--warning-10);
-      color: var(--warning);
-    }
-
-    .badge-danger {
-      background: var(--danger-10);
-      color: var(--danger);
-    }
-
-    .badge-primary {
-      background: var(--primary-10);
-      color: var(--primary);
-    }
-
-    .badge-neutral {
-      background: var(--bg-2);
-      color: var(--text-2);
-    }
-
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="./settings-style.css" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
 </head>
 
 <body>
@@ -458,6 +51,7 @@
             <button class="set-tab" onclick="window.switchSetTab('localization')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Localization</button>
             <button class="set-tab" onclick="window.switchSetTab('appearance')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Appearance</button>
             <button class="set-tab" onclick="window.switchSetTab('security')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Security</button>
+            <button class="set-tab" onclick="window.switchSetTab('wifi')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">WiFi & Attendance</button>
             <button class="set-tab" onclick="window.switchSetTab('backup')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Backup</button>
             <button class="set-tab" onclick="window.switchSetTab('roles')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Roles & Permissions</button>
             <button class="set-tab" onclick="window.switchSetTab('notifications')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Notifications</button>
@@ -468,7 +62,7 @@
             <div class="set-box" style="margin-bottom:24px;">
               <div class="set-box-header"><div class="set-box-title">Application Settings</div></div>
               <div style="padding:24px; display:flex; flex-direction:column; gap:20px;">
-                <div><label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Application Name</label><input type="text" id="gs-app-name" class="input gs-inp" value="VERDE OS" style="width:100%; max-width:400px;"></div>
+                <div><label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Application Name</label><input type="text" id="gs-app-name" class="input gs-inp" value="Verde Labs" style="width:100%; max-width:400px;"></div>
                 <div><label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Organization Name</label><input type="text" id="gs-org-name" class="input gs-inp" value="VERDE LABS" style="width:100%; max-width:400px;"></div>
                 <div><label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Default Dashboard</label>
                   <select id="gs-dashboard" class="input gs-inp" style="width:100%; max-width:400px;">
@@ -513,6 +107,87 @@
                       <option value="24h">24 Hour</option>
                     </select>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ── Working Hours & Working Days ── -->
+            <div class="set-box" style="margin-bottom:24px;">
+              <div class="set-box-header"><div class="set-box-title">Working Hours & Working Days</div></div>
+              <div style="padding:24px; display:flex; flex-direction:column; gap:20px;">
+                <p style="font-size:13px; color:var(--text-3); margin:0;">Define your organization's standard working schedule. This is used for attendance tracking, reports, and project planning.</p>
+
+                <!-- Work Start / End Time -->
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; max-width:400px;">
+                  <div>
+                    <label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Work Start Time</label>
+                    <input type="time" id="gs-work-start" class="input gs-inp" value="09:00" style="width:100%;">
+                  </div>
+                  <div>
+                    <label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Work End Time</label>
+                    <input type="time" id="gs-work-end" class="input gs-inp" value="18:00" style="width:100%;">
+                  </div>
+                </div>
+
+                <!-- Break Duration -->
+                <div style="max-width:200px;">
+                  <label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Break Duration</label>
+                  <select id="gs-work-break" class="input gs-inp" style="width:100%;">
+                    <option value="0">No Break</option>
+                    <option value="15">15 Minutes</option>
+                    <option value="30">30 Minutes</option>
+                    <option value="45">45 Minutes</option>
+                    <option value="60" selected>1 Hour</option>
+                    <option value="90">1.5 Hours</option>
+                    <option value="120">2 Hours</option>
+                  </select>
+                </div>
+
+                <!-- Computed Total -->
+                <div id="gs-work-total-display" style="font-size:13px; color:var(--text-2); padding:10px 14px; background:var(--bg-2); border-radius:8px; max-width:400px; display:flex; align-items:center; gap:8px;">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                  <span>Effective working hours: <strong id="gs-work-total-val">8h 0m</strong> / day</span>
+                </div>
+
+                <!-- Working Days -->
+                <div>
+                  <label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:12px;">Working Days</label>
+                  <div id="gs-work-days-group" style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <label class="day-toggle-chip" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:1.5px solid var(--border); cursor:pointer; font-size:13px; font-weight:600; color:var(--text-2); transition:all 0.2s; user-select:none;">
+                      <input type="checkbox" id="gs-day-mon" class="gs-inp gs-day-cb" value="Monday" checked style="display:none;">
+                      <span class="day-chip-dot" style="width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.2s;"></span> Mon
+                    </label>
+                    <label class="day-toggle-chip" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:1.5px solid var(--border); cursor:pointer; font-size:13px; font-weight:600; color:var(--text-2); transition:all 0.2s; user-select:none;">
+                      <input type="checkbox" id="gs-day-tue" class="gs-inp gs-day-cb" value="Tuesday" checked style="display:none;">
+                      <span class="day-chip-dot" style="width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.2s;"></span> Tue
+                    </label>
+                    <label class="day-toggle-chip" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:1.5px solid var(--border); cursor:pointer; font-size:13px; font-weight:600; color:var(--text-2); transition:all 0.2s; user-select:none;">
+                      <input type="checkbox" id="gs-day-wed" class="gs-inp gs-day-cb" value="Wednesday" checked style="display:none;">
+                      <span class="day-chip-dot" style="width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.2s;"></span> Wed
+                    </label>
+                    <label class="day-toggle-chip" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:1.5px solid var(--border); cursor:pointer; font-size:13px; font-weight:600; color:var(--text-2); transition:all 0.2s; user-select:none;">
+                      <input type="checkbox" id="gs-day-thu" class="gs-inp gs-day-cb" value="Thursday" checked style="display:none;">
+                      <span class="day-chip-dot" style="width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.2s;"></span> Thu
+                    </label>
+                    <label class="day-toggle-chip" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:1.5px solid var(--border); cursor:pointer; font-size:13px; font-weight:600; color:var(--text-2); transition:all 0.2s; user-select:none;">
+                      <input type="checkbox" id="gs-day-fri" class="gs-inp gs-day-cb" value="Friday" checked style="display:none;">
+                      <span class="day-chip-dot" style="width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.2s;"></span> Fri
+                    </label>
+                    <label class="day-toggle-chip" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:1.5px solid var(--border); cursor:pointer; font-size:13px; font-weight:600; color:var(--text-2); transition:all 0.2s; user-select:none;">
+                      <input type="checkbox" id="gs-day-sat" class="gs-inp gs-day-cb" value="Saturday" style="display:none;">
+                      <span class="day-chip-dot" style="width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.2s;"></span> Sat
+                    </label>
+                    <label class="day-toggle-chip" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:1.5px solid var(--border); cursor:pointer; font-size:13px; font-weight:600; color:var(--text-2); transition:all 0.2s; user-select:none;">
+                      <input type="checkbox" id="gs-day-sun" class="gs-inp gs-day-cb" value="Sunday" style="display:none;">
+                      <span class="day-chip-dot" style="width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.2s;"></span> Sun
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Weekly Summary -->
+                <div id="gs-work-week-summary" style="font-size:13px; color:var(--text-2); padding:10px 14px; background:var(--bg-2); border-radius:8px; max-width:400px; display:flex; align-items:center; gap:8px;">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  <span>Weekly total: <strong id="gs-work-week-val">40h 0m</strong> (5 days)</span>
                 </div>
               </div>
             </div>
@@ -620,10 +295,27 @@
                   </select>
                 </div>
                 <div>
-                  <label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Primary Color</label>
-                  <div style="display:flex; gap:12px; align-items:center;">
-                    <input type="color" id="gs-app-color" class="gs-inp" value="#10b981" style="width:48px; height:36px; border:1px solid var(--border); border-radius:8px; cursor:pointer; padding:2px;">
-                    <span id="gs-color-label" style="font-size:13px; font-weight:600; color:var(--text-2);">#10b981</span>
+                  <label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Primary Brand Color</label>
+                  <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:14px;">
+                    <input type="color" id="gs-app-color" class="gs-inp" value="#10b981" style="width:48px; height:38px; border:1px solid var(--border); border-radius:8px; cursor:pointer; padding:2px; background:var(--surface);">
+                    <input type="text" id="gs-app-color-text" class="input" value="#10B981" maxlength="7" placeholder="#10B981" style="width:110px; font-family:monospace; font-weight:700; text-transform:uppercase; font-size:13px; padding:8px 12px; border:1px solid var(--border); border-radius:8px;">
+                    <div id="gs-color-preview-badge" style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700; background:var(--primary); color:#ffffff; transition:all 0.2s ease;">
+                      <span>Active Theme Accent</span>
+                    </div>
+                  </div>
+                  <!-- Quick Preset Palettes -->
+                  <div>
+                    <div style="font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Curated Palettes (1-Click Sync)</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px;" id="gs-preset-swatches">
+                      <button type="button" class="color-swatch-btn" data-color="#10B981" title="Verde Emerald (#10B981)" style="background:#10B981;"></button>
+                      <button type="button" class="color-swatch-btn" data-color="#00008A" title="Royal Navy (#00008A)" style="background:#00008A;"></button>
+                      <button type="button" class="color-swatch-btn" data-color="#4F46E5" title="Modern Indigo (#4F46E5)" style="background:#4F46E5;"></button>
+                      <button type="button" class="color-swatch-btn" data-color="#0284C7" title="Ocean Sky (#0284C7)" style="background:#0284C7;"></button>
+                      <button type="button" class="color-swatch-btn" data-color="#7C3AED" title="Cyber Violet (#7C3AED)" style="background:#7C3AED;"></button>
+                      <button type="button" class="color-swatch-btn" data-color="#E11D48" title="Rose Crimson (#E11D48)" style="background:#E11D48;"></button>
+                      <button type="button" class="color-swatch-btn" data-color="#D97706" title="Amber Sun (#D97706)" style="background:#D97706;"></button>
+                      <button type="button" class="color-swatch-btn" data-color="#0D9488" title="Teal Cyan (#0D9488)" style="background:#0D9488;"></button>
+                    </div>
                   </div>
                 </div>
                 <div><label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Sidebar Style</label>
@@ -711,6 +403,88 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; max-width:400px;">
                   <div><div style="font-weight:700; color:var(--text-1); font-size:14px;">Device Trust</div><div style="font-weight:500; color:var(--text-3); font-size:12px;">Remember trusted devices for 30 days.</div></div>
                   <label class="toggle-switch"><input type="checkbox" id="gs-sec-devtrust" class="gs-inp"><span class="slider"></span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ═══════════ TAB: WIFI & ATTENDANCE ═══════════ -->
+          <div id="stab-wifi" class="set-tab-content" style="display:none; max-width:800px;">
+            <div class="set-box" style="margin-bottom:24px;">
+              <div class="set-box-header" style="display:flex; justify-content:space-between; align-items:center;">
+                <div class="set-box-title" style="display:flex; align-items:center; gap:8px;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--primary);"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                  <span>Company WiFi & Smart Attendance Configuration</span>
+                </div>
+                <span id="wifi-cloud-sync-badge" class="badge badge-success" style="font-size:11px;">Cloud Synced</span>
+              </div>
+              <div style="padding:24px; display:flex; flex-direction:column; gap:24px;">
+                <p style="font-size:13px; color:var(--text-3); margin:0; line-height:1.5;">
+                  Configure your company WiFi router's public IP address(es). When employees log in or access Verde OS from the company WiFi, their attendance is automatically marked as <strong>Present</strong>. If connected via home broadband or mobile data, their attendance is marked as <strong>Remote (Work from Home)</strong>.
+                </p>
+
+                <!-- Enable WiFi Attendance Toggle -->
+                <div style="display:flex; justify-content:space-between; align-items:center; max-width:600px; padding:16px; border-radius:12px; background:var(--bg-2); border:1px solid var(--border);">
+                  <div>
+                    <div style="font-weight:700; color:var(--text-1); font-size:14px;">Enable WiFi Attendance Engine</div>
+                    <div style="font-weight:500; color:var(--text-3); font-size:12px; margin-top:2px;">Automatically classify employee attendance based on network connection.</div>
+                  </div>
+                  <label class="toggle-switch"><input type="checkbox" id="gs-wifi-enabled" class="gs-inp" checked><span class="slider"></span></label>
+                </div>
+
+                <!-- Auto Check-in Toggle -->
+                <div style="display:flex; justify-content:space-between; align-items:center; max-width:600px; padding:16px; border-radius:12px; background:var(--bg-2); border:1px solid var(--border);">
+                  <div>
+                    <div style="font-weight:700; color:var(--text-1); font-size:14px;">Auto Check-In on App Open / Login</div>
+                    <div style="font-weight:500; color:var(--text-3); font-size:12px; margin-top:2px;">Automatically record today's attendance when employee opens Verde OS.</div>
+                  </div>
+                  <label class="toggle-switch"><input type="checkbox" id="gs-wifi-autocheckin" class="gs-inp" checked><span class="slider"></span></label>
+                </div>
+
+                <!-- Office WiFi SSID Name -->
+                <div>
+                  <label style="font-size:13px; font-weight:700; color:var(--text-1); display:block; margin-bottom:8px;">Company WiFi Name (SSID)</label>
+                  <input type="text" id="gs-wifi-ssid" class="input gs-inp" value="Verde Studios Office WiFi" placeholder="e.g. Verde_Labs_Office_5G" style="width:100%; max-width:450px;">
+                  <span style="font-size:11px; color:var(--text-3); display:block; margin-top:4px;">Display label shown to team members when connected to office network.</span>
+                </div>
+
+                <!-- Company Public IP Addresses -->
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; max-width:600px; margin-bottom:8px;">
+                    <label style="font-size:13px; font-weight:700; color:var(--text-1);">Company Public IP Address(es)</label>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-detect-current-ip" onclick="window.detectAndAddCurrentIp()" style="font-size:11px; padding:4px 10px; height:28px;">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;"><path d="M12 2v20M2 12h20"/></svg>
+                      Detect & Add My Current IP
+                    </button>
+                  </div>
+                  <textarea id="gs-wifi-ips" class="input gs-inp" style="width:100%; max-width:600px; height:100px; font-family:monospace; font-size:13px;" placeholder="Enter company public IP addresses (one per line, e.g. 89.116.158.134)"></textarea>
+                  <span style="font-size:11px; color:var(--text-3); display:block; margin-top:4px;">Enter the public IP(s) of your office WiFi router. All devices on the office WiFi share this public IP. Enter one IP per line.</span>
+                </div>
+
+                <!-- Live Network Diagnostics Card -->
+                <div style="border:1.5px solid var(--border); border-radius:14px; padding:18px; max-width:600px; background:var(--surface);" id="wifi-diag-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <div style="font-size:12px; font-weight:800; color:var(--text-1); text-transform:uppercase; letter-spacing:0.05em; display:flex; align-items:center; gap:6px;">
+                      <span class="day-chip-dot" id="wifi-diag-dot" style="width:8px; height:8px; border-radius:50%; background:var(--warning);"></span>
+                      Live Network Diagnostic
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="window.testWifiNetworkDetection()" style="font-size:11px; padding:2px 8px; height:26px;">Test Now</button>
+                  </div>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px;">
+                    <div>
+                      <div style="color:var(--text-3); font-size:11px;">Your Current Detected IP:</div>
+                      <code id="wifi-detected-ip-val" style="font-weight:700; font-size:13px; color:var(--text-1);">Detecting...</code>
+                    </div>
+                    <div>
+                      <div style="color:var(--text-3); font-size:11px;">Network Classification:</div>
+                      <div id="wifi-detected-status-val" style="font-weight:700; font-size:13px; color:var(--text-2);">Evaluating...</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Save Action -->
+                <div style="padding-top:16px; border-top:1px solid var(--border); max-width:600px; display:flex; justify-content:flex-end; gap:12px;">
+                  <button type="button" class="btn btn-primary" onclick="window.saveWifiSettings()">Save WiFi Settings</button>
                 </div>
               </div>
             </div>
@@ -889,7 +663,7 @@
             </div>
 
             <!-- Sticky Bottom Action Bar -->
-            <div style="position:fixed; bottom:0; left:260px; right:0; background:var(--bg-1); border-top:1px solid var(--border); padding:16px 32px; display:flex; justify-content:flex-end; gap:16px; z-index:100; box-shadow:0 -4px 12px rgba(0,0,0,0.05);">
+            <div class="set-role-sticky-bar" style="position:fixed; bottom:0; left:0; right:0; background:var(--bg-1); border-top:1px solid var(--border); padding:16px 32px; display:flex; justify-content:flex-end; gap:12px; z-index:160; box-shadow:0 -4px 12px rgba(0,0,0,0.05);">
               <button class="btn btn-ghost" onclick="window.closeRoleEditor()">Cancel</button>
               <button class="btn btn-primary" onclick="window.saveRole()">Save Role</button>
             </div>
@@ -1083,23 +857,7 @@
     </div>
   </div>
 
-  <div id="statusbar-container"></div>
-  <div id="overlays-container"></div>
-
-  <script src="../assets/js/models.js"></script>
-  <script src="../assets/js/mock-data.js"></script>
-  <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
-  <script src="../assets/js/toast.js"></script>
-  <script src="../assets/js/modal.js"></script>
-  <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="./settings.js"></script>
-
-          <!-- NOTIFICATION TEMPLATE MODAL -->
+  <!-- NOTIFICATION TEMPLATE MODAL -->
           <div id="notif-template-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.45); z-index:9999; align-items:center; justify-content:center;">
             <div style="background:#ffffff; opacity:1; width:100%; max-width:600px; border-radius:20px; box-shadow:0 24px 80px rgba(0,0,0,0.18); display:flex; flex-direction:column; max-height:90vh; animation:scaleUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); overflow:hidden; z-index:10000;">
               
@@ -1159,6 +917,27 @@
             </div>
           </div>
 
-  </body>
+  <div id="statusbar-container"></div>
+  <div id="overlays-container"></div>
 
+  <script src="../assets/js/models.js"></script>
+  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/state.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
+  <script src="../assets/js/toast.js"></script>
+  <script src="../assets/js/modal.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="../assets/js/firebase/config.js?v=117"></script>
+  <script src="../assets/js/firebase/service.js?v=117"></script>
+  <script src="../assets/js/services.js?v=114"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
+  <script src="../assets/js/wifi-attendance.js?v=123"></script>
+  <script src="../assets/js/app.js?v=120"></script>
+  <script src="./settings.js?v=122"></script>
+
+</body>
 </html>

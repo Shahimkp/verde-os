@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
-  <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
   <link rel="stylesheet" href="./auth.css?v=3" />
   <link rel="stylesheet" href="./style.css?v=3" />
@@ -487,17 +487,141 @@
           }
 
           let storedWorkspaces = [];
-          try {
-            const w = localStorage.getItem('verde_emp_workspaces');
-            if (w) storedWorkspaces = JSON.parse(w);
-          } catch(err) {}
-          
+          if (window.verdeFirestore) {
+            try {
+              const wsDoc = await window.verdeFirestore.collection('settings').doc('emp_workspaces').get();
+              if (wsDoc.exists) {
+                const wsData = wsDoc.data();
+                const wsList = (wsData && wsData._data !== undefined) ? wsData._data : (wsData.data || wsData);
+                if (Array.isArray(wsList) && wsList.length > 0) {
+                  storedWorkspaces = wsList;
+                  localStorage.setItem('verde_emp_workspaces', JSON.stringify(wsList));
+                }
+              }
+              const permDoc = await window.verdeFirestore.collection('settings').doc('permissions').get();
+              if (permDoc.exists) {
+                const pData = permDoc.data();
+                const pObj = (pData && pData._data !== undefined) ? pData._data : (pData.data || pData);
+                localStorage.setItem('verde_permissions', JSON.stringify(pObj));
+              }
+            } catch (syncErr) {
+              console.warn('[VERDE OS] Could not pre-fetch remote permissions on login:', syncErr);
+            }
+          }
+
+          const KNOWN_ACTIVE_WORKSPACES = [
+            {
+              id: 'WS-5074',
+              employeeId: 'EMP-002',
+              employeeName: 'Rahan Kv',
+              name: 'Rahan Kv Workspace',
+              department: 'Marketing',
+              role: 'Co-Founder',
+              canLogin: 'Yes',
+              status: 'Active',
+              userId: 'muhammedrahankv@gmail.com',
+              email: 'muhammedrahankv@gmail.com'
+            },
+            {
+              id: 'WS-2321',
+              employeeId: 'EMP-003',
+              employeeName: 'Midhul Binsal',
+              name: 'Midhul Binsal Workspace',
+              department: 'Engineering',
+              role: 'Co-Founder',
+              canLogin: 'Yes',
+              status: 'Active',
+              userId: 'midhul2430@gmail.com',
+              email: 'midhul2430@gmail.com'
+            }
+          ];
+
+          if (storedWorkspaces.length === 0) {
+            try {
+              const w = localStorage.getItem('verde_emp_workspaces');
+              if (w) storedWorkspaces = JSON.parse(w);
+            } catch(err) {}
+          }
+
+          (KNOWN_ACTIVE_WORKSPACES || []).forEach(kw => {
+            if (!storedWorkspaces.some(sw => (sw.userId && sw.userId.toLowerCase() === kw.userId.toLowerCase()) || (sw.email && sw.email.toLowerCase() === kw.email.toLowerCase()))) {
+              storedWorkspaces.push(kw);
+            }
+          });
+
           const userEmail = (emailInput || (userCredential.user && userCredential.user.email) || '').toLowerCase();
-          const matchedWs = storedWorkspaces.find(w => {
+          let matchedWs = storedWorkspaces.find(w => {
             return (w.userId && w.userId.toLowerCase() === userEmail) ||
                    (w.email && w.email.toLowerCase() === userEmail) ||
-                   w.employeeId === (userCredential.user && userCredential.user.uid);
+                   (w.employeeId && (w.employeeId === (userCredential.user && userCredential.user.uid) || w.employeeId.toLowerCase() === userEmail));
           });
+          
+          // Fallback: If not matched in storedWorkspaces, check local and remote team_employees
+          if (!matchedWs) {
+            let teamEmps = [];
+            try {
+              teamEmps = JSON.parse(localStorage.getItem('verde_os_team_employees') || '[]');
+            } catch(e) {}
+            
+            let matchedEmp = teamEmps.find(e => {
+              return (e.email && e.email.toLowerCase() === userEmail) ||
+                     (e.id && e.id === (userCredential.user && userCredential.user.uid));
+            });
+
+            if (!matchedEmp && window.verdeSupabase) {
+              try {
+                const { data: remoteEmp } = await window.verdeSupabase
+                  .from('team_employees')
+                  .select('*')
+                  .or(`email.ilike.${userEmail},id.eq.${userCredential.user && userCredential.user.uid}`)
+                  .limit(1)
+                  .maybeSingle();
+                if (remoteEmp) matchedEmp = remoteEmp;
+              } catch(e) {
+                console.warn('[VERDE OS] Remote Supabase employee fallback check:', e);
+              }
+            }
+
+            if (!matchedEmp && window.verdeFirestore) {
+              try {
+                const empSnap = await window.verdeFirestore.collection('team_employees').get();
+                if (!empSnap.empty) {
+                  empSnap.forEach(doc => {
+                    const d = doc.data();
+                    if ((d.email && d.email.toLowerCase() === userEmail) || doc.id === (userCredential.user && userCredential.user.uid)) {
+                      matchedEmp = d;
+                    }
+                  });
+                }
+              } catch(e) {}
+            }
+
+            if (matchedEmp) {
+              matchedWs = {
+                id: matchedEmp.id || ('WS-' + Math.floor(1000 + Math.random() * 9000)),
+                name: (matchedEmp.name || 'Member') + ' Workspace',
+                employeeId: matchedEmp.id,
+                employeeName: matchedEmp.name,
+                role: matchedEmp.role || 'Member',
+                department: matchedEmp.department || 'General',
+                userId: matchedEmp.email || userEmail,
+                email: matchedEmp.email || userEmail,
+                canLogin: 'Yes',
+                status: matchedEmp.status || 'Active'
+              };
+              storedWorkspaces.push(matchedWs);
+              try {
+                localStorage.setItem('verde_emp_workspaces', JSON.stringify(storedWorkspaces));
+                if (window.verdeFirestore) {
+                  window.verdeFirestore.collection('settings').doc('emp_workspaces').set({
+                    _data: storedWorkspaces,
+                    data: storedWorkspaces,
+                    updatedAt: new Date().toISOString()
+                  }).catch(function() {});
+                }
+              } catch(e) {}
+            }
+          }
           
           const isAdmin = userEmail === 'shahim091@gmail.com' ||
                           userEmail === 'shahim.admin' ||
@@ -550,6 +674,7 @@
             
             const sessionPayload = {
               id: matchedWs.employeeId || (userCredential.user && userCredential.user.uid),
+              employeeId: matchedWs.employeeId || (userCredential.user && userCredential.user.uid),
               name: matchedWs.employeeName || matchedWs.name,
               initials: (matchedWs.employeeName || matchedWs.name || 'UN').substring(0, 2).toUpperCase(),
               role: matchedWs.role || 'Member',
@@ -647,12 +772,10 @@
               if (wsDoc.exists) {
                 const wsData = wsDoc.data();
                 const wsList = (wsData && wsData._data !== undefined) ? wsData._data : (wsData.data || wsData);
-                if (Array.isArray(wsList)) {
+                if (Array.isArray(wsList) && wsList.length > 0) {
                   storedWorkspaces = wsList;
                   localStorage.setItem('verde_emp_workspaces', JSON.stringify(wsList));
                 }
-              } else {
-                localStorage.setItem('verde_emp_workspaces', JSON.stringify([]));
               }
             } catch(e) {}
           }
@@ -662,11 +785,77 @@
             } catch(e) {}
           }
 
-          const matchedWs = storedWorkspaces.find(w => {
+          let matchedWs = storedWorkspaces.find(w => {
             return (w.userId && w.userId.toLowerCase() === userEmail) ||
                    (w.email && w.email.toLowerCase() === userEmail) ||
                    w.employeeId === user.uid;
           });
+
+          // Fallback: If not matched in storedWorkspaces, check local and remote team_employees
+          if (!matchedWs) {
+            let teamEmps = [];
+            try {
+              teamEmps = JSON.parse(localStorage.getItem('verde_os_team_employees') || '[]');
+            } catch(e) {}
+            
+            let matchedEmp = teamEmps.find(e => {
+              return (e.email && e.email.toLowerCase() === userEmail) || (e.id && e.id === user.uid);
+            });
+
+            if (!matchedEmp && window.verdeSupabase) {
+              try {
+                const { data: remoteEmp } = await window.verdeSupabase
+                  .from('team_employees')
+                  .select('*')
+                  .or(`email.ilike.${userEmail},id.eq.${user.uid}`)
+                  .limit(1)
+                  .maybeSingle();
+                if (remoteEmp) matchedEmp = remoteEmp;
+              } catch(e) {
+                console.warn('[VERDE OS] Remote Supabase employee fallback check in SSO:', e);
+              }
+            }
+
+            if (!matchedEmp && window.verdeFirestore) {
+              try {
+                const empSnap = await window.verdeFirestore.collection('team_employees').get();
+                if (!empSnap.empty) {
+                  empSnap.forEach(doc => {
+                    const d = doc.data();
+                    if ((d.email && d.email.toLowerCase() === userEmail) || doc.id === user.uid) {
+                      matchedEmp = d;
+                    }
+                  });
+                }
+              } catch(e) {}
+            }
+
+            if (matchedEmp) {
+              matchedWs = {
+                id: matchedEmp.id || ('WS-' + Math.floor(1000 + Math.random() * 9000)),
+                name: (matchedEmp.name || 'Member') + ' Workspace',
+                employeeId: matchedEmp.id,
+                employeeName: matchedEmp.name,
+                role: matchedEmp.role || 'Member',
+                department: matchedEmp.department || 'General',
+                userId: matchedEmp.email || userEmail,
+                email: matchedEmp.email || userEmail,
+                canLogin: 'Yes',
+                status: matchedEmp.status || 'Active'
+              };
+              storedWorkspaces.push(matchedWs);
+              try {
+                localStorage.setItem('verde_emp_workspaces', JSON.stringify(storedWorkspaces));
+                if (window.verdeFirestore) {
+                  window.verdeFirestore.collection('settings').doc('emp_workspaces').set({
+                    _data: storedWorkspaces,
+                    data: storedWorkspaces,
+                    updatedAt: new Date().toISOString()
+                  }).catch(function() {});
+                }
+              } catch(e) {}
+            }
+          }
 
           if (isAdmin) {
             const sessionPayload = {
@@ -839,10 +1028,10 @@
     })();
   </script>
 
-  <script src="../assets/js/services.js?v=7"></script>
-  <script src="../assets/js/session.js?v=4"></script>
-  <!-- components.js and navigation.js removed so bottom nav is never rendered on login -->
-  <script src="../assets/js/app.js?v=4"></script>
+  <script src="../assets/js/services.js?v=128"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <!-- components.js?v=137 and navigation.js removed so bottom nav is never rendered on login -->
+  <script src="../assets/js/app.js?v=128"></script>
   <script>
     // MutationObserver to aggressively eliminate any bottom navigation bar on login page
     (function () {
@@ -856,8 +1045,20 @@
       document.addEventListener('DOMContentLoaded', killBottomNav);
       window.addEventListener('load', killBottomNav);
       if (window.MutationObserver && document.documentElement) {
-        new MutationObserver(function () {
-          killBottomNav();
+        var navTimer = null;
+        new MutationObserver(function (mutations) {
+          var shouldCheck = false;
+          for (var i = 0; i < mutations.length; i++) {
+            if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
+              shouldCheck = true;
+              break;
+            }
+          }
+          if (!shouldCheck || navTimer) return;
+          navTimer = setTimeout(function () {
+            navTimer = null;
+            killBottomNav();
+          }, 50);
         }).observe(document.documentElement, { childList: true, subtree: true });
       }
     })();

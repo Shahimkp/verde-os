@@ -3,10 +3,35 @@
    Caching Strategy: Cache-First (static), Network-First (pages)
    ========================================================================== */
 
-const CACHE_VERSION = 'verde-os-v72';
+const CACHE_VERSION = 'verde-os-v239';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGES_CACHE = CACHE_VERSION + '-pages';
 const FONTS_CACHE = CACHE_VERSION + '-fonts';
+
+function fetchWithTimeout(request, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (!settled) {
+        settled = true;
+        reject(new Error('Network timeout'));
+      }
+    }, timeoutMs);
+    fetch(request).then(function (res) {
+      clearTimeout(timer);
+      if (!settled) {
+        settled = true;
+        resolve(res);
+      }
+    }).catch(function (err) {
+      clearTimeout(timer);
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
+  });
+}
 
 
 // ═══════════════════════════════════════════════════════════════════
@@ -28,15 +53,22 @@ self.addEventListener('push', function (event) {
     icon: '/app/assets/icons/icon-192-v2.png',
     badge: '/app/assets/icons/icon-72-v2.png',
     tag: data.tag || 'verde-notification-' + Date.now(),
+    renotify: true,
     data: {
       url: data.url || '/app/dashboard/index.html',
       type: data.type || 'general'
     },
-    vibrate: [100, 50, 100],
-    actions: data.actions || []
+    vibrate: [100, 50, 100]
   };
+  if (Array.isArray(data.actions) && data.actions.length > 0) {
+    options.actions = data.actions;
+  }
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    self.registration.showNotification(title, options).catch(function (err) {
+      console.warn('[VERDE OS SW] showNotification error:', err);
+    })
+  );
 });
 
 // Handle notification clicks — open the relevant page
@@ -96,6 +128,7 @@ const PRE_CACHE_ASSETS = [
   '/app/assets/js/app.js',
   '/app/assets/js/components.js',
   '/app/assets/js/navigation.js',
+  '/app/assets/js/wifi-attendance.js',
   '/app/assets/js/session.js',
   '/app/assets/js/services.js',
   '/app/assets/js/state.js',
@@ -106,6 +139,9 @@ const PRE_CACHE_ASSETS = [
   '/app/assets/js/toast.js',
   '/app/assets/js/firebase/config.js',
   '/app/assets/js/firebase/service.js',
+  '/app/assets/js/supabase/supabase.js',
+  '/app/assets/js/supabase/config.js',
+  '/app/assets/js/supabase/service.js',
 
   // PWA Icons (v2)
   '/app/assets/icons/icon-192-v2.png',
@@ -126,6 +162,7 @@ const APP_PAGES = [
   '/app/dashboard/index.html',
   '/app/my-work/index.html',
   '/app/crm/index.html',
+  '/app/cold-mail/index.html',
   '/app/projects/index.html',
   '/app/tasks/index.html',
   '/app/team/index.html',
@@ -133,6 +170,7 @@ const APP_PAGES = [
   '/app/marketing/index.html',
   '/app/reports/index.html',
   '/app/ai-hub/index.html',
+  '/app/datas/index.html',
   '/app/team-chat/index.html',
   '/app/create-project/index.html',
   '/app/workspace/index.html',
@@ -254,11 +292,12 @@ self.addEventListener('fetch', function (event) {
   // Only handle GET requests
   if (request.method !== 'GET') return;
 
-  // Skip Firebase and external API calls
+  // Skip Firebase and external API calls (including Supabase REST & WebSockets)
   if (url.hostname.includes('firestore.googleapis.com') ||
     url.hostname.includes('firebase') ||
     url.hostname.includes('identitytoolkit') ||
-    url.hostname.includes('securetoken')) {
+    url.hostname.includes('securetoken') ||
+    url.hostname.includes('supabase.co')) {
     return;
   }
 
@@ -280,25 +319,54 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // ── Strategy 2a: Code Assets (JS, CSS) — Network First ──
-  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
+  // ── Strategy 2a: Versioned External CDN Scripts (gstatic / jsdelivr) — Cache-First ──
+  if (url.hostname === 'www.gstatic.com' || url.hostname === 'cdn.jsdelivr.net') {
     event.respondWith(
-      fetch(request).then(function (networkResponse) {
-        if (networkResponse && networkResponse.status === 200) {
-          var responseClone = networkResponse.clone();
-          caches.open(STATIC_CACHE).then(function (cache) {
-            cache.put(request, responseClone);
+      caches.open(STATIC_CACHE).then(function (cache) {
+        return cache.match(request).then(function (cachedResponse) {
+          if (cachedResponse) return cachedResponse;
+          return fetchWithTimeout(request, 6000).then(function (networkResponse) {
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
           });
-        }
-        return networkResponse;
-      }).catch(function () {
-        return caches.match(request);
+        });
       })
     );
     return;
   }
 
-  // ── Strategy 2b: Media/Asset files (images, icons) — Cache First ──
+  // ── Strategy 2b: Local Code Assets (JS, CSS) — Network-with-Timeout + Cache Fallback ──
+  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
+    event.respondWith(
+      caches.match(request).then(function (cachedResponse) {
+        var netPromise = fetch(request).then(function (networkResponse) {
+          if (networkResponse && networkResponse.status === 200) {
+            var responseClone = networkResponse.clone();
+            caches.open(STATIC_CACHE).then(function (cache) {
+              cache.put(request, responseClone);
+            });
+          }
+          return networkResponse;
+        });
+        if (!cachedResponse) {
+          return netPromise;
+        }
+        return Promise.race([
+          netPromise,
+          new Promise(function (resolve) {
+            setTimeout(function () { resolve(cachedResponse); }, 2000);
+          })
+        ]).catch(function () {
+          return cachedResponse;
+        });
+      })
+    );
+    return;
+  }
+
+  // ── Strategy 2c: Media/Asset files (images, icons) — Cache First ──
   if (isStaticAsset(url.pathname)) {
     event.respondWith(
       caches.match(request).then(function (cachedResponse) {
@@ -319,12 +387,11 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // ── Strategy 3: HTML Pages — Network First with Offline Fallback ──
+  // ── Strategy 3: HTML Pages — Network-with-Timeout + Cache/Offline Fallback ──
   if (request.headers.get('accept') && request.headers.get('accept').includes('text/html')) {
     event.respondWith(
-      fetch(request)
-        .then(function (networkResponse) {
-          // Cache the fresh page
+      caches.match(request).then(function (cachedResponse) {
+        var netPromise = fetch(request).then(function (networkResponse) {
           if (networkResponse && networkResponse.status === 200) {
             var responseClone = networkResponse.clone();
             caches.open(PAGES_CACHE).then(function (cache) {
@@ -332,13 +399,21 @@ self.addEventListener('fetch', function (event) {
             });
           }
           return networkResponse;
-        })
-        .catch(function () {
-          // Network failed — try cache, then offline page
-          return caches.match(request).then(function (cachedResponse) {
-            return cachedResponse || caches.match('/app/offline.html');
+        });
+        if (!cachedResponse) {
+          return netPromise.catch(function () {
+            return caches.match('/app/offline.html');
           });
-        })
+        }
+        return Promise.race([
+          netPromise,
+          new Promise(function (resolve) {
+            setTimeout(function () { resolve(cachedResponse); }, 2500);
+          })
+        ]).catch(function () {
+          return cachedResponse || caches.match('/app/offline.html');
+        });
+      })
     );
     return;
   }

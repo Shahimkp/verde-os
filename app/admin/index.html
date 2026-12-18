@@ -8,12 +8,13 @@
   <title>Admin Panel & Governance · Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
-  <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=101" />
   <!-- PWA Progressive Web App -->
   <meta name="theme-color" content="#00008A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -40,7 +41,10 @@
             <div class="adm-header-left">
               <div class="adm-badge-row">
                 <span class="adm-system-badge">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.5">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
                   SYSTEM GOVERNANCE
                 </span>
                 <span class="adm-live-pulse" id="adm-live-status-pill">
@@ -49,17 +53,28 @@
                 </span>
               </div>
               <h1 class="adm-header-title">Admin Panel & Intelligence</h1>
-              <p class="adm-header-desc">Track member authentications, platform activities, usage analytics, and individual execution progress.</p>
+              <p class="adm-header-desc">Track member authentications, platform activities, usage analytics, and
+                individual execution progress.</p>
             </div>
 
             <div class="adm-toolbar">
               <button class="btn btn-ghost" id="adm-refresh-btn" title="Refresh Telemetry">
-                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
                 Sync Data
               </button>
               <div class="adm-dropdown-wrapper">
                 <button class="btn btn-secondary" id="adm-export-menu-btn">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
                   Export Audit
                 </button>
                 <div class="adm-dropdown-menu" id="adm-export-dropdown" style="display:none;">
@@ -74,21 +89,39 @@
           <!-- 2. Segmented Navigation Tabs -->
           <nav class="adm-tabs-nav">
             <button class="adm-tab-btn active" data-tab="analytics">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
               <span>Overview & Analytics</span>
             </button>
             <button class="adm-tab-btn" data-tab="members">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
               <span>Member Progress</span>
               <span class="adm-tab-count" id="tab-badge-members">0</span>
             </button>
             <button class="adm-tab-btn" data-tab="logins">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
               <span>Logins & Sessions</span>
               <span class="adm-tab-count adm-pill-active" id="tab-badge-logins">0 Active</span>
             </button>
             <button class="adm-tab-btn" data-tab="activities">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
               <span>Activity & Audit Trail</span>
             </button>
           </nav>
@@ -97,7 +130,7 @@
           <!-- TAB 1: OVERVIEW & ANALYTICS                               -->
           <!-- ══════════════════════════════════════════════════════════ -->
           <div class="adm-tab-pane active" id="pane-analytics">
-            
+
             <!-- KPI Hero Cards Grid -->
             <div class="adm-kpi-grid">
               <!-- KPI 1: Total Logins -->
@@ -105,13 +138,21 @@
                 <div class="adm-kpi-header">
                   <span class="adm-kpi-label">TOTAL LOGINS</span>
                   <div class="adm-kpi-icon-wrap" style="color:#00008A; background:rgba(0,0,138,0.08);">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                      <polyline points="10 17 15 12 10 7"></polyline>
+                      <line x1="15" y1="12" x2="3" y2="12"></line>
+                    </svg>
                   </div>
                 </div>
                 <div class="adm-kpi-value-row">
                   <span class="adm-kpi-val" id="kpi-total-logins">0</span>
                   <span class="adm-kpi-trend trend-up">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="3">
+                      <polyline points="18 15 12 9 6 15"></polyline>
+                    </svg>
                     +18% 7D
                   </span>
                 </div>
@@ -123,7 +164,11 @@
                 <div class="adm-kpi-header">
                   <span class="adm-kpi-label">ACTIVE SESSIONS TODAY</span>
                   <div class="adm-kpi-icon-wrap" style="color:#10B981; background:rgba(16,185,129,0.1);">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                    </svg>
                   </div>
                 </div>
                 <div class="adm-kpi-value-row">
@@ -138,13 +183,19 @@
                 <div class="adm-kpi-header">
                   <span class="adm-kpi-label">SYSTEM ACTIVITIES LOGGED</span>
                   <div class="adm-kpi-icon-wrap" style="color:#8B5CF6; background:rgba(139,92,246,0.1);">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
                   </div>
                 </div>
                 <div class="adm-kpi-value-row">
                   <span class="adm-kpi-val" id="kpi-total-activities">0</span>
                   <span class="adm-kpi-trend trend-up">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="3">
+                      <polyline points="18 15 12 9 6 15"></polyline>
+                    </svg>
                     Live Audit
                   </span>
                 </div>
@@ -156,13 +207,20 @@
                 <div class="adm-kpi-header">
                   <span class="adm-kpi-label">TEAM DELIVERY VELOCITY</span>
                   <div class="adm-kpi-icon-wrap" style="color:#F59E0B; background:rgba(245,158,11,0.1);">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 14 14"></polyline>
+                    </svg>
                   </div>
                 </div>
                 <div class="adm-kpi-value-row">
                   <span class="adm-kpi-val" id="kpi-avg-efficiency">94.8%</span>
                   <span class="adm-kpi-trend trend-up">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="3">
+                      <polyline points="18 15 12 9 6 15"></polyline>
+                    </svg>
                     Optimal
                   </span>
                 </div>
@@ -172,7 +230,7 @@
 
             <!-- Analytics Visual Section: Charts & Breakdowns -->
             <div class="adm-charts-grid">
-              
+
               <!-- 7-Day Velocity Chart Card -->
               <div class="adm-card adm-chart-card">
                 <div class="adm-card-header">
@@ -181,8 +239,10 @@
                     <p class="adm-card-subtitle">Daily login volume vs platform actions</p>
                   </div>
                   <div class="adm-legend-group">
-                    <span class="adm-legend-item"><span class="adm-legend-dot" style="background:#00008A;"></span> Logins</span>
-                    <span class="adm-legend-item"><span class="adm-legend-dot" style="background:#10B981;"></span> Actions</span>
+                    <span class="adm-legend-item"><span class="adm-legend-dot" style="background:#00008A;"></span>
+                      Logins</span>
+                    <span class="adm-legend-item"><span class="adm-legend-dot" style="background:#10B981;"></span>
+                      Actions</span>
                   </div>
                 </div>
                 <div class="adm-chart-canvas-wrap">
@@ -206,13 +266,20 @@
                 <div class="adm-donut-section">
                   <div class="adm-donut-chart-wrap">
                     <svg class="adm-donut-svg" viewBox="0 0 160 160">
-                      <circle class="donut-ring" cx="80" cy="80" r="60" fill="transparent" stroke="var(--border)" stroke-width="20"></circle>
-                      <circle id="donut-seg-tasks" class="donut-segment" cx="80" cy="80" r="60" fill="transparent" stroke="#00008A" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
-                      <circle id="donut-seg-crm" class="donut-segment" cx="80" cy="80" r="60" fill="transparent" stroke="#10B981" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
-                      <circle id="donut-seg-projects" class="donut-segment" cx="80" cy="80" r="60" fill="transparent" stroke="#8B5CF6" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
-                      <circle id="donut-seg-finance" class="donut-segment" cx="80" cy="80" r="60" fill="transparent" stroke="#F59E0B" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
-                      <circle id="donut-seg-other" class="donut-segment" cx="80" cy="80" r="60" fill="transparent" stroke="#0284C7" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
-                      <text x="80" y="76" text-anchor="middle" class="donut-center-text" id="donut-center-num">100%</text>
+                      <circle class="donut-ring" cx="80" cy="80" r="60" fill="transparent" stroke="var(--border)"
+                        stroke-width="20"></circle>
+                      <circle id="donut-seg-tasks" class="donut-segment" cx="80" cy="80" r="60" fill="transparent"
+                        stroke="#00008A" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
+                      <circle id="donut-seg-crm" class="donut-segment" cx="80" cy="80" r="60" fill="transparent"
+                        stroke="#10B981" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
+                      <circle id="donut-seg-projects" class="donut-segment" cx="80" cy="80" r="60" fill="transparent"
+                        stroke="#8B5CF6" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
+                      <circle id="donut-seg-finance" class="donut-segment" cx="80" cy="80" r="60" fill="transparent"
+                        stroke="#F59E0B" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
+                      <circle id="donut-seg-other" class="donut-segment" cx="80" cy="80" r="60" fill="transparent"
+                        stroke="#0284C7" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0"></circle>
+                      <text x="80" y="76" text-anchor="middle" class="donut-center-text"
+                        id="donut-center-num">100%</text>
                       <text x="80" y="94" text-anchor="middle" class="donut-center-sub">Logged</text>
                     </svg>
                   </div>
@@ -226,7 +293,7 @@
 
             <!-- Peak Activity Hours & Member Leaderboard Row -->
             <div class="adm-secondary-grid">
-              
+
               <!-- 24-Hour Peak Activity Card -->
               <div class="adm-card">
                 <div class="adm-card-header">
@@ -262,11 +329,15 @@
           <!-- TAB 2: MEMBER PROGRESS & WORKLOAD                         -->
           <!-- ══════════════════════════════════════════════════════════ -->
           <div class="adm-tab-pane" id="pane-members">
-            
+
             <!-- Filter & Search Toolbar -->
             <div class="adm-filter-bar">
               <div class="adm-search-input-wrap">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
                 <input type="text" id="member-search-input" placeholder="Search members by name, role, email..." />
               </div>
 
@@ -290,10 +361,24 @@
 
                 <div class="adm-view-toggle">
                   <button class="adm-toggle-btn active" id="btn-view-cards" title="Grid View">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="14" width="7" height="7"></rect>
+                      <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
                   </button>
                   <button class="adm-toggle-btn" id="btn-view-table" title="Table View">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <line x1="8" y1="6" x2="21" y2="6"></line>
+                      <line x1="8" y1="12" x2="21" y2="12"></line>
+                      <line x1="8" y1="18" x2="21" y2="18"></line>
+                      <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                      <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                      <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
                   </button>
                 </div>
               </div>
@@ -334,17 +419,61 @@
           <!-- TAB 3: LOGINS & SESSIONS                                  -->
           <!-- ══════════════════════════════════════════════════════════ -->
           <div class="adm-tab-pane" id="pane-logins">
-            
+
+            <!-- 1. Executive Card: Today's Member Login Roster -->
+            <div class="adm-card adm-roster-card" style="margin-bottom: 24px;">
+              <div class="adm-card-header"
+                style="padding: 20px 24px; border-bottom: 1px solid var(--border, #E2E8F0); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="adm-pulse-dot" style="background:#10B981;"></span>
+                    <h3 class="adm-card-title" style="margin:0;">Today's Team Login & Attendance Roster</h3>
+                  </div>
+                  <p class="adm-card-subtitle" style="margin:3px 0 0 0;">Live tracking: who has logged in today, exact
+                    sign-in timestamp, device telemetry & attendance status</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="adm-roster-summary-badge" id="roster-login-summary-pill">0 / 0 Logged In Today</span>
+                </div>
+              </div>
+
+              <div class="adm-table-responsive">
+                <table class="adm-table">
+                  <thead>
+                    <tr>
+                      <th>TEAM MEMBER</th>
+                      <th>TODAY'S STATUS</th>
+                      <th>LOGIN / CHECK-IN TIME</th>
+                      <th>DEVICE & BROWSER</th>
+                      <th>IP & LOCATION</th>
+                      <th>SESSION STATUS</th>
+                      <th>ATTENDANCE CLOCK</th>
+                      <th style="text-align:right;">DOSSIER</th>
+                    </tr>
+                  </thead>
+                  <tbody id="today-roster-table-body">
+                    <!-- Injected dynamically via script.js -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             <!-- Logins Filter Bar -->
             <div class="adm-filter-bar">
               <div class="adm-search-input-wrap">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="logins-search-input" placeholder="Search by member, IP address, device, location..." />
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="logins-search-input"
+                  placeholder="Search by member, IP address, device, location..." />
               </div>
 
               <div class="adm-filter-controls">
                 <select id="logins-status-filter" class="adm-select">
                   <option value="All">All Session States</option>
+                  <option value="Today">Logged In Today Only</option>
                   <option value="Active Session">Active Sessions Only</option>
                   <option value="Ended Normally">Ended Normally</option>
                   <option value="Revoked by Admin">Revoked by Admin</option>
@@ -355,7 +484,12 @@
                 </select>
 
                 <button class="btn btn-secondary btn-sm" id="btn-export-logins-page">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
                   Export CSV
                 </button>
               </div>
@@ -397,12 +531,17 @@
           <!-- TAB 4: ACTIVITY & AUDIT TRAIL                             -->
           <!-- ══════════════════════════════════════════════════════════ -->
           <div class="adm-tab-pane" id="pane-activities">
-            
+
             <!-- Audit Filter Bar -->
             <div class="adm-filter-bar">
               <div class="adm-search-input-wrap">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="audit-search-input" placeholder="Search activities, keywords, target entities..." />
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="audit-search-input"
+                  placeholder="Search activities, keywords, target entities..." />
               </div>
 
               <div class="adm-filter-controls">
@@ -423,7 +562,12 @@
                 </select>
 
                 <button class="btn btn-secondary btn-sm" id="btn-export-audit-page">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
                   Export CSV
                 </button>
               </div>
@@ -459,7 +603,7 @@
   <!-- ══════════════════════════════════════════════════════════════ -->
   <div class="adm-modal-backdrop" id="member-dossier-modal" style="display:none;">
     <div class="adm-modal-panel">
-      
+
       <!-- Modal Header -->
       <div class="adm-modal-header">
         <div class="adm-dossier-user-row">
@@ -477,7 +621,7 @@
 
       <!-- Modal Body -->
       <div class="adm-modal-body">
-        
+
         <!-- Dossier KPI Bar -->
         <div class="adm-dossier-kpis">
           <div class="adm-dos-kpi">
@@ -504,7 +648,8 @@
 
         <!-- Dossier Sub-tabs -->
         <div class="adm-dos-tabs">
-          <button class="adm-dos-tab-btn active" data-dostab="tasks">Assigned Tasks (<span id="dos-tab-task-count">0</span>)</button>
+          <button class="adm-dos-tab-btn active" data-dostab="tasks">Assigned Tasks (<span
+              id="dos-tab-task-count">0</span>)</button>
           <button class="adm-dos-tab-btn" data-dostab="activities">Recent Activities</button>
           <button class="adm-dos-tab-btn" data-dostab="sessions">Login Sessions</button>
         </div>
@@ -538,7 +683,8 @@
       <!-- Modal Footer -->
       <div class="adm-modal-footer">
         <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:12px; color:var(--text-3);" id="dos-access-status-text">Login Permission: Enabled</span>
+          <span style="font-size:12px; color:var(--text-3);" id="dos-access-status-text">Login Permission:
+            Enabled</span>
         </div>
         <div style="display:flex; gap:10px;">
           <button class="btn btn-secondary btn-sm" id="dos-toggle-access-btn">Toggle Login Access</button>
@@ -553,15 +699,15 @@
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
   <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js"></script>
-  <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="script.js"></script>
+  <script src="../assets/js/services.js?v=128"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
+  <script src="../assets/js/app.js?v=128"></script>
+  <script src="script.js?v=104"></script>
 </body>
 
 </html>

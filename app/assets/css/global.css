@@ -1,97 +1,106 @@
 /* ==========================================================================
-   VERDE OS — GLOBAL DESIGN SYSTEM
-   Brand Identity & Core CSS Variables
-   Primary: #00008A | Background: #F7F8FC | Border: #E6EAF2 | Text: #0F172A
+   VERDE OS — HEROUI v3 DESIGN SYSTEM
+   Brand Identity, Typography (Plus Jakarta Sans + Inter) & Core Tokens
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import url('./design-system.css');
 
 :root {
-  /* Master Brand Colors */
-  --primary: #00008A;
-  --primary-hover: #00006E;
-  --primary-active: #000052;
-  --primary-light: #EEF2FF;
-  --primary-50: #EEF2FF;
-  --primary-100: #E0E7FF;
-  --primary-200: #C7D2FE;
-  --primary-border: #C7D2FE;
+  /* HeroUI v3 Brand & Semantic Colors */
+  --primary: #006FEE;
+  --primary-rgb: 0, 111, 238;
+  --primary-hover: #005BC4;
+  --primary-active: #004493;
+  --primary-light: rgba(0, 111, 238, 0.12);
+  --primary-50: rgba(0, 111, 238, 0.08);
+  --primary-100: #CCE3FD;
+  --primary-200: #99C7FB;
+  --primary-border: rgba(0, 111, 238, 0.30);
 
-  --secondary: #7B88FF;
-  --secondary-hover: #6366F1;
-  --secondary-light: #F5F7FF;
+  --secondary: #7828C8;
+  --secondary-hover: #6020A0;
+  --secondary-light: rgba(120, 40, 200, 0.12);
 
-  /* Master Surfaces & Backgrounds */
-  --bg: #F7F8FC;
-  --bg-subtle: #F1F4F9;
+  /* HeroUI Zinc Surface Tokens */
+  --bg: #FAFAFA;
+  --bg-1: #FAFAFA;
+  --bg-2: #F4F4F5;
+  --bg-subtle: #F4F4F5;
+  --bg-hover: #E4E4E7;
   --surface: #FFFFFF;
   --card-bg: #FFFFFF;
 
-  /* Master Typography & Text Colors */
-  --text: #0F172A;
-  --text-1: #0F172A;
-  --text-primary: #0F172A;
-  --text-2: #475569;
-  --text-secondary: #475569;
-  --text-3: #94A3B8;
-  --text-tertiary: #94A3B8;
+  /* HeroUI Typography & Zinc Ink Colors */
+  --text: #18181B;
+  --text-1: #18181B;
+  --text-primary: #18181B;
+  --text-2: #52525B;
+  --text-secondary: #52525B;
+  --text-3: #71717A;
+  --text-tertiary: #71717A;
   --text-inverse: #FFFFFF;
 
-  /* Master Borders & Dividers */
-  --border: #F1F3F5;
-  --border-subtle: #F8F9FA;
-  --border-hover: #E5E7EB;
-  --border-focus: #00008A;
+  /* HeroUI Borders & Dividers */
+  --border: #E4E4E7;
+  --border-subtle: #F4F4F5;
+  --border-hover: #D4D4D8;
+  --border-focus: #006FEE;
 
-  /* Master Status & Feedback Colors */
-  --success: #10B981;
-  --success-50: #ECFDF5;
-  --success-text: #065F46;
+  /* HeroUI Status & Feedback Colors */
+  --success: #17C964;
+  --success-10: rgba(23, 201, 100, 0.12);
+  --success-50: rgba(23, 201, 100, 0.14);
+  --success-text: #12A150;
 
-  --warning: #F59E0B;
-  --warning-50: #FFFBEB;
-  --warning-text: #92400E;
+  --warning: #F5A524;
+  --warning-50: rgba(245, 165, 36, 0.16);
+  --warning-text: #C4841D;
 
-  --danger: #EF4444;
-  --danger-50: #FEF2F2;
-  --danger-text: #991B1B;
+  --danger: #F31260;
+  --danger-50: rgba(243, 18, 96, 0.13);
+  --danger-text: #C20E4D;
 
-  --info: #3B82F6;
-  --info-50: #EFF6FF;
+  --info: #006FEE;
+  --info-50: rgba(0, 111, 238, 0.10);
+  --info-text: #005BC4;
 
-  /* Master Radii Scale */
-  --radius: 16px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  /* HeroUI Radii Scale */
+  --radius: 12px;
+  --radius-xs: 7px;
+  --radius-sm: 9px;
+  --radius-md: 11px;
+  --radius-lg: 13px;
+  --radius-xl: 16px;
   --radius-full: 9999px;
 
-  /* Master Shadows & Elevation */
-  --shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02);
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.04), 0 3px 8px rgba(0, 0, 0, 0.02);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.02);
-  --shadow-xl: 0 24px 56px rgba(0, 0, 0, 0.05), 0 6px 16px rgba(0, 0, 0, 0.03);
+  /* HeroUI Elevation Shadows (Soft & Blended) */
+  --shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.03);
+  --shadow-md: 0 4px 12px rgba(24, 24, 27, 0.05), 0 1px 3px rgba(24, 24, 27, 0.03);
+  --shadow-lg: 0 10px 26px rgba(24, 24, 27, 0.07), 0 3px 8px rgba(24, 24, 27, 0.03);
+  --shadow-xl: 0 16px 38px rgba(24, 24, 27, 0.10), 0 6px 14px rgba(24, 24, 27, 0.04);
+  --shadow-floating: 0 16px 40px -10px rgba(24, 24, 27, 0.15), 0 4px 10px rgba(24, 24, 27, 0.05);
 
-  /* Spacing Scale (8px Base Grid) */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
+  /* Compact Medium-Density Spacing Scale */
+  --space-1: 3px;
+  --space-2: 6px;
+  --space-3: 10px;
+  --space-4: 13px;
+  --space-5: 16px;
+  --space-6: 18px;
+  --space-8: 22px;
+  --space-10: 28px;
+  --space-12: 36px;
+  --space-16: 44px;
 
-  /* Typography Fonts */
+  /* HeroUI Typography Fonts */
   --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+  --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
 
-  /* Focus Ring */
-  --focus-ring: 0 0 0 3px rgba(0, 0, 138, 0.15);
+  /* HeroUI Offset Focus Ring */
+  --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px rgba(0, 111, 238, 0.45);
 }
 
 /* CSS Reset */
@@ -104,21 +113,31 @@
 }
 
 html {
-  font-size: 16px;
+  font-size: 14.5px;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font);
-  font-size: 0.875rem;
-  /* 14px */
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--text);
   background-color: var(--bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   min-height: 100vh;
+}
+
+h1, h2, h3, h4, h5, h6,
+.topbar-brand-name,
+.topbar-page,
+.mc-hero-greeting,
+[class*="-header-title"],
+[class*="-section-title"] {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
 }
 
 a {
@@ -201,7 +220,7 @@ textarea {
 
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -240,23 +259,23 @@ textarea {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-color: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-sm);
+  background-color: var(--bg-2, #F4F4F5);
+  border: 1px solid var(--border, #E4E4E7);
+  border-radius: 10px;
+  box-shadow: none;
   font-family: var(--font);
-  font-size: 0.875rem;
+  font-size: 13px;
   color: var(--text-1);
-  padding: 8px 12px;
-  min-height: 40px;
+  padding: 6px 11px;
+  min-height: 34px;
   width: 100%;
   outline: none;
-  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
   box-sizing: border-box;
 }
 
 textarea {
-  min-height: 80px;
+  min-height: 68px;
   resize: vertical;
 }
 
@@ -264,9 +283,20 @@ textarea {
 select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 16px;
-  padding-right: 36px;
+  background-position: right 10px center;
+  background-size: 14px;
+  padding-right: 30px;
+}
+
+select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+select optgroup {
+  background-color: #f8fafc;
+  color: #475569;
+  font-weight: 700;
 }
 
 .input:hover,
@@ -280,7 +310,8 @@ input[type="time"]:hover,
 input[type="file"]:hover,
 select:hover,
 textarea:hover {
-  border-color: var(--border-hover, #CBD5E1);
+  background-color: #EEEEF0;
+  border-color: var(--border-hover, #D4D4D8);
 }
 
 .input:focus,
@@ -294,8 +325,9 @@ input[type="time"]:focus,
 input[type="file"]:focus,
 select:focus,
 textarea:focus {
-  border-color: var(--primary, #00008A);
-  box-shadow: var(--focus-ring, 0 0 0 3px rgba(0, 0, 138, 0.12));
+  background-color: var(--surface, #FFFFFF);
+  border-color: var(--primary, #006FEE);
+  box-shadow: 0 0 0 3px rgba(0, 111, 238, 0.14);
   outline: none;
 }
 
@@ -305,23 +337,23 @@ input[type="radio"] {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-color: #ffffff;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
-  width: 18px;
-  height: 18px;
+  background-color: var(--surface, #FFFFFF);
+  border: 1.5px solid var(--border-hover, #D4D4D8);
+  box-shadow: none;
+  width: 16px;
+  height: 16px;
   min-height: auto;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 200ms ease;
+  transition: all 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
   flex-shrink: 0;
 }
 
 input[type="checkbox"] {
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 input[type="radio"] {
@@ -335,13 +367,13 @@ input[type="radio"]:hover {
 
 input[type="checkbox"]:focus,
 input[type="radio"]:focus {
-  border-color: var(--primary, #00008A);
-  box-shadow: var(--focus-ring, 0 0 0 3px rgba(0, 0, 138, 0.12));
+  border-color: var(--primary, #006FEE);
+  box-shadow: var(--focus-ring, 0 0 0 2px #FFFFFF, 0 0 0 4px #006FEE);
 }
 
 input[type="checkbox"]:checked {
-  background-color: var(--primary, #00008A);
-  border-color: var(--primary, #00008A);
+  background-color: var(--primary, #006FEE);
+  border-color: var(--primary, #006FEE);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: center;
@@ -349,7 +381,7 @@ input[type="checkbox"]:checked {
 
 input[type="radio"]:checked {
   background-color: #ffffff;
-  border-color: var(--primary, #00008A);
+  border-color: var(--primary, #006FEE);
   border-width: 5px;
 }
 
@@ -388,9 +420,9 @@ input[type="file"]::file-selector-button {
 }
 
 input[type="file"]::-webkit-file-upload-button:hover {
-  background-color: #E2E8F0;
+  background-color: var(--border, #E4E4E7);
 }
 
 input[type="file"]::file-selector-button:hover {
-  background-color: #E2E8F0;
+  background-color: var(--border, #E4E4E7);
 }

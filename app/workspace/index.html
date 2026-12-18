@@ -2,466 +2,29 @@
 <html lang="en">
 
 <head>
+  <meta name="google" content="notranslate">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Workspace · VERDE OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Workspace � Verde Labs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css" />
-  <link rel="stylesheet" href="../assets/css/layout.css" />
-  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <style>
-    .ws-layout {
-      padding: 0 0 64px 0;
-      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    /* Page Header */
-    .ws-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 48px;
-    }
-
-    .ws-header-title {
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: var(--text-1);
-      margin-bottom: 8px;
-    }
-
-    .ws-header-desc {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-3);
-    }
-
-    .ws-toolbar {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .ws-search {
-      display: flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      width: 240px;
-    }
-
-    .ws-search input {
-      border: none;
-      background: transparent;
-      outline: none;
-      width: 100%;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-left: 8px;
-    }
-
-    .ws-search input::placeholder {
-      color: var(--text-3);
-    }
-
-    /* Core Layouts */
-    .ws-section {
-      margin-bottom: 64px;
-    }
-
-    .ws-section-header {
-      margin-bottom: 24px;
-    }
-
-    .ws-section-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .ws-half-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-
-    /* Generic Box */
-    .ws-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      transition: transform 250ms ease, box-shadow 250ms ease;
-      overflow: hidden;
-    }
-
-    .ws-box:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .ws-box-header {
-      padding: 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .ws-box-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    /* 2. Organization Profile */
-    .ws-profile-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 32px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 64px;
-      display: flex;
-      gap: 32px;
-      transition: transform 250ms ease, box-shadow 250ms ease;
-    }
-
-    .ws-profile-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .ws-profile-logo {
-      width: 120px;
-      height: 120px;
-      background: var(--primary-10);
-      color: var(--primary);
-      border-radius: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 48px;
-      font-weight: 900;
-      flex-shrink: 0;
-    }
-
-    .ws-profile-content {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .ws-profile-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 24px;
-    }
-
-    .ws-profile-name {
-      font-size: 24px;
-      font-weight: 900;
-      color: var(--text-1);
-      letter-spacing: -0.5px;
-    }
-
-    .ws-profile-industry {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--primary);
-      margin-top: 4px;
-    }
-
-    .ws-profile-details {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-    }
-
-    .ws-profile-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-2);
-    }
-
-    .ws-profile-icon {
-      color: var(--text-3);
-    }
-
-    /* 5. Storage & Usage KPIs */
-    .ws-kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-
-    .ws-kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      transition: transform 250ms ease, box-shadow 250ms ease;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .ws-kpi-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .ws-kpi-value {
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -1px;
-      color: var(--text-1);
-      line-height: 1;
-    }
-
-    .ws-kpi-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    /* 3. Departments Grid */
-    .ws-dept-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-
-    .ws-dept-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-      cursor: pointer;
-    }
-
-    .ws-dept-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--border-hover);
-    }
-
-    .ws-dept-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 24px;
-    }
-
-    .ws-dept-name {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .ws-dept-members {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-3);
-      margin-top: 4px;
-    }
-
-    .ws-dept-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-    }
-
-    .ws-dept-head-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-3);
-      text-transform: uppercase;
-      margin-bottom: 4px;
-    }
-
-    .ws-dept-head-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-1);
-    }
-
-    /* 4. Integrations Grid */
-    .ws-int-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-      margin-bottom: 64px;
-    }
-
-    .ws-int-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 250ms ease, box-shadow 250ms ease;
-    }
-
-    .ws-int-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .ws-int-logo {
-      width: 48px;
-      height: 48px;
-      background: var(--bg-2);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      flex-shrink: 0;
-    }
-
-    .ws-int-info {
-      flex: 1;
-    }
-
-    .ws-int-name {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-1);
-    }
-
-    .ws-int-status {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--success);
-      margin-top: 4px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .ws-int-status.disconnected {
-      color: var(--text-3);
-    }
-
-    /* Lists (Preferences & Security) */
-    .ws-list {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .ws-list-item {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: background 150ms ease;
-      cursor: pointer;
-    }
-
-    .ws-list-item:hover {
-      background: var(--bg);
-    }
-
-    .ws-list-item:last-child {
-      border-bottom: none;
-    }
-
-    .ws-list-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-1);
-    }
-
-    .ws-list-sub {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-      margin-top: 4px;
-    }
-
-    .ws-list-value {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-2);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Badges */
-    .badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
-      display: inline-block;
-    }
-
-    .badge-success {
-      background: var(--success-10);
-      color: var(--success);
-    }
-
-    .badge-warning {
-      background: var(--warning-10);
-      color: var(--warning);
-    }
-
-    .badge-danger {
-      background: var(--danger-10);
-      color: var(--danger);
-    }
-
-    .badge-primary {
-      background: var(--primary-10);
-      color: var(--primary);
-    }
-
-    .badge-neutral {
-      background: var(--bg-2);
-      color: var(--text-2);
-    }
-
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- PWA Progressive Web App -->
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
 </head>
 
 <body>
@@ -502,7 +65,7 @@
                   <div class="ws-profile-name">VERDE LABS</div>
                   <div class="ws-profile-industry">Software & AI Solutions</div>
                 </div>
-                <button class="btn btn-secondary btn-sm">Edit Profile</button>
+                <button class="btn btn-secondary btn-sm" id="btn-edit-org-profile" onclick="if(window._ws && window._ws.openOrganizationProfile){window._ws.openOrganizationProfile();}else if(typeof openOrganizationProfile==='function'){openOrganizationProfile();}">Edit Profile</button>
               </div>
               <div class="ws-profile-details">
                 <div class="ws-profile-item">
@@ -552,11 +115,11 @@
               <div class="ws-kpi-label">Storage Used</div>
             </div>
             <div class="ws-kpi-card">
-              <div class="ws-kpi-value">24</div>
+              <div class="ws-kpi-value" id="ws-kpi-team-members">3</div>
               <div class="ws-kpi-label">Team Members</div>
             </div>
             <div class="ws-kpi-card">
-              <div class="ws-kpi-value">12</div>
+              <div class="ws-kpi-value" id="ws-kpi-active-projects">0</div>
               <div class="ws-kpi-label">Active Projects</div>
             </div>
             <div class="ws-kpi-card">
@@ -608,7 +171,7 @@
                 <thead>
                   <tr style="border-bottom:1px solid var(--border);">
                     <th style="text-align:left; padding:12px 16px; font-size:12px; color:var(--text-3); font-weight:600;">Workspace Name</th>
-                    <th style="text-align:left; padding:12px 16px; font-size:12px; color:var(--text-3); font-weight:600;">Employee</th>
+                    <th style="text-align:left; padding:12px 16px; font-size:12px; color:var(--text-3); font-weight:600;">Member</th>
                     <th style="text-align:left; padding:12px 16px; font-size:12px; color:var(--text-3); font-weight:600;">Department</th>
                     <th style="text-align:left; padding:12px 16px; font-size:12px; color:var(--text-3); font-weight:600;">Role</th>
                     <th style="text-align:left; padding:12px 16px; font-size:12px; color:var(--text-3); font-weight:600;">Login</th>
@@ -632,7 +195,7 @@
                 <div id="dept-dashboard" style="display:flex; gap:16px; font-size:12px; font-weight:600; color:var(--text-3);">
                   <span>Total: <span id="dept-total" style="color:var(--text-1);">0</span></span>
                   <span>Active: <span id="dept-active" style="color:var(--success);">0</span></span>
-                  <span>Avg Employees/Dept: <span id="dept-avg" style="color:var(--primary);">0</span></span>
+                  <span>Avg Members/Dept: <span id="dept-avg" style="color:var(--primary);">0</span></span>
                 </div>
               </div>
               <div style="display:flex; gap:12px; align-items:center;">
@@ -646,87 +209,7 @@
               </div>
             </div>
             <div class="ws-dept-grid">
-
-              <div class="ws-dept-card">
-                <div class="ws-dept-top">
-                  <div>
-                    <div class="ws-dept-name">Development</div>
-                    <div class="ws-dept-members">8 Members</div>
-                  </div>
-                  <span class="badge badge-success">Active</span>
-                </div>
-                <div class="ws-dept-bottom">
-                  <div>
-                    <div class="ws-dept-head-label">Department Head</div>
-                    <div class="ws-dept-head-name">Shahim</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="ws-dept-card">
-                <div class="ws-dept-top">
-                  <div>
-                    <div class="ws-dept-name">Design</div>
-                    <div class="ws-dept-members">4 Members</div>
-                  </div>
-                  <span class="badge badge-success">Active</span>
-                </div>
-                <div class="ws-dept-bottom">
-                  <div>
-                    <div class="ws-dept-head-label">Department Head</div>
-                    <div class="ws-dept-head-name">Midhul</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="ws-dept-card">
-                <div class="ws-dept-top">
-                  <div>
-                    <div class="ws-dept-name">Marketing</div>
-                    <div class="ws-dept-members">5 Members</div>
-                  </div>
-                  <span class="badge badge-success">Active</span>
-                </div>
-                <div class="ws-dept-bottom">
-                  <div>
-                    <div class="ws-dept-head-label">Department Head</div>
-                    <div class="ws-dept-head-name">Ameen</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="ws-dept-card">
-                <div class="ws-dept-top">
-                  <div>
-                    <div class="ws-dept-name">Finance</div>
-                    <div class="ws-dept-members">3 Members</div>
-                  </div>
-                  <span class="badge badge-success">Active</span>
-                </div>
-                <div class="ws-dept-bottom">
-                  <div>
-                    <div class="ws-dept-head-label">Department Head</div>
-                    <div class="ws-dept-head-name">Ameen</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="ws-dept-card">
-                <div class="ws-dept-top">
-                  <div>
-                    <div class="ws-dept-name">HR & Operations</div>
-                    <div class="ws-dept-members">4 Members</div>
-                  </div>
-                  <span class="badge badge-success">Active</span>
-                </div>
-                <div class="ws-dept-bottom">
-                  <div>
-                    <div class="ws-dept-head-label">Department Head</div>
-                    <div class="ws-dept-head-name">Nihal</div>
-                  </div>
-                </div>
-              </div>
-
+              <!-- Dynamically populated from departments -->
             </div>
           </section>
 
@@ -900,7 +383,7 @@
                     <div class="ws-list-sub">Base currency for Finance and CRM modules</div>
                   </div>
                   <div class="ws-list-value">
-                    INR (₹)
+                    INR (?)
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                       stroke="currentColor" stroke-width="2">
                       <polyline points="9 18 15 12 9 6"></polyline>
@@ -964,7 +447,7 @@
                 <div class="ws-list-item">
                   <div>
                     <div class="ws-list-title">Active Sessions</div>
-                    <div class="ws-list-sub">Devices currently logged into VERDE OS</div>
+                    <div class="ws-list-sub">Devices currently logged into Verde Labs</div>
                   </div>
                   <div class="ws-list-value">
                     3 Devices
@@ -1073,7 +556,7 @@
           <header class="ws-header" style="border-bottom:1px solid var(--border); padding-bottom:24px; margin-bottom:32px;">
             <div>
               <h1 class="ws-header-title">Workspace Provisioning</h1>
-              <div class="ws-header-desc">Provision a new personal workspace for an employee</div>
+              <div class="ws-header-desc">Provision a new personal workspace for a member</div>
             </div>
             <div class="ws-toolbar">
               <button class="btn btn-ghost" onclick="window._ws.closeWorkspaceProvisioning()">Back to Dashboard</button>
@@ -1086,9 +569,9 @@
               <input type="hidden" id="prov-edit-id" value="">
               
               <div style="margin-bottom:24px;">
-                <label style="display:block; font-size:13px; font-weight:600; color:var(--text-2); margin-bottom:8px;">Employee *</label>
+                <label style="display:block; font-size:13px; font-weight:600; color:var(--text-2); margin-bottom:8px;">Member *</label>
                 <select id="prov-employee" class="form-control" onchange="window._ws.onProvEmployeeChange()" style="width:100%;"></select>
-                <div style="font-size:11px; color:var(--text-3); margin-top:4px;">Only employees without a workspace can be provisioned. Selecting an employee with an existing workspace will load it for editing.</div>
+                <div style="font-size:11px; color:var(--text-3); margin-top:4px;">Only members without a workspace can be provisioned. Selecting a member with an existing workspace will load it for editing.</div>
               </div>
               
               <div style="margin-bottom:24px;">
@@ -1166,16 +649,22 @@
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
   <script src="../assets/js/state.js"></script>
-  <script src="../assets/js/permissions.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js"></script>
-  <script src="../assets/js/services.js"></script>
-  <script src="../assets/js/session.js"></script>
-  <script src="../assets/js/components.js"></script>
-  <script src="../assets/js/navigation.js"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="./api.js"></script>
-  <script src="./workspace.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="../assets/js/firebase/config.js?v=110"></script>
+  <script src="../assets/js/firebase/service.js?v=115"></script>
+  <script src="../assets/js/services.js?v=128"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
+  <script src="../assets/js/wifi-attendance.js?v=123"></script>
+  <script src="../assets/js/app.js?v=128"></script>
+  <script src="./api.js?v=120"></script>
+  <script src="./workspace.js?v=120"></script>
 </body>
 
 </html>

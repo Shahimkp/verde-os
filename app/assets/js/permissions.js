@@ -14,6 +14,7 @@
       'crm.read', 'crm.write', 'crm.delete',
       'finance.read', 'finance.write',
       'reports.read', 'reports.create',
+      'datas.read', 'datas.write', 'datas.manage',
       'team.manage', 'settings.manage', 'ai.access',
       'admin.read', 'admin.write', 'admin.manage', 'admin.access'
     ],
@@ -24,6 +25,7 @@
       'tasks.read', 'tasks.write',
       'crm.read', 'crm.write',
       'reports.read', 'reports.create',
+      'datas.read', 'datas.write',
       'team.read', 'ai.access'
     ],
 
@@ -33,6 +35,7 @@
       'tasks.read', 'tasks.write',
       'crm.read',
       'reports.read',
+      'datas.read', 'datas.write',
       'ai.access'
     ],
 
@@ -130,6 +133,9 @@
 
         if (permission === 'reports.create' && (window.VERDE_PERMISSIONS.can('reports_export') || window.VERDE_PERMISSIONS.can('reports_create'))) return true;
         if (permission === 'reports.read' && (window.VERDE_PERMISSIONS.can('reports_view') || window.VERDE_PERMISSIONS.can('reports_read'))) return true;
+        if (permission === 'datas.manage' && window.VERDE_PERMISSIONS.can('datas_manage')) return true;
+        if (permission === 'datas.write' && (window.VERDE_PERMISSIONS.can('datas_create') || window.VERDE_PERMISSIONS.can('datas_edit') || window.VERDE_PERMISSIONS.can('datas_write'))) return true;
+        if (permission === 'datas.read' && (window.VERDE_PERMISSIONS.can('datas_view') || window.VERDE_PERMISSIONS.can('datas_read'))) return true;
         if (permission === 'settings.manage' && (window.VERDE_PERMISSIONS.can('settings_edit') || window.VERDE_PERMISSIONS.can('settings_manage'))) return true;
       }
       var role = this.getRole();

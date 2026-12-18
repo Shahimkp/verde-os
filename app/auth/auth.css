@@ -7,7 +7,7 @@
 
 
 html{font-size:16px;-webkit-text-size-adjust:100%}
-body{font-family:var(--font);color:var(--text-1);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;line-height:1.5;overflow:hidden;height:100vh}
+body{font-family:var(--font);color:var(--text-1);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;line-height:1.5;overflow-x:hidden;min-height:100vh;min-height:100dvh}
 button,input{font-family:inherit;font-size:inherit}
 a{color:inherit;text-decoration:none}
 ::selection{background:var(--primary);color:#fff}
@@ -15,7 +15,7 @@ a{color:inherit;text-decoration:none}
 /* ==========================================================================
    SPLIT LAYOUT
    ========================================================================== */
-.auth-shell{display:flex;height:100vh;width:100%}
+.auth-shell{display:flex;min-height:100vh;min-height:100dvh;width:100%}
 
 /* -- LEFT PANEL -- */
 .auth-left{
@@ -410,7 +410,8 @@ a{color:inherit;text-decoration:none}
   .auth-right-footer{left:40px;right:40px;bottom:24px}
 }
 @media(max-width:860px){
-  .auth-shell{flex-direction:column}
+  body{overflow-y:auto;height:auto}
+  .auth-shell{flex-direction:column;height:auto;min-height:100dvh}
   .auth-left{
     flex:none;padding:32px 32px 24px;
     min-height:auto;
@@ -421,10 +422,27 @@ a{color:inherit;text-decoration:none}
   .auth-features{flex-direction:row;gap:16px;flex-wrap:wrap;margin-bottom:0}
   .auth-left-footer{display:none}
   .geo-dots,.geo-lines{display:none}
-  .auth-right{flex:1;padding:32px}
+  .auth-right{flex:1;padding:32px;display:flex;flex-direction:column;gap:20px}
+  .auth-right-footer{position:static;margin-top:auto;padding-top:16px;text-align:center}
 }
 @media(max-width:480px){
   .auth-right{padding:24px 20px}
   .auth-form-wrap{max-width:100%}
   .auth-trust{flex-direction:column;gap:8px}
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   BOTTOM NAVIGATION BAR REMOVAL (LOGIN / AUTH PAGE)
+   ───────────────────────────────────────────────────────────────────────── */
+.mobile-bottom-nav,
+#mobile-bottom-nav {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  opacity: 0 !important;
 }

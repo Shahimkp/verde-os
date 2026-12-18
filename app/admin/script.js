@@ -41,7 +41,7 @@
       if (qTab && ['analytics', 'members', 'logins', 'activities'].includes(qTab)) {
         switchTab(qTab);
       }
-    } catch(e) {}
+    } catch (e) { }
   }
 
   function switchTab(tabId) {
@@ -86,8 +86,8 @@
 
       var lBadge = document.getElementById('tab-badge-logins');
       if (lBadge) {
-        var activeCount = allLogins.filter(function(l) { return l.status === 'Active Session'; }).length;
-        lBadge.textContent = activeCount + ' Active';
+        var todayCount = allMembers.filter(function (m) { return m.hasLoggedInToday; }).length;
+        lBadge.textContent = todayCount + ' / ' + allMembers.length + ' Today';
       }
 
       // Populate member filter dropdowns
@@ -136,18 +136,18 @@
     if (totalLoginsEl) totalLoginsEl.textContent = data.totalLogins || 0;
 
     var loginsTodaySub = document.getElementById('kpi-logins-today-sub');
-    if (loginsTodaySub) loginsTodaySub.textContent = (data.loginsToday || 0) + ' authenticated today';
+    if (loginsTodaySub) loginsTodaySub.textContent = (data.loginsToday || 0) + ' of ' + (data.totalMembers || 0) + ' members logged in today';
 
     var activeSessionsEl = document.getElementById('kpi-active-sessions');
     if (activeSessionsEl) activeSessionsEl.textContent = data.activeSessions || 0;
 
     var activeSessionsSub = document.getElementById('kpi-active-sessions-sub');
-    if (activeSessionsSub) activeSessionsSub.textContent = 'Across ' + (data.totalMembers || 0) + ' registered members';
+    if (activeSessionsSub) activeSessionsSub.textContent = (data.activeMembersToday || 0) + ' active members authenticated today';
 
     var activeRatioTag = document.getElementById('kpi-active-ratio-tag');
     if (activeRatioTag) {
       var pct = data.totalMembers > 0 ? Math.round((data.activeMembersToday / data.totalMembers) * 100) : 0;
-      activeRatioTag.textContent = pct + '% DAU';
+      activeRatioTag.textContent = pct + '% Today';
     }
 
     var totalActsEl = document.getElementById('kpi-total-activities');
@@ -159,7 +159,7 @@
     // Average efficiency
     var avgEffEl = document.getElementById('kpi-avg-efficiency');
     if (avgEffEl && allMembers.length > 0) {
-      var sumEff = allMembers.reduce(function(acc, m) { return acc + (m.efficiencyScore || 90); }, 0);
+      var sumEff = allMembers.reduce(function (acc, m) { return acc + (m.efficiencyScore || 90); }, 0);
       avgEffEl.textContent = Math.round(sumEff / allMembers.length) + '%';
     }
 
@@ -186,7 +186,7 @@
     var paddingX = 40;
     var paddingY = 30;
 
-    var maxVal = Math.max.apply(null, timeline.map(function(d) { return Math.max(d.logins, d.activities); }));
+    var maxVal = Math.max.apply(null, timeline.map(function (d) { return Math.max(d.logins, d.activities); }));
     maxVal = Math.max(maxVal, 8);
 
     var stepX = (width - paddingX * 2) / (timeline.length - 1);
@@ -256,7 +256,7 @@
     svg.innerHTML = svgContent;
 
     if (labelsContainer) {
-      labelsContainer.innerHTML = timeline.map(function(d) {
+      labelsContainer.innerHTML = timeline.map(function (d) {
         return '<span>' + escapeHtml(d.day) + '</span>';
       }).join('');
     }
@@ -390,9 +390,9 @@
       }
       if (query) {
         var match = (m.name && m.name.toLowerCase().includes(query)) ||
-                    (m.role && m.role.toLowerCase().includes(query)) ||
-                    (m.email && m.email.toLowerCase().includes(query)) ||
-                    (m.department && m.department.toLowerCase().includes(query));
+          (m.role && m.role.toLowerCase().includes(query)) ||
+          (m.email && m.email.toLowerCase().includes(query)) ||
+          (m.department && m.department.toLowerCase().includes(query));
         if (!match) return false;
       }
       return true;
@@ -425,7 +425,7 @@
       var circ = 2 * Math.PI * 25; // radius 25 => ~157.08
       var offset = circ - (rate / 100) * circ;
 
-      var projectChips = (m.projects.list || []).slice(0, 3).map(function(p) {
+      var projectChips = (m.projects.list || []).slice(0, 3).map(function (p) {
         return '<span class="adm-mem-proj-chip">' + escapeHtml(p.name || 'Project') + '</span>';
       }).join('');
       if (!projectChips) {
@@ -438,6 +438,22 @@
       } else if (m.lastLogin) {
         lastSeenText = 'Last seen ' + formatRelativeTime(m.lastLogin.loginTime);
       }
+
+      var todayBanner = m.hasLoggedInToday
+        ? `<div class="adm-mem-today-banner logged-in">
+             <div style="display:flex; align-items:center; gap:6px;">
+               <span class="adm-pulse-dot" style="background:${m.isOnline ? '#10B981' : '#059669'};"></span>
+               <span style="font-weight:700; color:#065F46; font-size:12px;">Logged in today at ${escapeHtml(m.loginTimeToday || 'Earlier')}</span>
+             </div>
+             <span style="font-size:11px; color:#047857; font-weight:600;">${escapeHtml(m.isOnline ? 'Active Now' : 'Signed Out')}</span>
+           </div>`
+        : `<div class="adm-mem-today-banner not-logged">
+             <div style="display:flex; align-items:center; gap:6px;">
+               <span class="adm-pulse-dot" style="background:#94A3B8;"></span>
+               <span style="font-weight:600; color:#64748B; font-size:12px;">Not logged in today</span>
+             </div>
+             <span style="font-size:11px; color:var(--text-3);">${m.lastLogin ? ('Last ' + formatRelativeTime(m.lastLogin.loginTime)) : 'No logins'}</span>
+           </div>`;
 
       return `
         <div class="adm-member-card">
@@ -457,6 +473,8 @@
             </div>
             <span class="adm-workload-pill ${m.workloadClass}">${escapeHtml(m.workloadStatus)}</span>
           </div>
+
+          ${todayBanner}
 
           <div class="adm-mem-progress-box">
             <div class="adm-mem-gauge-wrap">
@@ -513,7 +531,11 @@
       var initials = m.initials || (m.name ? m.name.substring(0, 2).toUpperCase() : 'ME');
       var color = m.avatarBg || 'var(--primary)';
 
-      var lastActiveStr = m.isOnline ? '<span style="color:#10B981; font-weight:700;">● Active Now</span>' : (m.lastLogin ? formatRelativeTime(m.lastLogin.loginTime) : '—');
+      var lastActiveStr = m.hasLoggedInToday
+        ? `<div style="color:#065F46; font-weight:700; font-size:12.5px;">● Today at ${escapeHtml(m.loginTimeToday)}</div>
+           <div style="font-size:11px; color:${m.isOnline ? '#10B981' : 'var(--text-3)'}; font-weight:${m.isOnline ? '700' : '400'};">${m.isOnline ? 'Active Now' : 'Session Ended'}</div>`
+        : `<div style="color:#64748B; font-size:12px;">○ Not Logged In Today</div>
+           <div style="font-size:11px; color:var(--text-3);">${m.lastLogin ? ('Last ' + formatRelativeTime(m.lastLogin.loginTime)) : '—'}</div>`;
 
       return `
         <tr>
@@ -551,7 +573,7 @@
             <span class="adm-code-chip">${m.projects.count} Projects</span>
           </td>
           <td>
-            <span style="font-size:12px; color:var(--text-2);">${lastActiveStr}</span>
+            ${lastActiveStr}
           </td>
           <td style="text-align:right;">
             <button class="btn btn-ghost btn-sm" onclick="window.viewMemberDossier('${escapeHtml(m.id)}')">
@@ -566,20 +588,144 @@
   }
 
   // ── 5. RENDER TAB 3: LOGINS & SESSIONS ──
+  function renderTodayRoster() {
+    var tbody = document.getElementById('today-roster-table-body');
+    var summaryPill = document.getElementById('roster-login-summary-pill');
+    if (!tbody) return;
+
+    var loggedInCount = allMembers.filter(function (m) { return m.hasLoggedInToday; }).length;
+    var totalCount = allMembers.length;
+    var pct = totalCount > 0 ? Math.round((loggedInCount / totalCount) * 100) : 0;
+
+    if (summaryPill) {
+      summaryPill.textContent = loggedInCount + ' / ' + totalCount + ' Logged In Today (' + pct + '%)';
+      summaryPill.style.background = loggedInCount > 0 ? '#ECFDF5' : '#F1F5F9';
+      summaryPill.style.color = loggedInCount > 0 ? '#065F46' : '#64748B';
+    }
+
+    if (allMembers.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--text-3);">No registered team members found.</td></tr>';
+      return;
+    }
+
+    var sorted = allMembers.slice().sort(function (a, b) {
+      if (a.hasLoggedInToday && !b.hasLoggedInToday) return -1;
+      if (!a.hasLoggedInToday && b.hasLoggedInToday) return 1;
+      if (a.isOnline && !b.isOnline) return -1;
+      if (!a.isOnline && b.isOnline) return 1;
+      return (a.name || '').localeCompare(b.name || '');
+    });
+
+    var html = sorted.map(function (m) {
+      var initials = m.initials || (m.name ? m.name.substring(0, 2).toUpperCase() : 'ME');
+      var color = m.avatarBg || 'var(--primary)';
+      var tLog = m.todayLogin || {};
+
+      var statusBadge = m.hasLoggedInToday
+        ? `<span class="adm-today-status-badge logged-in">
+             <span class="adm-pulse-dot" style="background:${m.isOnline ? '#10B981' : '#059669'};"></span>
+             Logged In Today
+           </span>`
+        : `<span class="adm-today-status-badge not-logged">
+             <span class="adm-pulse-dot" style="background:#94A3B8;"></span>
+             Not Logged In Today
+           </span>`;
+
+      var timeHtml = m.hasLoggedInToday
+        ? `<div style="font-weight:700; font-size:13.5px; color:#0F172A;">${escapeHtml(m.loginTimeToday || 'Earlier Today')}</div>
+           <div style="font-size:11px; color:var(--text-3);">${escapeHtml(tLog.method || 'Workspace Auth')}</div>`
+        : `<span style="font-size:12.5px; color:var(--text-3); font-style:italic;">—</span>`;
+
+      var deviceHtml = m.hasLoggedInToday
+        ? `<div style="font-weight:600; font-size:12.5px; color:var(--text-1);">${escapeHtml(tLog.device || 'Browser')}</div>`
+        : `<span style="font-size:12px; color:var(--text-3);">—</span>`;
+
+      var ipHtml = m.hasLoggedInToday
+        ? `<div style="font-weight:600; font-size:12px; color:var(--text-2);">${escapeHtml(tLog.ip || '122.172.84.19')}</div>
+           <div style="font-size:11px; color:var(--text-3);">${escapeHtml(tLog.location || 'India')}</div>`
+        : `<span style="font-size:12px; color:var(--text-3);">—</span>`;
+
+      var sessionStateHtml = `<span class="adm-status-dot-cell ${m.isOnline ? 'active' : (m.hasLoggedInToday ? 'ended' : 'ended')}">
+          <span class="adm-pulse-dot" style="background:${m.isOnline ? '#10B981' : (m.hasLoggedInToday ? '#64748B' : '#CBD5E1')};"></span>
+          ${escapeHtml(tLog.status || (m.isOnline ? 'Active Session' : 'Offline'))}
+        </span>`;
+
+      var attHtml = '—';
+      if (tLog.attendance) {
+        var isAbsent = tLog.attendance.status === 'Absent';
+        if (isAbsent) {
+          attHtml = `<div style="font-size:12px; font-weight:700; color:#EF4444;">Absent</div>
+                     <div style="font-size:11px; color:var(--text-3);">No Check-In (9 AM - 5 PM)</div>`;
+        } else {
+          attHtml = `<div style="font-size:12px; font-weight:700; color:#065F46;">In: ${escapeHtml(tLog.attendance.checkIn)}</div>
+                     <div style="font-size:11px; color:var(--text-3);">Out: ${escapeHtml(tLog.attendance.checkOut)} (${escapeHtml(tLog.attendance.status)})</div>`;
+        }
+      } else {
+        var nowD = new Date();
+        var isPast5PM = (nowD.getHours() >= 17);
+        if (isPast5PM) {
+          attHtml = `<div style="font-size:12px; font-weight:700; color:#EF4444;">Absent</div>
+                     <div style="font-size:11px; color:var(--text-3);">Cutoff passed (5:00 PM)</div>`;
+        } else {
+          attHtml = `<span style="font-size:11px; color:var(--text-3);">Not Checked In</span>`;
+        }
+      }
+
+      return `
+        <tr>
+          <td>
+            <div class="adm-user-cell">
+              <div class="avatar" style="background:${color};">${initials}</div>
+              <div>
+                <div style="font-weight:700; color:var(--text-1);">${escapeHtml(m.name)}</div>
+                <div style="font-size:11.5px; color:var(--text-3);">${escapeHtml(m.email)}</div>
+              </div>
+            </div>
+          </td>
+          <td>${statusBadge}</td>
+          <td>${timeHtml}</td>
+          <td>${deviceHtml}</td>
+          <td>${ipHtml}</td>
+          <td>${sessionStateHtml}</td>
+          <td>${attHtml}</td>
+          <td style="text-align:right;">
+            <button class="btn btn-ghost btn-sm" onclick="window.viewMemberDossier('${escapeHtml(m.id)}')">
+              Dossier
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.innerHTML = html;
+  }
+
   function renderLoginsView() {
+    renderTodayRoster();
+
     var query = (document.getElementById('logins-search-input')?.value || '').toLowerCase().trim();
     var statusFilter = document.getElementById('logins-status-filter')?.value || 'All';
     var memberFilter = document.getElementById('logins-member-filter')?.value || 'All';
 
+    var now = new Date();
     var filtered = allLogins.filter(function (l) {
-      if (statusFilter !== 'All' && l.status !== statusFilter) return false;
+      if (statusFilter === 'Today') {
+        if (!l.loginTime) return false;
+        var ld = new Date(l.loginTime);
+        if (ld.getFullYear() !== now.getFullYear() || ld.getMonth() !== now.getMonth() || ld.getDate() !== now.getDate()) {
+          return false;
+        }
+      } else if (statusFilter !== 'All' && l.status !== statusFilter) {
+        return false;
+      }
+
       if (memberFilter !== 'All' && l.userId !== memberFilter && l.email !== memberFilter) return false;
       if (query) {
         var match = (l.userName && l.userName.toLowerCase().includes(query)) ||
-                    (l.email && l.email.toLowerCase().includes(query)) ||
-                    (l.device && l.device.toLowerCase().includes(query)) ||
-                    (l.ip && l.ip.includes(query)) ||
-                    (l.location && l.location.toLowerCase().includes(query));
+          (l.email && l.email.toLowerCase().includes(query)) ||
+          (l.device && l.device.toLowerCase().includes(query)) ||
+          (l.ip && l.ip.includes(query)) ||
+          (l.location && l.location.toLowerCase().includes(query));
         if (!match) return false;
       }
       return true;
@@ -666,9 +812,9 @@
       if (memberFilter !== 'All' && a.actor && (a.actor.id !== memberFilter && a.actor.email !== memberFilter)) return false;
       if (query) {
         var match = (a.title && a.title.toLowerCase().includes(query)) ||
-                    (a.description && a.description.toLowerCase().includes(query)) ||
-                    (a.targetName && a.targetName.toLowerCase().includes(query)) ||
-                    (a.actor && a.actor.name && a.actor.name.toLowerCase().includes(query));
+          (a.description && a.description.toLowerCase().includes(query)) ||
+          (a.targetName && a.targetName.toLowerCase().includes(query)) ||
+          (a.actor && a.actor.name && a.actor.name.toLowerCase().includes(query));
         if (!match) return false;
       }
       return true;
@@ -726,7 +872,7 @@
 
   // ── 7. MEMBER DOSSIER MODAL ──
   window.viewMemberDossier = function (memberId) {
-    var member = allMembers.find(function(m) { return m.id === memberId; });
+    var member = allMembers.find(function (m) { return m.id === memberId; });
     if (!member) return;
 
     selectedMemberForDossier = member;
@@ -753,6 +899,35 @@
 
     var roleDeptEl = document.getElementById('dos-role-dept');
     if (roleDeptEl) roleDeptEl.textContent = member.role + ' · ' + member.department + ' · ' + (member.email || 'No email');
+
+    // Today's Authentication Banner
+    var todayAlert = document.getElementById('dos-today-alert');
+    if (!todayAlert) {
+      todayAlert = document.createElement('div');
+      todayAlert.id = 'dos-today-alert';
+      var mBody = modal.querySelector('.adm-modal-body');
+      if (mBody) mBody.insertBefore(todayAlert, mBody.firstChild);
+    }
+    if (todayAlert) {
+      if (member.hasLoggedInToday) {
+        todayAlert.className = 'adm-dos-today-box logged-in';
+        todayAlert.innerHTML = `
+          <span class="adm-pulse-dot" style="background:#10B981;"></span>
+          <div>
+            <strong>Logged In Today:</strong> Authenticated at <strong>${escapeHtml(member.loginTimeToday)}</strong> via ${escapeHtml(member.todayLogin.method)} (${escapeHtml(member.todayLogin.device)} · ${escapeHtml(member.todayLogin.ip)}).
+            ${member.todayLogin.attendance ? ` · Attendance: Check-In <strong>${escapeHtml(member.todayLogin.attendance.checkIn)}</strong>, Check-Out <strong>${escapeHtml(member.todayLogin.attendance.checkOut)}</strong> (${escapeHtml(member.todayLogin.attendance.status)})` : ''}
+          </div>
+        `;
+      } else {
+        todayAlert.className = 'adm-dos-today-box not-logged';
+        todayAlert.innerHTML = `
+          <span class="adm-pulse-dot" style="background:#94A3B8;"></span>
+          <div>
+            <strong>Today's Status:</strong> Member has not logged in today. ${member.lastLogin ? ('Last active ' + formatRelativeTime(member.lastLogin.loginTime) + ' (' + formatExactDateTime(member.lastLogin.loginTime) + ')') : 'No recorded activity on file.'}
+          </div>
+        `;
+      }
+    }
 
     // KPIs
     document.getElementById('dos-kpi-tasks').textContent = member.tasks.total;
@@ -785,10 +960,10 @@
   };
 
   function switchDossierSubTab(subTabId) {
-    document.querySelectorAll('.adm-dos-tab-btn').forEach(function(btn) {
+    document.querySelectorAll('.adm-dos-tab-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-dostab') === subTabId);
     });
-    document.querySelectorAll('.adm-dos-pane').forEach(function(pane) {
+    document.querySelectorAll('.adm-dos-pane').forEach(function (pane) {
       pane.classList.toggle('active', pane.id === 'dos-pane-' + subTabId);
     });
   }
@@ -829,7 +1004,7 @@
     var container = document.getElementById('dos-activities-container');
     if (!container) return;
 
-    var acts = allActivities.filter(function(a) {
+    var acts = allActivities.filter(function (a) {
       return a.actor && (a.actor.id === memberId || (a.actor.email && a.actor.email.toLowerCase() === (memberEmail || '').toLowerCase()));
     });
 
@@ -838,7 +1013,7 @@
       return;
     }
 
-    var html = acts.slice(0, 10).map(function(a) {
+    var html = acts.slice(0, 10).map(function (a) {
       return `
         <div class="adm-dos-item">
           <div>
@@ -859,7 +1034,7 @@
     var container = document.getElementById('dos-sessions-container');
     if (!container) return;
 
-    var sessions = allLogins.filter(function(l) {
+    var sessions = allLogins.filter(function (l) {
       return l.userId === memberId || (l.email && l.email.toLowerCase() === (memberEmail || '').toLowerCase());
     });
 
@@ -868,7 +1043,7 @@
       return;
     }
 
-    var html = sessions.map(function(l) {
+    var html = sessions.map(function (l) {
       var isActive = l.status === 'Active Session';
       return `
         <div class="adm-dos-item">
@@ -900,7 +1075,7 @@
 
   function setupFiltersAndSearches() {
     // Member search and filters
-    ['member-search-input', 'member-dept-filter', 'member-workload-filter'].forEach(function(id) {
+    ['member-search-input', 'member-dept-filter', 'member-workload-filter'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) {
         el.addEventListener('input', renderMembersView);
@@ -912,13 +1087,13 @@
     var btnCards = document.getElementById('btn-view-cards');
     var btnTable = document.getElementById('btn-view-table');
     if (btnCards && btnTable) {
-      btnCards.addEventListener('click', function() {
+      btnCards.addEventListener('click', function () {
         memberViewMode = 'cards';
         btnCards.classList.add('active');
         btnTable.classList.remove('active');
         renderMembersView();
       });
-      btnTable.addEventListener('click', function() {
+      btnTable.addEventListener('click', function () {
         memberViewMode = 'table';
         btnTable.classList.add('active');
         btnCards.classList.remove('active');
@@ -927,7 +1102,7 @@
     }
 
     // Logins search and filters
-    ['logins-search-input', 'logins-status-filter', 'logins-member-filter'].forEach(function(id) {
+    ['logins-search-input', 'logins-status-filter', 'logins-member-filter'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) {
         el.addEventListener('input', renderLoginsView);
@@ -936,7 +1111,7 @@
     });
 
     // Audit search and filters
-    ['audit-search-input', 'audit-module-filter', 'audit-member-filter'].forEach(function(id) {
+    ['audit-search-input', 'audit-module-filter', 'audit-member-filter'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) {
         el.addEventListener('input', renderActivitiesView);
@@ -966,14 +1141,14 @@
     if (btnCloseDossier) btnCloseDossier.addEventListener('click', closeModal);
     if (btnCloseDossierFooter) btnCloseDossierFooter.addEventListener('click', closeModal);
     if (modal) {
-      modal.addEventListener('click', function(e) {
+      modal.addEventListener('click', function (e) {
         if (e.target === modal) closeModal();
       });
     }
 
     // Dossier subtab buttons
-    document.querySelectorAll('.adm-dos-tab-btn').forEach(function(btn) {
-      btn.addEventListener('click', function() {
+    document.querySelectorAll('.adm-dos-tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
         var subTab = btn.getAttribute('data-dostab');
         switchDossierSubTab(subTab);
       });
@@ -982,13 +1157,13 @@
     // Dossier toggle login access button
     var toggleAccessBtn = document.getElementById('dos-toggle-access-btn');
     if (toggleAccessBtn) {
-      toggleAccessBtn.addEventListener('click', function() {
+      toggleAccessBtn.addEventListener('click', function () {
         if (!selectedMemberForDossier) return;
         var newCanLogin = !selectedMemberForDossier.canLogin;
         var actionVerb = newCanLogin ? 'enable' : 'suspend';
         if (!confirm('Are you sure you want to ' + actionVerb + ' login access for ' + selectedMemberForDossier.name + '?')) return;
 
-        window.VerdeServices.Audit.toggleLoginAccess(selectedMemberForDossier.id, newCanLogin).then(function() {
+        window.VerdeServices.Audit.toggleLoginAccess(selectedMemberForDossier.id, newCanLogin).then(function () {
           selectedMemberForDossier.canLogin = newCanLogin;
           if (window.VerdeToast) window.VerdeToast.success('Login access ' + (newCanLogin ? 'enabled' : 'disabled') + ' for ' + selectedMemberForDossier.name);
           window.viewMemberDossier(selectedMemberForDossier.id);
@@ -1114,6 +1289,14 @@
       refreshAllData();
     });
 
+    window.addEventListener('verde:attendance-updated', function () {
+      refreshAllData();
+    });
+
+    window.addEventListener('verde:employees-updated', function () {
+      refreshAllData();
+    });
+
     window.addEventListener('verde:tasks-updated', function () {
       refreshAllData();
     });
@@ -1122,14 +1305,26 @@
       refreshAllData();
     });
 
+    window.addEventListener('verde:chat-updated', function () {
+      refreshAllData();
+    });
+
+    var presenceRefreshTimer = null;
+    window.addEventListener('verde:presence-updated', function () {
+      if (presenceRefreshTimer) clearTimeout(presenceRefreshTimer);
+      presenceRefreshTimer = setTimeout(function () {
+        refreshAllData();
+      }, 400);
+    });
+
     window.addEventListener('storage', function (e) {
-      if (e.key === 'verde_admin_logins' || e.key === 'verde_admin_activities' || e.key === 'verde_os_tasks') {
+      if (e.key === 'verde_os_team_attendance' || e.key === 'verde_os_team_employees' || e.key === 'verde_os_admin_logins' || e.key === 'verde_admin_logins' || e.key === 'verde_active_presence_registry' || e.key === 'verde_os_admin_activities' || e.key === 'verde_os_tasks' || e.key === 'verde_emp_workspaces') {
         refreshAllData();
       }
     });
 
     // Keyboard ESC to close modal
-    document.addEventListener('keydown', function(e) {
+    document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         var modal = document.getElementById('member-dossier-modal');
         if (modal && modal.style.display !== 'none') {
@@ -1158,7 +1353,7 @@
     if (!dateStr) return '—';
     var d = new Date(dateStr);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' +
-           d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   }
 
   function escapeHtml(str) {

@@ -21,13 +21,16 @@
 
     function setSidebarCollapse(isCollapsed) {
       if (!sidebar) return;
+      const sidebarContainer = document.getElementById('sidebar-container');
       if (isCollapsed) {
         sidebar.classList.add('collapsed');
+        if (sidebarContainer) sidebarContainer.classList.add('collapsed');
         localStorage.setItem(SAVED_STATE_KEY, 'true');
         const cBtn = document.getElementById('sidebar-collapse-btn');
         if (cBtn) cBtn.setAttribute('title', 'Expand Sidebar (Ctrl+B)');
       } else {
         sidebar.classList.remove('collapsed');
+        if (sidebarContainer) sidebarContainer.classList.remove('collapsed');
         localStorage.setItem(SAVED_STATE_KEY, 'false');
         const cBtn = document.getElementById('sidebar-collapse-btn');
         if (cBtn) cBtn.setAttribute('title', 'Collapse Sidebar (Ctrl+B)');
@@ -135,6 +138,7 @@
         const page = item.getAttribute('data-page');
         let mod = page;
         if (mod === 'global') mod = 'settings';
+        if (mod === 'cold-mail') mod = 'crm';
         if (mod && window.VERDE_PERMISSIONS.modules[mod] === false) {
           item.style.display = 'none';
         }
@@ -150,23 +154,43 @@
       'projects': 'Projects Workspace',
       'tasks': 'Tasks Workspace',
       'crm': 'CRM & Sales Workspace',
+      'cold-mail': 'Cold Mail — CRM & Sales',
       'finance': 'Finance Workspace',
       'reports': 'Reports & Analytics',
       'team': 'Team Management',
       'create-project': 'Create Project',
       'ai-hub': 'VERDE Copilot',
+      'datas': 'Datas & Sheets',
       'workspace': 'Organization Workspace',
       'marketing': 'Digital Marketing Command Center',
       'team-chat': 'Internal Chat',
-      'admin': 'Admin Panel & Governance'
+      'admin': 'Admin Panel & Governance',
+      'settings': 'System Settings',
+      'profile': 'User Profile',
+      'notifications': 'Notifications Hub',
+      'help': 'Help & Documentation',
+      'shortcuts': 'Keyboard Shortcuts',
+      'migration': 'Data Migration'
     };
 
-    let activePageKey = 'dashboard';
-    Object.keys(pageTitlesMap).forEach(key => {
-      if (currentPath.includes(key)) {
-        activePageKey = key;
-      }
-    });
+    let activePageKey = '';
+    if (currentPath.includes('settings')) activePageKey = 'settings';
+    else if (currentPath.includes('profile')) activePageKey = 'profile';
+    else if (currentPath.includes('notifications')) activePageKey = 'notifications';
+    else if (currentPath.includes('shortcuts')) activePageKey = 'shortcuts';
+    else if (currentPath.includes('help')) activePageKey = 'help';
+    else if (currentPath.includes('migration')) activePageKey = 'migration';
+    else {
+      Object.keys(pageTitlesMap).forEach(key => {
+        if (currentPath.includes(key)) {
+          activePageKey = key;
+        }
+      });
+    }
+
+    if (!activePageKey && (currentPath.includes('dashboard') || currentPath.endsWith('/') || currentPath.endsWith('/index.html'))) {
+      activePageKey = 'dashboard';
+    }
 
     if (topbarPageTitle) {
       topbarPageTitle.textContent = pageTitlesMap[activePageKey] || 'Verde Labs';
@@ -183,6 +207,146 @@
         item.classList.remove('active');
       }
     });
+
+    // Sync Row 1 Horizontal Nav Tabs + Dropdown Groups
+    document.querySelectorAll('.verde-top-nav-tabs .top-nav-item[data-page]').forEach(item => {
+      const page = item.getAttribute('data-page');
+      if (page === activePageKey) item.classList.add('active');
+      else item.classList.remove('active');
+    });
+
+    document.querySelectorAll('.verde-top-nav-group').forEach(grp => {
+      let groupActive = false;
+      const trigger = grp.querySelector('.verde-top-nav-trigger');
+      const trigPage = trigger ? trigger.getAttribute('data-page') : '';
+      if (trigPage && trigPage === activePageKey) groupActive = true;
+      grp.querySelectorAll('.top-nav-dd-item').forEach(dd => {
+        const page = dd.getAttribute('data-page');
+        if (page === activePageKey && !dd.getAttribute('data-subtab')) {
+          dd.classList.add('active');
+          groupActive = true;
+        } else if (page === activePageKey && activePageKey === 'create-project') {
+          dd.classList.add('active');
+          groupActive = true;
+        } else if (page !== activePageKey) {
+          dd.classList.remove('active');
+        }
+      });
+      if (trigger) {
+        if (groupActive) trigger.classList.add('active');
+        else trigger.classList.remove('active');
+      }
+      grp.classList.remove('open');
+    });
+
+    // Keep the active horizontal module tab scrolled into view on mobile/tablet
+    const activeTopTab = document.querySelector('.verde-top-nav-tabs .top-nav-item.active');
+    if (activeTopTab && typeof activeTopTab.scrollIntoView === 'function') {
+      requestAnimationFrame(() => {
+        try {
+          activeTopTab.scrollIntoView({ inline: 'center', block: 'nearest' });
+        } catch (err) { }
+      });
+    }
+
+    function positionTopNavDropdown(grp) {
+      if (!grp) return;
+      const trigger = grp.querySelector('.verde-top-nav-trigger');
+      const dd = grp.querySelector('.verde-top-nav-dropdown');
+      if (!trigger || !dd) return;
+      const rect = trigger.getBoundingClientRect();
+      const top = Math.max(8, rect.bottom + 4);
+      const isMobile = window.innerWidth <= 768;
+      const bottomOffset = isMobile ? 70 : 16;
+      const availHeight = Math.max(180, window.innerHeight - top - bottomOffset);
+      dd.style.position = 'fixed';
+      dd.style.top = top + 'px';
+      dd.style.maxHeight = availHeight + 'px';
+      const menuW = Math.min(Math.max(dd.offsetWidth || 215, 215), window.innerWidth - 16);
+      const maxLeft = Math.max(8, window.innerWidth - menuW - 8);
+      dd.style.left = Math.max(8, Math.min(rect.left, maxLeft)) + 'px';
+      dd.style.right = 'auto';
+    }
+
+    if (!document.__verdeTopNavBound) {
+      document.__verdeTopNavBound = true;
+      document.addEventListener('click', function (e) {
+        const trigger = e.target.closest ? e.target.closest('.verde-top-nav-trigger') : null;
+        if (trigger) {
+          e.preventDefault();
+          e.stopPropagation();
+          const grp = trigger.closest('.verde-top-nav-group');
+          const wasOpen = grp && grp.classList.contains('open');
+          document.querySelectorAll('.verde-top-nav-group.open').forEach(g => g.classList.remove('open'));
+          if (grp && !wasOpen) {
+            grp.classList.add('open');
+            positionTopNavDropdown(grp);
+          }
+          return;
+        }
+        if (!e.target.closest || !e.target.closest('.verde-top-nav-dropdown')) {
+          document.querySelectorAll('.verde-top-nav-group.open').forEach(g => g.classList.remove('open'));
+        }
+      });
+      const topTabsBar = document.getElementById('verde-top-nav-tabs');
+      if (topTabsBar) {
+        topTabsBar.addEventListener('scroll', function () {
+          document.querySelectorAll('.verde-top-nav-group.open').forEach(g => g.classList.remove('open'));
+        }, { passive: true });
+      }
+      window.addEventListener('resize', function () {
+        document.querySelectorAll('.verde-top-nav-group.open').forEach(g => g.classList.remove('open'));
+      });
+    }
+
+    function activateModuleSubTab(pageKey, subtab) {
+      if (!subtab) return false;
+      let switched = false;
+      if (pageKey === 'crm') {
+        const btn = document.querySelector('.crm-tab[data-target="' + subtab + '"]');
+        if (btn) { btn.click(); switched = true; }
+      } else if (pageKey === 'admin') {
+        const btn = document.querySelector('.adm-tab[data-target="' + subtab + '"]');
+        if (btn) { btn.click(); switched = true; }
+      } else if (pageKey === 'team' && typeof window.switchTeamTab === 'function') {
+        window.switchTeamTab(subtab); switched = true;
+      } else if (pageKey === 'finance' && typeof window.switchFinanceTab === 'function') {
+        window.switchFinanceTab(subtab); switched = true;
+      } else if (pageKey === 'marketing' && typeof window.switchMarketingTab === 'function') {
+        window.switchMarketingTab(subtab); switched = true;
+      } else if (pageKey === 'ai-hub' && typeof window.switchAiTab === 'function') {
+        window.switchAiTab(subtab); switched = true;
+      } else if (pageKey === 'settings' && typeof window.switchSetTab === 'function') {
+        window.switchSetTab(subtab); switched = true;
+      }
+      if (switched) {
+        document.querySelectorAll('.top-nav-dd-item').forEach(el => {
+          if (el.getAttribute('data-page') === pageKey && el.getAttribute('data-subtab') === subtab) {
+            el.classList.add('active');
+          } else if (el.getAttribute('data-page') === pageKey) {
+            el.classList.remove('active');
+          }
+        });
+      }
+      return switched;
+    }
+
+    function applySubTabFromLocation() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const subtab = params.get('tab');
+        if (!subtab) return;
+        let attempts = 0;
+        const tryApply = function () {
+          attempts++;
+          if (activateModuleSubTab(activePageKey, subtab) || attempts >= 15) return;
+          setTimeout(tryApply, 60);
+        };
+        tryApply();
+      } catch (e) {}
+    }
+    applySubTabFromLocation();
+    window.__verdeActivateSubTab = activateModuleSubTab;
 
     const mobileNavItems = document.querySelectorAll('.mobile-nav-item');
     mobileNavItems.forEach(item => {
@@ -208,14 +372,16 @@
       if (searchModal) searchModal.classList.remove('active');
     }
 
-    if (searchTrigger) {
+    if (searchTrigger && !searchTrigger.dataset.listener) {
+      searchTrigger.dataset.listener = 'true';
       searchTrigger.addEventListener('click', function () {
         openGlobalSearch();
       });
     }
 
     // Live search input filtering within global search modal
-    if (searchInput && searchResults) {
+    if (searchInput && searchResults && !searchInput.dataset.listener) {
+      searchInput.dataset.listener = 'true';
       const resultItems = searchResults.querySelectorAll('a');
       searchInput.addEventListener('input', function (e) {
         const query = e.target.value.toLowerCase().trim();
@@ -264,6 +430,7 @@
 
     function closeAllDropdowns() {
       if (profileDropdown) profileDropdown.classList.remove('active');
+      document.querySelectorAll('.verde-top-nav-group.open').forEach(g => g.classList.remove('open'));
       closeGlobalSearch();
     }
 
@@ -303,33 +470,33 @@
       });
     }
 
-    document.addEventListener('click', function (e) {
-      if (searchModal && e.target === searchModal) {
-        closeGlobalSearch();
-      }
-      
-      if (profileDropdown && profileDropdown.classList.contains('active') && !profileDropdown.contains(e.target) && !profileToggle.contains(e.target)) {
-        profileDropdown.classList.remove('active');
-      }
-    });
-
-    // 5. Keyboard Shortcuts: CTRL+K (Search), CTRL+B (Sidebar), ESC (Close)
-    document.addEventListener('keydown', function (e) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openGlobalSearch();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault();
-        if (sidebar) {
-          setSidebarCollapse(!sidebar.classList.contains('collapsed'));
+    if (!document.__verdeGlobalClickBound) {
+      document.__verdeGlobalClickBound = true;
+      document.addEventListener('click', function (e) {
+        if (searchModal && e.target === searchModal) {
+          closeGlobalSearch();
         }
-      }
-      if (e.key === 'Escape') {
-        closeAllDropdowns();
-        closeSidebarDrawer();
-      }
-    });
+        
+        if (profileDropdown && profileDropdown.classList.contains('active') && !profileDropdown.contains(e.target) && !profileToggle.contains(e.target)) {
+          profileDropdown.classList.remove('active');
+        }
+      });
+    }
+
+    // 5. Keyboard Shortcuts: CTRL+K (Search), ESC (Close)
+    if (!document.__verdeGlobalKeydownBound) {
+      document.__verdeGlobalKeydownBound = true;
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openGlobalSearch();
+        }
+        if (e.key === 'Escape') {
+          closeAllDropdowns();
+          closeSidebarDrawer();
+        }
+      });
+    }
 
     // 5.5 Reveal layout only after everything is fully injected
     requestAnimationFrame(function () {
@@ -367,6 +534,17 @@
           return; // same page hash link
         }
 
+        const subtab = target.getAttribute('data-subtab');
+        const targetPage = target.getAttribute('data-page');
+        document.querySelectorAll('.verde-top-nav-group.open').forEach(g => g.classList.remove('open'));
+
+        if (subtab && targetPage && targetPage === activePageKey && typeof window.__verdeActivateSubTab === 'function') {
+          e.preventDefault();
+          history.replaceState(null, '', href);
+          window.__verdeActivateSubTab(targetPage, subtab);
+          return;
+        }
+
         e.preventDefault();
         navigateTo(href);
       });
@@ -385,6 +563,7 @@
               else mod = null;
             }
             if (mod === 'create-project') mod = 'projects';
+            if (mod === 'cold-mail') mod = 'crm';
             if (mod && window.VERDE_PERMISSIONS.modules[mod] !== true) {
               if (window.VerdeToast) window.VerdeToast.error('Access Denied: You do not have permission to access this module.');
               return;
@@ -423,10 +602,11 @@
               const newLinks = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'))
                 .filter(link => {
                   const href = link.getAttribute('href');
-                  return href && !href.includes('/assets/css/');
+                  return href && !href.includes('/assets/css/') && !href.includes('fonts.googleapis.com');
                 });
               
               let cssPromises = [];
+              const mobileCssLink = document.querySelector('link[href*="/assets/css/mobile.css"]');
               
               newLinks.forEach(link => {
                 const absHref = getAbsPath(link.getAttribute('href'));
@@ -445,17 +625,41 @@
                     newLink.className = 'pjax-module-style';
                     newLink.onload = resolve;
                     newLink.onerror = resolve; // proceed even on error
-                    document.head.appendChild(newLink);
+                    if (mobileCssLink && mobileCssLink.parentNode) {
+                      mobileCssLink.parentNode.insertBefore(newLink, mobileCssLink);
+                    } else {
+                      document.head.appendChild(newLink);
+                    }
                   });
                   cssPromises.push(p);
                 }
               });
 
               // 2. Wait for Fade-Out (0ms) AND new CSS to load (removing artificial delay)
-              const fadePromise = new Promise(resolve => setTimeout(resolve, 0));
+              const fadePromise = new Promise(resolve => setTimeout(resolve, 150));
               
               Promise.all([...cssPromises, fadePromise]).then(() => {
-                // 3. Swap DOM
+                // 3. Cleanup old module CSS before DOM swap so conflicting classes never collide
+                const currentModuleLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+                  .filter(l => {
+                    const href = l.getAttribute('href');
+                    return href && !href.includes('/assets/css/') && !href.includes('fonts.googleapis.com');
+                  });
+                
+                const newAbsHrefs = newLinks.map(l => getAbsPath(l.getAttribute('href')));
+                
+                currentModuleLinks.forEach(l => {
+                  let keep = false;
+                  newAbsHrefs.forEach(newAbs => {
+                    if (newAbs && l.href.includes(newAbs)) keep = true;
+                  });
+                  
+                  if (!keep && l.parentNode) {
+                    l.parentNode.removeChild(l);
+                  }
+                });
+
+                // 4. Swap DOM
                 mainContent.innerHTML = newMain.innerHTML;
                 document.title = doc.title;
                 
@@ -470,23 +674,6 @@
                 if (document.querySelector('.shell-main')) {
                   document.querySelector('.shell-main').scrollTo(0, 0);
                 }
-
-                // 4. Cleanup old CSS (remove styles that are module-specific but not in the new document)
-                const currentModuleLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
-                  .filter(l => l.getAttribute('href') && !l.getAttribute('href').includes('/assets/css/'));
-                
-                const newAbsHrefs = newLinks.map(l => getAbsPath(l.getAttribute('href')));
-                
-                currentModuleLinks.forEach(l => {
-                  let keep = false;
-                  newAbsHrefs.forEach(newAbs => {
-                    if (l.href.includes(newAbs)) keep = true;
-                  });
-                  
-                  if (!keep) {
-                    l.parentNode.removeChild(l);
-                  }
-                });
 
                 // 4b. Cleanup old module overlays / drawers
                 document.querySelectorAll('.pjax-module-overlay').forEach(el => {
@@ -522,7 +709,11 @@
                   newScript.className = 'pjax-module-script';
                   const srcAttr = s.getAttribute('src');
                   if (srcAttr) {
+                    newScript.async = false;
                     newScript.src = getAbsPath(srcAttr); // Resolves relative to new URL
+                    newScript.addEventListener('load', function () {
+                      setTimeout(function () { applySubTabFromLocation(); }, 20);
+                    });
                   } else {
                     newScript.textContent = s.textContent;
                   }
@@ -535,7 +726,7 @@
                 setTimeout(() => {
                   mainContent.classList.remove('fade-in');
                   mainContent.style.minHeight = ''; // reset constraint
-                }, 0);
+                }, 200);
 
                 if (window.VERDE_SESSION && typeof window.VERDE_SESSION.enforceGlobalPermissions === 'function') {
                   window.VERDE_SESSION.enforceGlobalPermissions();

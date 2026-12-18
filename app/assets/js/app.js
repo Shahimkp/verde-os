@@ -47,25 +47,10 @@
 
       // 2. Clear all mock operational storage
       var mockKeys = [
-        'verde_os_projects',
-        'verde_os_tasks',
-        'verde_os_crm_leads',
-        'verde_os_crm_clients',
-        'verde_os_crm_proposals',
-        'verde_finance_invoices',
-        'verde_os_finance_transactions',
-        'verde_finance_expenses',
-        'verde_finance_payments',
         'verde_marketing_campaigns',
         'verde_marketing_posts',
         'verde_os_meetings',
-        'verde_os_reports',
-        'verde_os_team_attendance',
-        'verde_os_team_leaves',
-        'verde_os_team_payroll',
-        'verde_mywork_tasks_state',
-        'verde_mywork_focus_session',
-        'verde_mywork_focus_history'
+        'verde_os_reports'
       ];
       mockKeys.forEach(function(k) {
         localStorage.setItem(k, JSON.stringify([]));
@@ -100,41 +85,163 @@
     }
   })();
 
-  // --- FIREBASE FOUNDATION INJECTION ---
+  // --- AUTOMATIC PURGE OF SAMPLE INVOICES & TOMBSTONE TRACKING ---
+  (function purgeSampleInvoices() {
+    try {
+      var tombstoneKey = 'verde_deleted_ids';
+      var deletedIds = [];
+      try { deletedIds = JSON.parse(localStorage.getItem(tombstoneKey) || '[]'); } catch(e) { deletedIds = []; }
+      if (!Array.isArray(deletedIds)) deletedIds = [];
+      ['INV-1001', 'INV-1002'].forEach(function(id) {
+        if (!deletedIds.includes(id)) deletedIds.push(id);
+      });
+      localStorage.setItem(tombstoneKey, JSON.stringify(deletedIds));
+
+      // Clean from verde_finance_invoices & verde_os_finance_transactions
+      ['verde_finance_invoices', 'verde_os_finance_transactions'].forEach(function(k) {
+        var raw = localStorage.getItem(k);
+        if (raw) {
+          try {
+            var items = JSON.parse(raw);
+            if (Array.isArray(items)) {
+              var filtered = items.filter(function(inv) {
+                if (!inv) return false;
+                var id = inv.id || inv.invoiceNumber || '';
+                var client = (inv.clientName || '').toLowerCase();
+                if (id === 'INV-1001' || id === 'INV-1002') return false;
+                if (client.includes('nexus tech') || client.includes('apex brand')) return false;
+                return true;
+              });
+              if (filtered.length !== items.length) {
+                localStorage.setItem(k, JSON.stringify(filtered));
+              }
+            }
+          } catch(e) {}
+        }
+      });
+    } catch(err) {
+      console.warn('[VERDE OS] Sample invoices purge warning:', err);
+    }
+  })();
+
+  // --- UNIVERSAL RECORD DELETION HELPER ---
+  window.verdeDeleteRecord = function(collectionName, recordId, storageKey, altStorageKey) {
+    if (!recordId) return Promise.resolve();
+
+    // 1. Record in persistent deleted tombstones
+    try {
+      var dList = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]');
+      if (!Array.isArray(dList)) dList = [];
+      if (!dList.includes(recordId)) {
+        dList.push(recordId);
+        localStorage.setItem('verde_deleted_ids', JSON.stringify(dList));
+      }
+    } catch(e) {}
+
+    // 2. Remove from LocalStorage
+    [storageKey, altStorageKey].filter(Boolean).forEach(function(k) {
+      try {
+        var raw = localStorage.getItem(k);
+        if (raw) {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            var filtered = arr.filter(function(item) {
+              return item && item.id !== recordId && item.invoiceNumber !== recordId && item.expenseId !== recordId && item.paymentId !== recordId;
+            });
+            localStorage.setItem(k, JSON.stringify(filtered));
+          }
+        }
+      } catch(e) {}
+    });
+
+    // 3. Delete from Firebase Firestore
+    var pFirestore = Promise.resolve();
+    if (window.verdeFirestore && collectionName) {
+      pFirestore = window.verdeFirestore.collection(collectionName).doc(recordId).delete().catch(function(err) {
+        console.warn('[VERDE OS] Firestore delete error for ' + collectionName + '/' + recordId, err);
+      });
+    }
+
+    // 4. Delete from Supabase
+    var pSupabase = Promise.resolve();
+    if (window.verdeSupabase && collectionName) {
+      pSupabase = window.verdeSupabase.from(collectionName).delete().eq('id', recordId).then(function(res) {
+        if (res && res.error) {
+          console.warn('[VERDE OS] Supabase delete error for ' + collectionName + '/' + recordId, res.error);
+        }
+        return res;
+      }).catch(function(err) {
+        console.warn('[VERDE OS] Supabase delete exception for ' + collectionName + '/' + recordId, err);
+      });
+    }
+
+    return Promise.all([pFirestore, pSupabase]);
+  };
+
+  // --- CLOUD DATABASE FOUNDATION INJECTION (SUPABASE & FIREBASE) ---
   (function() {
-    const scripts = [
-      "https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js",
-      "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js",
-      "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js",
-      "../assets/js/firebase/config.js?v=6",
-      "../assets/js/firebase/service.js?v=8"
-    ];
-    
-    function loadScript(src) {
-      return new Promise(function(resolve, reject) {
+    function loadScript(src, timeoutMs) {
+      return new Promise(function(resolve) {
+        var settled = false;
+        var timer = setTimeout(function() {
+          if (!settled) {
+            settled = true;
+            console.warn('[VERDE OS] Cloud script load timeout:', src);
+            resolve();
+          }
+        }, timeoutMs || 6000);
         const s = document.createElement('script');
         s.src = src;
-        s.onload = resolve;
-        s.onerror = reject;
+        s.onload = function() { clearTimeout(timer); if (!settled) { settled = true; resolve(); } };
+        s.onerror = function() {
+          clearTimeout(timer);
+          console.warn('[VERDE OS] Cloud script load warning:', src);
+          if (!settled) { settled = true; resolve(); }
+        };
         document.head.appendChild(s);
       });
     }
 
-    async function loadFirebase() {
+    async function loadCloudDatabases() {
       try {
-        for (let i = 0; i < scripts.length; i++) {
-          await loadScript(scripts[i]);
+        // 1. Supabase Client Library (Local high-performance bundle)
+        if (!window.supabase) {
+          await loadScript("../assets/js/supabase/supabase.js?v=116");
+          if (!window.supabase) {
+            await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", 6000);
+          }
+        }
+        // 2. Supabase Configuration
+        if (!window.VERDE_SUPABASE_CONFIG) {
+          await loadScript("../assets/js/supabase/config.js?v=116");
+        }
+        // 3. Supabase Realtime Service (Primary PostgreSQL engine)
+        if (!window.verdeSupabase && !window.__VERDE_SUPABASE_SERVICE_LOADED__) {
+          await loadScript("../assets/js/supabase/service.js?v=138");
         }
 
-        if (window.VerdeFirebaseService && typeof window.VerdeFirebaseService.startRealtimeSync === 'function') {
-          window.VerdeFirebaseService.startRealtimeSync();
+        // 4. Firebase SDK (skip scripts already loaded synchronously by the page)
+        if (!window.firebase) {
+          await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js", 6000);
+        }
+        if (window.firebase && !window.firebase.auth) {
+          await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js", 6000);
+        }
+        if (window.firebase && !window.firebase.firestore) {
+          await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js", 6000);
+        }
+        if (!window.verdeAuth && !window.verdeFirestore) {
+          await loadScript("../assets/js/firebase/config.js?v=134");
+        }
+        if (!window.VerdeFirebaseService) {
+          await loadScript("../assets/js/firebase/service.js?v=134");
         }
       } catch (e) {
-        console.error("[VERDE OS] Failed to load Firebase foundation scripts", e);
+        console.error("[VERDE OS] Failed to load Cloud Database foundation scripts", e);
       }
     }
     
-    loadFirebase();
+    loadCloudDatabases();
   })();
   // -------------------------------------
   window._notifActiveTab = window._notifActiveTab || 'all';
@@ -254,6 +361,107 @@
     };
   }
 
+  window.updatePushStatusUI = function() {
+    var bar = document.getElementById('notif-push-status-bar');
+    if (!bar || !window.VerdePushNotifications || typeof window.VerdePushNotifications.getStatus !== 'function') return;
+    var textEl = document.getElementById('notif-push-status-text');
+    var subEl = document.getElementById('notif-push-status-sub');
+    var enableBtn = document.getElementById('notif-push-enable-btn');
+    var testBtn = document.getElementById('notif-push-test-btn');
+    var st = window.VerdePushNotifications.getStatus();
+
+    if (st.isIOSNeedsInstall) {
+      if (textEl) { textEl.textContent = 'Install App for Phone Alerts'; textEl.style.color = 'var(--warning, #C4841D)'; }
+      if (subEl) subEl.textContent = 'In Safari, tap Share \u2192 Add to Home Screen first';
+      if (enableBtn) enableBtn.style.display = 'none';
+      if (testBtn) testBtn.style.display = 'none';
+    } else if (!st.supported) {
+      if (textEl) { textEl.textContent = 'Push Not Supported Here'; textEl.style.color = 'var(--text-3)'; }
+      if (subEl) subEl.textContent = 'Use Chrome, Edge, or installed Home Screen app';
+      if (enableBtn) enableBtn.style.display = 'none';
+      if (testBtn) testBtn.style.display = 'none';
+    } else if (st.permission === 'denied') {
+      if (textEl) { textEl.textContent = 'Notifications Blocked'; textEl.style.color = 'var(--danger)'; }
+      if (subEl) subEl.textContent = 'Allow notifications in browser site settings';
+      if (enableBtn) enableBtn.style.display = 'none';
+      if (testBtn) testBtn.style.display = 'none';
+    } else if (st.subscribed) {
+      if (textEl) { textEl.textContent = 'Outside-App Alerts Active'; textEl.style.color = 'var(--success, #17C964)'; }
+      if (subEl) subEl.textContent = (st.deviceLabel || 'Device') + ' \u2022 Active even when closed';
+      if (enableBtn) enableBtn.style.display = 'none';
+      if (testBtn) testBtn.style.display = 'inline-flex';
+      if (typeof window.VerdePushNotifications.fetchRegisteredDevices === 'function' && !window._verdeDevicesFetching) {
+        var nowMs = Date.now();
+        if (!window._verdeDevicesLastCheck || nowMs - window._verdeDevicesLastCheck > 15000) {
+          window._verdeDevicesFetching = true;
+          window._verdeDevicesLastCheck = nowMs;
+          window.VerdePushNotifications.fetchRegisteredDevices().then(function(info) {
+            window._verdeDevicesFetching = false;
+            var curSubEl = document.getElementById('notif-push-status-sub');
+            if (info && info.ok && Array.isArray(info.devices) && curSubEl) {
+              var devNames = info.devices.map(function(d) { return d.empName ? (d.empName + ' (' + (d.deviceLabel || d.platform) + ')') : (d.deviceLabel || d.platform); });
+              curSubEl.textContent = info.subscriberCount + ' linked device(s): ' + (devNames.slice(0, 3).join(', ') || st.deviceLabel);
+              curSubEl.title = devNames.join(', ');
+            }
+          }).catch(function() { window._verdeDevicesFetching = false; });
+        }
+      }
+    } else {
+      if (textEl) { textEl.textContent = 'Enable Outside-App Alerts'; textEl.style.color = 'var(--text-1)'; }
+      if (subEl) subEl.textContent = 'Notify ' + (st.deviceLabel || 'device') + ' even when closed';
+      if (enableBtn) enableBtn.style.display = 'inline-flex';
+      if (testBtn) testBtn.style.display = 'none';
+    }
+
+    if (enableBtn && !enableBtn.dataset.pushBound) {
+      enableBtn.dataset.pushBound = 'true';
+      enableBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        enableBtn.disabled = true;
+        enableBtn.textContent = 'Enabling...';
+        window.VerdePushNotifications.subscribeDevice(true).then(function(sub) {
+          enableBtn.disabled = false;
+          enableBtn.textContent = 'Enable';
+          if (sub && window.VerdeToast) window.VerdeToast.success('Background notifications active on this device!');
+          window._verdeDevicesLastCheck = 0;
+          window.updatePushStatusUI();
+        }).catch(function() {
+          enableBtn.disabled = false;
+          enableBtn.textContent = 'Enable';
+          if (window.VerdeToast) window.VerdeToast.error('Could not enable notifications on this device');
+        });
+      });
+    }
+
+    if (testBtn && !testBtn.dataset.pushBound) {
+      testBtn.dataset.pushBound = 'true';
+      testBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        testBtn.disabled = true;
+        testBtn.textContent = 'Sending...';
+        window.VerdePushNotifications.sendTestPush().then(function(res) {
+          testBtn.disabled = false;
+          testBtn.textContent = 'Test';
+          window._verdeDevicesLastCheck = 0;
+          window.updatePushStatusUI();
+          if (res && res.ok) {
+            var count = res.sent || 0;
+            var msg = count > 0
+              ? ('Push sent to ' + count + ' device(s)' + (count === 1 ? ' — open Verde OS on your phone & tap Bell -> Enable to add your phone!' : '!'))
+              : 'No subscribed devices found for your account yet — tap Enable on your phone & laptop.';
+            if (window.VerdeToast) window.VerdeToast.success(msg);
+          } else if (window.VerdeToast) {
+            window.VerdeToast.error((res && res.error) || 'Could not send test push');
+          }
+        }).catch(function(err) {
+          testBtn.disabled = false;
+          testBtn.textContent = 'Test';
+          if (window.VerdeToast) window.VerdeToast.error((err && err.message) || 'Push failed');
+        });
+      });
+    }
+  };
+
   window.updateNotificationUI = function() {
     if (!window.VerdeServices || !window.VerdeServices.Notifications) return;
     window.VerdeServices.Notifications.getNotifications().then(function(notifs) {
@@ -372,6 +580,11 @@
         }
       }
 
+      // 6b. Background Push Status Bar
+      if (typeof window.updatePushStatusUI === 'function') {
+        window.updatePushStatusUI();
+      }
+
       // 7. Render Notifications Feed
       var feed = document.getElementById('notif-drawer-feed');
       if (feed) {
@@ -462,6 +675,392 @@
     });
   }
 
+  // ══════════════════════════════════════════════════════════════════════════
+  // VERDE OS — UNIVERSAL REALTIME PRESENCE ENGINE (Live Online Now Tracker)
+  // ══════════════════════════════════════════════════════════════════════════
+  (function initUniversalPresence() {
+    var PRESENCE_CHANNEL_NAME = 'verde_presence_channel';
+    var STORAGE_KEY = 'verde_active_presence_registry';
+    var HEARTBEAT_INTERVAL_MS = 15000; // 15s local heartbeat
+    var CLOUD_HEARTBEAT_INTERVAL_MS = 120000; // 2 min cloud heartbeat
+    var PRESENCE_TIMEOUT_MS = 360000; // 6 min grace window before considering offline
+
+    var currentTabId = 'TAB-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 7);
+    var channel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel(PRESENCE_CHANNEL_NAME) : null;
+    
+    var localPresenceMap = {};
+    var cloudPresenceMap = {};
+    var lastCloudPing = 0;
+    var firestoreListenerAttached = false;
+
+    // One-time cleanup: remove stale verde_active_presence_registry from localStorage
+    // (presence is now tracked purely in-memory + Supabase, not in localStorage)
+    try {
+      if (localStorage.getItem(STORAGE_KEY) !== null) {
+        localStorage.removeItem(STORAGE_KEY);
+        console.log('[VERDE OS] Cleaned up stale presence localStorage key: ' + STORAGE_KEY);
+      }
+    } catch(e) {}
+
+    // Cap verde_pending_upserts_* keys to prevent localStorage overflow
+    try {
+      var _upsertKeys = Object.keys(localStorage).filter(function(k) { return k.indexOf('verde_pending_upserts_') === 0; });
+      _upsertKeys.forEach(function(k) {
+        try {
+          var _raw = localStorage.getItem(k);
+          if (_raw) {
+            var _arr = JSON.parse(_raw);
+            if (Array.isArray(_arr) && _arr.length > 50) {
+              localStorage.setItem(k, JSON.stringify(_arr.slice(-50)));
+            }
+          }
+        } catch(e) {}
+      });
+    } catch(e) {}
+
+    // Helper: Identify current active user & employee ID
+    function getActiveUserIdentity() {
+      var u = null;
+      try {
+        if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+          u = window.VERDE_SESSION.getUser();
+        }
+        if (!u) {
+          var s = localStorage.getItem('verde_session');
+          if (s) u = JSON.parse(s);
+        }
+        if (!u) {
+          var d = localStorage.getItem('verde_device_user');
+          if (d) u = JSON.parse(d);
+        }
+      } catch(e) {}
+
+      if (!u) {
+        return {
+          id: 'EMP-001',
+          empId: 'EMP-001',
+          name: 'Shahim KP',
+          email: 'shahim091@gmail.com',
+          role: 'Managing Director'
+        };
+      }
+
+      var uId = u.id || u.employeeId || u.userId || '';
+      var uEmail = (u.email || '').toLowerCase().trim();
+      var uName = (u.name || '').toLowerCase().trim();
+
+      var empId = null;
+      try {
+        var rawEmps = localStorage.getItem('verde_os_team_employees');
+        if (rawEmps) {
+          var emps = JSON.parse(rawEmps);
+          if (Array.isArray(emps)) {
+            var matched = emps.find(function(e) {
+              if (!e) return false;
+              var eId = String(e.id || '').trim();
+              var eEmail = String(e.email || '').toLowerCase().trim();
+              var eName = String(e.name || '').toLowerCase().trim();
+              if (uId && eId && (eId === uId || eId.replace(/\D/g, '') === String(uId).replace(/\D/g, ''))) return true;
+              if (uEmail && eEmail && eEmail === uEmail) return true;
+              if (uName && eName && (eName === uName || eName.includes(uName) || uName.includes(eName))) return true;
+              return false;
+            });
+            if (matched && matched.id) empId = matched.id;
+          }
+        }
+      } catch(e) {}
+
+      if (!empId) {
+        if (uEmail.includes('shahim') || uName.includes('shahim')) empId = 'EMP-001';
+        else if (uEmail.includes('rahan') || uName.includes('rahan')) empId = 'EMP-002';
+        else if (uEmail.includes('midhul') || uName.includes('midhul')) empId = 'EMP-003';
+        else empId = uId || ('EMP-' + Math.floor(1000 + Math.random() * 9000));
+      }
+
+      return {
+        id: empId,
+        empId: empId,
+        name: u.name || 'Member',
+        email: u.email || '',
+        role: u.role || 'Member'
+      };
+    }
+
+    // Helper: Prune stale entries
+    function pruneStalePresence() {
+      var now = Date.now();
+      var changed = false;
+
+      for (var id in localPresenceMap) {
+        if (now - (localPresenceMap[id].lastSeen || 0) > PRESENCE_TIMEOUT_MS) {
+          delete localPresenceMap[id];
+          changed = true;
+        }
+      }
+
+      for (var cId in cloudPresenceMap) {
+        if (now - (cloudPresenceMap[cId].lastSeen || 0) > PRESENCE_TIMEOUT_MS) {
+          delete cloudPresenceMap[cId];
+          changed = true;
+        }
+      }
+
+      // STORAGE_KEY (verde_active_presence_registry) no longer uses localStorage.
+      // Stale entries are pruned from in-memory maps above.
+
+      return changed;
+    }
+
+    function notifyPresenceChange() {
+      if (!window.VerdePresence) return;
+      var count = window.VerdePresence.getOnlineCount();
+      var users = window.VerdePresence.getOnlineUsers();
+      try {
+        window.dispatchEvent(new CustomEvent('verde:presence-updated', {
+          detail: { count: count, onlineUsers: users }
+        }));
+      } catch(e) {}
+    }
+
+    function sendLocalHeartbeat(status) {
+      var myUser = getActiveUserIdentity();
+      var now = Date.now();
+      var isOffline = (status === 'offline');
+
+      var entry = {
+        id: myUser.id,
+        empId: myUser.id,
+        name: myUser.name,
+        email: myUser.email,
+        role: myUser.role,
+        tabId: currentTabId,
+        lastSeen: now,
+        status: isOffline ? 'offline' : 'online',
+        page: window.location.pathname
+      };
+
+      if (!isOffline) {
+        localPresenceMap[myUser.id] = entry;
+      } else {
+        delete localPresenceMap[myUser.id];
+      }
+
+      // Presence state is kept in-memory (localPresenceMap) and synced to Supabase
+      // via sendCloudHeartbeat — no localStorage writes for STORAGE_KEY needed.
+
+      if (channel) {
+        try {
+          channel.postMessage({
+            type: isOffline ? 'presence_offline' : 'presence_heartbeat',
+            payload: entry
+          });
+        } catch(e) {}
+      }
+
+      notifyPresenceChange();
+    }
+
+    function sendCloudHeartbeat(status) {
+      if (!window.verdeFirestore) return;
+      var myUser = getActiveUserIdentity();
+      if (!myUser || !myUser.id) return;
+
+      var now = Date.now();
+      var isOffline = (status === 'offline');
+      if (!isOffline && (now - lastCloudPing < CLOUD_HEARTBEAT_INTERVAL_MS)) {
+        return;
+      }
+      lastCloudPing = now;
+
+      var docPayload = {
+        id: myUser.id,
+        empId: myUser.id,
+        name: myUser.name,
+        email: myUser.email,
+        role: myUser.role,
+        status: isOffline ? 'offline' : 'online',
+        lastSeen: now,
+        page: window.location.pathname,
+        updatedAt: new Date().toISOString()
+      };
+
+      // Persist to Firestore (if available)
+      try {
+        window.verdeFirestore.collection('user_presence').doc(myUser.id).set(docPayload, { merge: true }).catch(function() {});
+      } catch(e) {}
+
+      // Also persist to Supabase user_presence table (primary DB — no localStorage)
+      try {
+        if (window.verdeSupabase) {
+          var supPayload = {
+            id: myUser.id,
+            empId: myUser.id,
+            name: myUser.name,
+            email: myUser.email,
+            role: myUser.role,
+            status: isOffline ? 'offline' : 'online',
+            lastSeen: new Date().toISOString(),
+            page: window.location.pathname,
+            updatedAt: new Date().toISOString()
+          };
+          window.verdeSupabase.from('user_presence').upsert(supPayload, { onConflict: 'id' }).catch(function() {});
+        }
+      } catch(e) {}
+    }
+
+    function attachFirestoreListener() {
+      if (firestoreListenerAttached || !window.verdeFirestore) return;
+      firestoreListenerAttached = true;
+      try {
+        window.verdeFirestore.collection('user_presence').onSnapshot(function(snapshot) {
+          if (snapshot) {
+            var now = Date.now();
+            cloudPresenceMap = {};
+            snapshot.forEach(function(doc) {
+              var d = doc.data();
+              if (d && d.id) {
+                if (d.status === 'online' && (now - (d.lastSeen || 0) < PRESENCE_TIMEOUT_MS)) {
+                  cloudPresenceMap[d.id] = d;
+                }
+              }
+            });
+            notifyPresenceChange();
+          }
+        }, function(err) {
+          console.warn('[VERDE OS] Presence Firestore onSnapshot error:', err);
+        });
+      } catch(e) {}
+    }
+
+    if (channel) {
+      channel.onmessage = function(event) {
+        if (!event || !event.data) return;
+        var msg = event.data;
+        if (msg.type === 'presence_heartbeat' && msg.payload) {
+          localPresenceMap[msg.payload.id] = msg.payload;
+          notifyPresenceChange();
+        } else if (msg.type === 'presence_offline' && msg.payload) {
+          delete localPresenceMap[msg.payload.id];
+          notifyPresenceChange();
+        } else if (msg.type === 'presence_query') {
+          sendLocalHeartbeat('online');
+        }
+      };
+    }
+
+    // Storage event listener for STORAGE_KEY removed — presence is now purely
+    // in-memory + Supabase Realtime; no cross-tab localStorage sync needed.
+
+    window.VerdePresence = {
+      getOnlineUsers: function() {
+        pruneStalePresence();
+        var myUser = getActiveUserIdentity();
+        var userMap = {};
+
+        // Always include current logged-in user in this active tab
+        if (myUser && myUser.id) {
+          userMap[myUser.id] = {
+            id: myUser.id,
+            empId: myUser.id,
+            name: myUser.name,
+            email: myUser.email,
+            status: 'online',
+            lastSeen: Date.now()
+          };
+        }
+
+        for (var id in localPresenceMap) {
+          if (localPresenceMap[id].status === 'online') {
+            userMap[id] = localPresenceMap[id];
+          }
+        }
+
+        for (var cId in cloudPresenceMap) {
+          if (cloudPresenceMap[cId].status === 'online') {
+            userMap[cId] = cloudPresenceMap[cId];
+          }
+        }
+
+        // Presence data comes from in-memory localPresenceMap + cloudPresenceMap only.
+        // No localStorage reads needed for STORAGE_KEY.
+
+        return Object.values(userMap);
+      },
+
+      getOnlineCount: function() {
+        var users = this.getOnlineUsers();
+        return users.length;
+      },
+
+      isUserOnline: function(query) {
+        if (!query) return false;
+        var clean = String(query).trim().toLowerCase();
+        var myUser = getActiveUserIdentity();
+        if (myUser) {
+          var myId = String(myUser.id || '').trim().toLowerCase();
+          var myEmpId = String(myUser.empId || '').trim().toLowerCase();
+          var myEmail = String(myUser.email || '').trim().toLowerCase();
+          var myName = String(myUser.name || '').trim().toLowerCase();
+          if (myId === clean || myEmpId === clean || myEmail === clean || myName === clean || (clean.length > 3 && myName.indexOf(clean) !== -1)) {
+            return true;
+          }
+        }
+        var onlineUsers = this.getOnlineUsers();
+        return onlineUsers.some(function(u) {
+          if (!u) return false;
+          var uId = String(u.id || '').trim().toLowerCase();
+          var uEmpId = String(u.empId || '').trim().toLowerCase();
+          var uEmail = String(u.email || '').trim().toLowerCase();
+          var uName = String(u.name || '').trim().toLowerCase();
+          return uId === clean || uEmpId === clean || uEmail === clean || uName === clean || (clean.length > 3 && uName.indexOf(clean) !== -1);
+        });
+      },
+
+      triggerHeartbeat: function() {
+        sendLocalHeartbeat('online');
+        sendCloudHeartbeat('online');
+      }
+    };
+
+    sendLocalHeartbeat('online');
+    if (channel) {
+      try { channel.postMessage({ type: 'presence_query' }); } catch(e) {}
+    }
+
+    setTimeout(attachFirestoreListener, 1200);
+    setTimeout(attachFirestoreListener, 3500);
+    setTimeout(function() { sendCloudHeartbeat('online'); }, 2000);
+
+    setInterval(function() {
+      sendLocalHeartbeat('online');
+      sendCloudHeartbeat('online');
+      pruneStalePresence();
+    }, HEARTBEAT_INTERVAL_MS);
+
+    var lastActivityPing = 0;
+    function handleUserActivity() {
+      var now = Date.now();
+      if (now - lastActivityPing > 15000) {
+        lastActivityPing = now;
+        sendLocalHeartbeat('online');
+      }
+    }
+    window.addEventListener('pointerdown', handleUserActivity, { passive: true });
+    window.addEventListener('keydown', handleUserActivity, { passive: true });
+    window.addEventListener('focus', function() {
+      sendLocalHeartbeat('online');
+      sendCloudHeartbeat('online');
+    });
+
+    window.addEventListener('beforeunload', function() {
+      sendLocalHeartbeat('offline');
+      sendCloudHeartbeat('offline');
+    });
+    window.addEventListener('pagehide', function() {
+      sendLocalHeartbeat('offline');
+    });
+  })();
+
   window.VERDE_APP = {
     version: '2.0.0-REST-READY',
     name: 'VERDE OS Shared Framework Orchestrator',
@@ -504,6 +1103,21 @@
         window.VERDE_SESSION.init();
       }
 
+      // 3b. Initialize Smart WiFi & Network Attendance Engine
+      if (window.VERDE_WIFI_ATTENDANCE && typeof window.VERDE_WIFI_ATTENDANCE.init === 'function') {
+        window.VERDE_WIFI_ATTENDANCE.init();
+      } else if (!document.getElementById('verde-wifi-script-dynamic')) {
+        var wifiScript = document.createElement('script');
+        wifiScript.id = 'verde-wifi-script-dynamic';
+        wifiScript.src = '../assets/js/wifi-attendance.js?v=123';
+        wifiScript.onload = function () {
+          if (window.VERDE_WIFI_ATTENDANCE && typeof window.VERDE_WIFI_ATTENDANCE.init === 'function') {
+            window.VERDE_WIFI_ATTENDANCE.init();
+          }
+        };
+        document.body.appendChild(wifiScript);
+      }
+
       // 4. Update Notifications
       if (window.updateNotificationUI) window.updateNotificationUI();
 
@@ -512,6 +1126,9 @@
         navigator.serviceWorker.register('../sw.js', { scope: '/app/' })
           .then(function(registration) {
             console.log('[VERDE OS] Service Worker registered — scope:', registration.scope);
+            if (typeof registration.update === 'function') {
+              registration.update().catch(function() {});
+            }
             
             // Check for updates
             registration.addEventListener('updatefound', function() {
@@ -541,7 +1158,7 @@
           return;
         }
         if (Notification.permission === 'denied') return; // User blocked it
-        if (localStorage.getItem('verde_push_dismissed') === 'true') return; // User dismissed banner
+        if (localStorage.getItem('verde_push_banner_v194_dismissed') === 'true') return; // User dismissed banner
 
         // Show permission banner after a short delay (works on all pages including login)
         setTimeout(function () {
@@ -570,23 +1187,25 @@
 
           document.body.appendChild(banner);
 
-          // Enable button — triggers permission with user gesture
+          // Enable button — triggers permission + Web Push subscription with user gesture
           document.getElementById('verde-push-enable').addEventListener('click', function () {
-            Notification.requestPermission().then(function (result) {
-              if (result === 'granted' && window.VerdePushNotifications) {
-                window.VerdePushNotifications._permissionGranted = true;
-                window.VerdePushNotifications._initialized = true;
-                console.log('[VERDE OS] Push notifications enabled via banner');
-              }
-            });
+            if (window.VerdePushNotifications && typeof window.VerdePushNotifications.subscribeDevice === 'function') {
+              window.VerdePushNotifications.subscribeDevice(true).then(function (sub) {
+                if (sub && window.VerdeToast) {
+                  window.VerdeToast.success('Phone & laptop background alerts enabled!');
+                }
+              });
+            } else {
+              Notification.requestPermission();
+            }
             banner.remove();
-            localStorage.setItem('verde_push_dismissed', 'true');
+            localStorage.setItem('verde_push_banner_v194_dismissed', 'true');
           });
 
           // Dismiss button
           document.getElementById('verde-push-dismiss').addEventListener('click', function () {
             banner.remove();
-            localStorage.setItem('verde_push_dismissed', 'true');
+            localStorage.setItem('verde_push_banner_v194_dismissed', 'true');
           });
         }, 3000);
       })();

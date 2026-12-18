@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta name="google" content="notranslate">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Cold Mail — Verde Labs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/modules.css" />
+  <link rel="stylesheet" href="./style.css?v=3" />
+  <meta name="theme-color" content="#006FEE" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
+</head>
+
+<body>
+  <div class="shell-container">
+    <div id="sidebar-container"></div>
+    <div class="shell-main">
+      <div id="topbar-container"></div>
+
+      <main class="app-content">
+        <div class="cm-layout">
+
+          <!-- Page Header -->
+          <header class="cm-header">
+            <div>
+              <h1 class="cm-header-title">Cold Mail</h1>
+              <div class="cm-header-desc">Select a niche, pick an uploaded template, and send outreach directly via Gmail.</div>
+            </div>
+            <div class="cm-toolbar">
+              <button type="button" class="cm-status-pill" id="cm-gmail-status-btn" title="Check Gmail Edge Function configuration">
+                <span class="cm-status-dot" id="cm-gmail-dot"></span>
+                <span id="cm-gmail-status-text">Checking Gmail...</span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="cm-btn-new-niche">+ Add Niche</button>
+              <button type="button" class="btn btn-primary" id="cm-btn-goto-upload">+ Upload Template</button>
+            </div>
+          </header>
+
+          <!-- Sub-Navigation Tabs -->
+          <div class="cm-tabs">
+            <button type="button" class="cm-tab active" data-cm-tab="compose">Compose &amp; Send</button>
+            <button type="button" class="cm-tab" data-cm-tab="templates">Templates &amp; Niches</button>
+            <button type="button" class="cm-tab" data-cm-tab="logs">Sent History</button>
+          </div>
+
+          <!-- 1. COMPOSE & SEND VIEW -->
+          <section id="cm-view-compose" class="cm-view active">
+            <div class="cm-compose-grid">
+
+              <!-- Left: Composer Card -->
+              <div class="cm-card">
+                <div class="cm-card-head">
+                  <div>
+                    <div class="cm-card-title">Send Cold Mail</div>
+                    <div class="cm-card-sub">Niche-targeted email sent via connected Verde Labs mailbox</div>
+                  </div>
+                </div>
+
+                <form id="cm-send-form" class="cm-form">
+                  <div class="cm-row-2">
+                    <div class="form-group">
+                      <label class="form-label" for="cm-compose-niche">Target Niche *</label>
+                      <select id="cm-compose-niche" class="form-select" required></select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="cm-compose-template">Email Template *</label>
+                      <select id="cm-compose-template" class="form-select" required></select>
+                    </div>
+                  </div>
+
+                  <div class="cm-row-2">
+                    <div class="form-group">
+                      <label class="form-label" for="cm-to-email">To Email Address *</label>
+                      <input type="email" id="cm-to-email" class="form-input" placeholder="prospect@company.com" required />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="cm-to-name">Recipient Name</label>
+                      <input type="text" id="cm-to-name" class="form-input" placeholder="e.g. Rahul" />
+                    </div>
+                  </div>
+
+                  <div class="cm-row-2">
+                    <div class="form-group">
+                      <label class="form-label" for="cm-to-company">Company / Agency Name</label>
+                      <input type="text" id="cm-to-company" class="form-input" placeholder="e.g. Apex Properties" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="cm-to-location">Location</label>
+                      <input type="text" id="cm-to-location" class="form-input" placeholder="e.g. Business Bay, Dubai" />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="cm-compose-subject">Subject Line *</label>
+                    <input type="text" id="cm-compose-subject" class="form-input" placeholder="Quick idea for [Agency Name]" required />
+                  </div>
+
+                  <div class="form-group">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 8px;">
+                      <label class="form-label" for="cm-compose-body">Email Body (HTML or Plain Text) *</label>
+                      <span style="font-size:11px; color:var(--text-3);">Tokens: <code>[Agency Name]</code>, <code>[Location]</code>, <code>[Your Name]</code>, <code>{{name}}</code>, <code>{{company}}</code>, <code>{{location}}</code></span>
+                    </div>
+                    <textarea id="cm-compose-body" class="form-textarea" rows="9" placeholder="Select a template or write your message..." required></textarea>
+                  </div>
+
+                  <div class="cm-form-footer">
+                    <div class="cm-form-checks">
+                      <label class="cm-check-label" title="Sends your email inside a clean white card with Verde Labs branded footer (like modern SaaS/fintech emails)">
+                        <input type="checkbox" id="cm-branded-card" checked />
+                        <span>Branded Card Layout (HTML Design)</span>
+                      </label>
+                      <label class="cm-check-label">
+                        <input type="checkbox" id="cm-sync-crm" checked />
+                        <span>Log prospect in CRM Leads</span>
+                      </label>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      <button type="button" class="btn btn-secondary" id="cm-btn-clear">Reset</button>
+                      <button type="submit" class="btn btn-primary" id="cm-btn-send">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <line x1="22" y1="2" x2="11" y2="13"></line>
+                          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                        <span>Send Email</span>
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Right: Live Preview Card -->
+              <div class="cm-card cm-preview-card">
+                <div class="cm-card-head">
+                  <div>
+                    <div class="cm-card-title">Live Email Preview</div>
+                    <div class="cm-card-sub">Rendered with recipient &amp; niche tokens</div>
+                  </div>
+                  <span class="badge badge-primary" id="cm-preview-niche-badge">General</span>
+                </div>
+
+                <div class="cm-preview-meta">
+                  <div><span>To:</span> <strong id="cm-prev-to">—</strong></div>
+                  <div><span>Subject:</span> <strong id="cm-prev-subject">—</strong></div>
+                </div>
+
+                <div class="cm-spam-box" id="cm-spam-check"></div>
+
+                <div class="cm-preview-body" id="cm-prev-body">
+                  <div style="color:var(--text-3); font-size:12.5px;">Select a niche and template to preview your email.</div>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- 2. TEMPLATES & NICHES VIEW -->
+          <section id="cm-view-templates" class="cm-view">
+            <div class="cm-tpl-grid">
+
+              <!-- Left: Upload / Save Template -->
+              <div class="cm-card">
+                <div class="cm-card-head">
+                  <div>
+                    <div class="cm-card-title" id="cm-tpl-form-title">Upload or Create Template</div>
+                    <div class="cm-card-sub">Upload `.html` / `.txt` file or type directly, tagged by niche</div>
+                  </div>
+                </div>
+
+                <form id="cm-template-form" class="cm-form">
+                  <input type="hidden" id="cm-tpl-edit-id" value="" />
+                  <div class="cm-row-2">
+                    <div class="form-group">
+                      <label class="form-label" for="cm-tpl-niche">Niche *</label>
+                      <select id="cm-tpl-niche" class="form-select" required></select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="cm-tpl-name">Template Name *</label>
+                      <input type="text" id="cm-tpl-name" class="form-input" placeholder="e.g. Intro Pitch v1" required />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="cm-tpl-file">Upload Template File (.html, .htm, .txt)</label>
+                    <input type="file" id="cm-tpl-file" accept=".html,.htm,.txt" />
+                    <div id="cm-tpl-filename-hint" style="font-size:11px; color:var(--text-3);"></div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="cm-tpl-subject">Email Subject *</label>
+                    <input type="text" id="cm-tpl-subject" class="form-input" placeholder="e.g. Boosting online inquiries for {{company}}" required />
+                  </div>
+
+                  <div class="form-group">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                      <label class="form-label" for="cm-tpl-body">Template Content (HTML or Text) *</label>
+                      <div class="cm-token-chips">
+                        <button type="button" class="cm-token-chip" data-token="[Agency Name]">+ [Agency Name]</button>
+                        <button type="button" class="cm-token-chip" data-token="[Your Name]">+ [Your Name]</button>
+                        <button type="button" class="cm-token-chip" data-token="{{name}}">+ {{name}}</button>
+                        <button type="button" class="cm-token-chip" data-token="{{company}}">+ {{company}}</button>
+                      </div>
+                    </div>
+                    <textarea id="cm-tpl-body" class="form-textarea" rows="7" placeholder="Paste HTML or plain-text email template here..." required></textarea>
+                  </div>
+
+                  <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" class="btn btn-secondary" id="cm-tpl-reset">Clear</button>
+                    <button type="submit" class="btn btn-primary" id="cm-tpl-save-btn">Save Template</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Right: Niches Management + Saved Templates Library -->
+              <div style="display:flex; flex-direction:column; gap:16px;">
+                <div class="cm-card">
+                  <div class="cm-card-head">
+                    <div>
+                      <div class="cm-card-title">Target Niches</div>
+                      <div class="cm-card-sub">Add or remove niches used for organizing templates</div>
+                    </div>
+                  </div>
+                  <form id="cm-niche-form" style="display:flex; gap:8px; margin-bottom:12px;">
+                    <input type="text" id="cm-niche-input" class="form-input" placeholder="New niche name (e.g. Architecture)..." required />
+                    <button type="submit" class="btn btn-primary" style="flex-shrink:0;">Add Niche</button>
+                  </form>
+                  <div id="cm-niches-list" class="cm-niches-list"></div>
+                </div>
+
+                <div class="cm-card">
+                  <div class="cm-card-head" style="flex-wrap:wrap; gap:10px;">
+                    <div>
+                      <div class="cm-card-title">Uploaded Templates Library</div>
+                      <div class="cm-card-sub" id="cm-tpl-library-count">0 templates</div>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex:1 1 auto; justify-content:flex-end;">
+                      <select id="cm-tpl-filter-niche" class="form-select" style="flex:1 1 140px; min-width:130px; max-width:180px;"></select>
+                      <input type="search" id="cm-tpl-search" class="form-input" placeholder="Search templates..." style="flex:1 1 150px; min-width:140px; max-width:200px;" />
+                    </div>
+                  </div>
+                  <div id="cm-templates-list" class="cm-templates-list"></div>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- 3. SENT HISTORY VIEW -->
+          <section id="cm-view-logs" class="cm-view">
+            <div class="cm-kpi-grid">
+              <div class="cm-kpi-card">
+                <div class="cm-kpi-value" id="cm-kpi-sent">0</div>
+                <div class="cm-kpi-label">Total Sent</div>
+              </div>
+              <div class="cm-kpi-card">
+                <div class="cm-kpi-value" id="cm-kpi-today" style="color:var(--primary);">0</div>
+                <div class="cm-kpi-label">Sent Today</div>
+              </div>
+              <div class="cm-kpi-card">
+                <div class="cm-kpi-value" id="cm-kpi-templates" style="color:var(--success);">0</div>
+                <div class="cm-kpi-label">Templates</div>
+              </div>
+              <div class="cm-kpi-card">
+                <div class="cm-kpi-value" id="cm-kpi-niches">0</div>
+                <div class="cm-kpi-label">Active Niches</div>
+              </div>
+            </div>
+
+            <div class="cm-card">
+              <div class="cm-card-head" style="flex-wrap:wrap; gap:10px;">
+                <div>
+                  <div class="cm-card-title">Cold Mail Delivery Logs</div>
+                  <div class="cm-card-sub">History of outbound emails sent through Gmail</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex:1 1 auto; justify-content:flex-end;">
+                  <select id="cm-logs-filter-niche" class="form-select" style="flex:1 1 140px; min-width:130px; max-width:180px;"></select>
+                  <select id="cm-logs-filter-status" class="form-select" style="flex:1 1 120px; min-width:115px; max-width:150px;">
+                    <option value="All">All Statuses</option>
+                    <option value="Sent">Sent</option>
+                    <option value="Failed">Failed</option>
+                  </select>
+                  <input type="search" id="cm-logs-search" class="form-input" placeholder="Search email, subject..." style="flex:1 1 160px; min-width:150px; max-width:210px;" />
+                  <button type="button" class="btn btn-sm btn-ghost" id="cm-btn-clear-logs" style="border:1px solid var(--border); color:var(--danger); font-weight:700;">Clear History</button>
+                </div>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="table-enterprise">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Recipient</th>
+                      <th>Company</th>
+                      <th>Niche</th>
+                      <th>Template</th>
+                      <th>Subject</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cm-logs-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Gmail Edge Function Setup Modal -->
+  <div id="cm-setup-modal" class="modal-overlay">
+    <div class="modal-content modal-lg">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:700; color:var(--text-1);">Gmail Connection Setup (Supabase Edge Function)</h3>
+          <p style="font-size:12px; color:var(--text-3); margin-top:2px;">Complete these 3 steps once so Cold Mail sends directly from your Gmail.</p>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" id="cm-close-setup-modal">Close</button>
+      </div>
+
+      <div class="cm-setup-steps">
+        <div class="cm-setup-step">
+          <strong>1. Create a Google App Password</strong>
+          <p>Turn on 2-Step Verification on your Google Account, open <em>Google Account → Security → App passwords</em>, create an app password named <code>Verde OS Cold Mail</code>, and copy the 16-character password.</p>
+        </div>
+        <div class="cm-setup-step">
+          <strong>2. Create Cold Mail tables in Supabase SQL Editor</strong>
+          <p>Run the SQL inside <code>supabase/cold_mail_schema.sql</code> in your Supabase Dashboard SQL Editor.</p>
+        </div>
+        <div class="cm-setup-step">
+          <strong>3. Set Secrets &amp; Deploy the Edge Function</strong>
+          <pre class="cm-code-block">supabase secrets set GMAIL_USER="your-gmail@gmail.com" GMAIL_APP_PASSWORD="xxxx xxxx xxxx xxxx" GMAIL_FROM_NAME="Verde Labs"
+supabase functions deploy send-cold-mail --no-verify-jwt</pre>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="btn btn-primary" id="cm-recheck-gmail">Re-check Connection</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="statusbar-container"></div>
+  <div id="overlays-container"></div>
+
+  <script src="../assets/js/models.js"></script>
+  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/state.js"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
+  <script src="../assets/js/toast.js"></script>
+  <script src="../assets/js/modal.js"></script>
+  <script src="../assets/js/supabase/supabase.js?v=114"></script>
+  <script src="../assets/js/supabase/config.js?v=114"></script>
+  <script src="../assets/js/supabase/service.js?v=143"></script>
+  <script src="../assets/js/services.js?v=128"></script>
+  <script src="../assets/js/session.js?v=137"></script>
+  <script src="../assets/js/components.js?v=138"></script>
+  <script src="../assets/js/navigation.js?v=132"></script>
+  <script src="../assets/js/app.js?v=128"></script>
+  <script src="./script.js?v=6"></script>
+</body>
+
+</html>
