@@ -1840,6 +1840,7 @@
           '<span class="mc-perf-pill mc-pill-done">' + m.completedTasks + ' Done</span>' +
           '<span class="mc-perf-pill mc-pill-pending">' + m.pendingTasks + ' Pending</span>' +
           (m.failedTasks > 0 ? '<span class="mc-perf-pill mc-pill-overdue" style="background:rgba(239,68,68,0.15); color:var(--danger,#ef4444); font-weight:700;">' + m.failedTasks + ' Failed</span>' : '') +
+          (m.backlogTasks > 0 ? '<span class="mc-perf-pill" style="background:rgba(153,27,27,0.14); color:#7F1D1D; font-weight:800;">' + m.backlogTasks + ' Backlog</span>' : '') +
           (m.overdueTasks > 0 ? '<span class="mc-perf-pill mc-pill-overdue">' + m.overdueTasks + ' Overdue</span>' : '') +
           '</div>' +
           '<div class="mc-perf-status-badge ' + m.statusBadgeClass + '">' +
@@ -2170,13 +2171,15 @@
 
         ctx.fillStyle = '#334155';
         ctx.font = '600 11.5px Inter, Arial, sans-serif';
-        ctx.fillText(
-          'Done: ' + m.completedTasks + '/' + m.totalTasks +
+        var metricPrefix = 'Done: ' + m.completedTasks + '/' + m.totalTasks +
           '   |   In Prog: ' + m.inProgressTasks +
           '   |   Pending: ' + m.pendingTasks +
-          '   |   Backlog: ' + m.backlogTasks,
-          barX, curY + 52
-        );
+          '   |   ';
+        ctx.fillText(metricPrefix, barX, curY + 52);
+        var prefixW = ctx.measureText(metricPrefix).width;
+        ctx.fillStyle = m.backlogTasks > 0 ? '#7F1D1D' : '#64748B';
+        ctx.font = '800 11.5px Inter, Arial, sans-serif';
+        ctx.fillText('Backlog: ' + m.backlogTasks, barX + prefixW, curY + 52);
         ctx.fillStyle = '#64748B';
         ctx.fillText(
           'Overdue: ' + m.overdueTasks +
@@ -2213,20 +2216,28 @@
           var shown = m.tasksList.slice(0, maxTasksPerMember);
           shown.forEach(function (tk, ti) {
             var ry = tY + 38 + ti * 24;
+            var isBacklog = tk.status === 'Backlog';
+            if (isBacklog) {
+              drawRoundedRect(ctx, padX + 12, ry - 15, width - padX * 2 - 24, 21, 5);
+              ctx.fillStyle = '#FEF2F2';
+              ctx.fill();
+              ctx.fillStyle = '#991B1B';
+              ctx.fillRect(padX + 12, ry - 15, 3, 21);
+            }
             var stColor = (tk.status === 'Completed' || tk.status === 'Done') ? '#059669'
               : (tk.status === 'Failed to Deliver' ? '#DC2626'
-              : (tk.status === 'Backlog' ? '#B91C1C' : '#00008A'));
+              : (isBacklog ? '#7F1D1D' : '#00008A'));
             ctx.fillStyle = stColor;
-            ctx.font = '700 10.5px Inter, Arial, sans-serif';
+            ctx.font = (isBacklog ? '800 ' : '700 ') + '10.5px Inter, Arial, sans-serif';
             ctx.fillText('[' + tk.status + ']', padX + 18, ry);
 
-            ctx.fillStyle = '#0F172A';
-            ctx.font = '500 12px Inter, Arial, sans-serif';
+            ctx.fillStyle = isBacklog ? '#7F1D1D' : '#0F172A';
+            ctx.font = (isBacklog ? '700 ' : '500 ') + '12px Inter, Arial, sans-serif';
             var titleTxt = (tk.isAdditional ? '[Additional] ' : '') + tk.title;
             if (titleTxt.length > 62) titleTxt = titleTxt.slice(0, 59) + '...';
             ctx.fillText(titleTxt, padX + 138, ry);
 
-            ctx.fillStyle = '#64748B';
+            ctx.fillStyle = isBacklog ? '#991B1B' : '#64748B';
             ctx.font = '500 11px Inter, Arial, sans-serif';
             ctx.textAlign = 'right';
             ctx.fillText(tk.project + '  •  ' + tk.dueDate, width - padX - 18, ry);
@@ -2267,7 +2278,7 @@
         '<td>' + m.completedTasks + ' / ' + m.totalTasks + '</td>' +
         '<td>' + m.inProgressTasks + '</td>' +
         '<td>' + m.pendingTasks + '</td>' +
-        '<td style="color:#b91c1c;font-weight:700;">' + m.backlogTasks + '</td>' +
+        '<td style="color:#7F1D1D;font-weight:800;' + (m.backlogTasks > 0 ? 'background:#FEF2F2;' : '') + '">' + m.backlogTasks + '</td>' +
         '<td>' + m.overdueTasks + '</td>' +
         '<td>' + m.blockedTasks + '</td>' +
         '<td style="color:#dc2626;font-weight:700;">' + m.failedTasks + '</td>' +
@@ -2280,7 +2291,10 @@
       var tRows = m.tasksList.length === 0
         ? '<tr><td colspan="5" style="color:#64748b;text-align:center;">No tasks in selected period</td></tr>'
         : m.tasksList.map(function (t, ti) {
-            return '<tr><td>' + (ti + 1) + '</td><td><strong>' + esc(t.title) + '</strong>' + (t.isAdditional ? ' <span style="font-size:10px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;">Additional</span>' : '') + '</td><td>' + esc(t.status) + '</td><td>' + esc(t.priority) + '</td><td>' + esc(t.project) + '</td><td>' + esc(t.dueDate) + '</td></tr>';
+            var isBl = t.status === 'Backlog';
+            var trStyle = isBl ? ' style="background:#FEF2F2;color:#7F1D1D;"' : '';
+            var stHtml = isBl ? '<span style="background:#991B1B;color:#fff;padding:2px 7px;border-radius:4px;font-weight:800;font-size:11px;">Backlog</span>' : esc(t.status);
+            return '<tr' + trStyle + '><td>' + (ti + 1) + '</td><td><strong>' + esc(t.title) + '</strong>' + (t.isAdditional ? ' <span style="font-size:10px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;">Additional</span>' : '') + '</td><td>' + stHtml + '</td><td>' + esc(t.priority) + '</td><td>' + esc(t.project) + '</td><td>' + esc(t.dueDate) + '</td></tr>';
           }).join('');
       return '<div style="margin-top:26px;page-break-inside:avoid;">' +
         '<h3 style="margin:0 0 8px;font-size:15px;">#' + (idx + 1) + ' ' + esc(m.name) + ' — ' + m.prodPct + '% (' + m.completedTasks + '/' + m.totalTasks + ' Done, ' + m.backlogTasks + ' Backlog)</h3>' +
@@ -2434,7 +2448,8 @@
           '<span style="font-weight:700;color:var(--text-1);">' + esc(m.name) + '</span>' +
           '</span>' +
           '<span style="font-size:11.5px;font-weight:700;color:' + m.ringHex + ';white-space:nowrap;">' +
-          m.prodPct + '% (' + m.completedTasks + '/' + m.totalTasks + ' • ' + m.backlogTasks + ' Backlog)' +
+          m.prodPct + '% (' + m.completedTasks + '/' + m.totalTasks + ')' +
+          (m.backlogTasks > 0 ? ' • <span style="color:#7F1D1D;font-weight:800;">' + m.backlogTasks + ' Backlog</span>' : '') +
           '</span>' +
           '</label>';
       }).join('');
