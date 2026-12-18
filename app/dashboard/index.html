@@ -282,7 +282,19 @@
                   <span id="mc-perf-team-summary" class="badge"
                     style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--primary-50);color:var(--primary);display:none;"></span>
                 </div>
-                <a href="../team/index.html" class="mc-section-link">Team Dashboard ?</a>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" id="mc-btn-export-perf"
+                    onclick="window.openTeamPerformanceExportModal && window.openTeamPerformanceExportModal()"
+                    style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:12px;font-weight:700;border-radius:8px;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Export Report</span>
+                  </button>
+                  <a href="../team/index.html" class="mc-section-link">Team Dashboard &rarr;</a>
+                </div>
               </div>
               <div class="mc-performance-grid" id="mc-performance-grid">
                 <!-- Dynamically populated by script.js -->
@@ -433,7 +445,7 @@
   <script src="../assets/js/navigation.js?v=132"></script>
   <script src="../assets/js/wifi-attendance.js?v=123"></script>
   <script src="../assets/js/app.js?v=128"></script>
-  <script src="./script.js?v=123"></script>
+  <script src="./script.js?v=124"></script>
 
 </body>
 

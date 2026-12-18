@@ -1799,7 +1799,7 @@
       var totalTeamTasks = 0;
       var totalTeamCompleted = 0;
 
-      var cardsHtml = teamEmps.slice(0, 6).map(function (emp, i) {
+      var perfItems = teamEmps.map(function (emp, i) {
         var empTasks = matchTasksForEmployee(emp, activeTasks);
         var totalTasks = empTasks.length;
         var completedTasks = empTasks.filter(function (t) {
@@ -1824,58 +1824,88 @@
         var initials = emp.initials || (emp.name || '??').split(' ').map(function (w) { return w[0]; }).join('').substring(0, 2).toUpperCase();
         var bgColor = bgColors[i % bgColors.length];
 
-        // Determine Ring Color & Status based on ratio, failed tasks, and overdue tasks
         var ringColor = 'var(--primary, #00008A)';
+        var ringHex = '#00008A';
         var statusBadgeClass = 'mc-badge-primary';
         var statusText = 'On Track';
 
         if (totalTasks === 0) {
           ringColor = 'var(--success, #10B981)';
+          ringHex = '#10B981';
           statusBadgeClass = 'mc-badge-success';
           statusText = 'All Clear';
         } else if (failedTasks > 0) {
           ringColor = 'var(--danger, #EF4444)';
+          ringHex = '#EF4444';
           statusBadgeClass = 'mc-badge-danger';
-          statusText = failedTasks + (failedTasks === 1 ? ' Failed' : ' Failed');
+          statusText = failedTasks + ' Failed';
         } else if (overdueTasks > 0) {
           ringColor = 'var(--danger, #EF4444)';
+          ringHex = '#EF4444';
           statusBadgeClass = 'mc-badge-danger';
-          statusText = overdueTasks + (overdueTasks === 1 ? ' Overdue' : ' Overdue');
+          statusText = overdueTasks + ' Overdue';
         } else if (prodPct >= 80) {
           ringColor = 'var(--success, #10B981)';
+          ringHex = '#10B981';
           statusBadgeClass = 'mc-badge-success';
           statusText = prodPct === 100 ? 'All Completed' : 'Excellent Pace';
         } else if (prodPct >= 50) {
           ringColor = '#6366F1';
+          ringHex = '#6366F1';
           statusBadgeClass = 'mc-badge-primary';
           statusText = 'On Track';
         } else if (prodPct >= 20) {
           ringColor = 'var(--warning, #F59E0B)';
+          ringHex = '#F59E0B';
           statusBadgeClass = 'mc-badge-warning';
           statusText = 'In Progress';
         } else {
           ringColor = 'var(--danger, #EF4444)';
+          ringHex = '#EF4444';
           statusBadgeClass = 'mc-badge-danger';
           statusText = 'Needs Attention';
         }
 
-        // SVG circumference for r = 34 is 2 * PI * 34 = 213.63
-        var circumference = 213.63;
-        var dashOffset = Math.max(0, circumference - (circumference * prodPct / 100));
-        var isOnline = (emp.status === 'Online' || emp.status === 'Active');
-
         var empAvatarUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? window.VERDE_SESSION.getEmployeeAvatarUrl(emp) : '';
-        var empAvatarInner = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(empAvatarUrl, initials) : initials;
+        return {
+          emp: emp,
+          id: emp.id || emp.name || String(i),
+          name: emp.name || 'Member',
+          role: emp.role || '',
+          department: emp.department || 'General',
+          initials: initials,
+          avatarUrl: empAvatarUrl,
+          bgColor: bgColor,
+          totalTasks: totalTasks,
+          completedTasks: completedTasks,
+          pendingTasks: pendingTasks,
+          failedTasks: failedTasks,
+          overdueTasks: overdueTasks,
+          prodPct: prodPct,
+          ringColor: ringColor,
+          ringHex: ringHex,
+          statusBadgeClass: statusBadgeClass,
+          statusText: statusText,
+          isOnline: (emp.status === 'Online' || emp.status === 'Active')
+        };
+      });
 
-        return '<div class="mc-perf-card" data-emp-id="' + esc(emp.id || '') + '">' +
+      window._latestMcTeamPerf = perfItems;
+
+      var cardsHtml = perfItems.slice(0, 6).map(function (m) {
+        var circumference = 213.63;
+        var dashOffset = Math.max(0, circumference - (circumference * m.prodPct / 100));
+        var empAvatarInner = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(m.avatarUrl, m.initials) : m.initials;
+
+        return '<div class="mc-perf-card" data-emp-id="' + esc(m.id) + '">' +
           '<div class="mc-perf-card-header">' +
           '<div class="mc-perf-avatar-wrap">' +
-          '<div class="mc-perf-avatar" style="background:' + (empAvatarUrl ? 'transparent' : bgColor) + ';overflow:hidden;">' + empAvatarInner + '</div>' +
-          '<span class="mc-perf-status-dot' + (isOnline ? ' online' : '') + '"></span>' +
+          '<div class="mc-perf-avatar" style="background:' + (m.avatarUrl ? 'transparent' : m.bgColor) + ';overflow:hidden;">' + empAvatarInner + '</div>' +
+          '<span class="mc-perf-status-dot' + (m.isOnline ? ' online' : '') + '"></span>' +
           '</div>' +
           '<div class="mc-perf-user-info">' +
-          '<div class="mc-perf-name">' + esc(emp.name) + '</div>' +
-          '<div class="mc-perf-role-badge">' + esc(emp.department || 'General') + (emp.role ? ' • ' + esc(emp.role) : '') + '</div>' +
+          '<div class="mc-perf-name">' + esc(m.name) + '</div>' +
+          '<div class="mc-perf-role-badge">' + esc(m.department) + (m.role ? ' • ' + esc(m.role) : '') + '</div>' +
           '</div>' +
           '</div>' +
 
@@ -1884,10 +1914,10 @@
           '<svg class="mc-perf-svg" viewBox="0 0 84 84">' +
           '<circle cx="42" cy="42" r="34" class="mc-perf-ring-bg" />' +
           '<circle cx="42" cy="42" r="34" class="mc-perf-ring-bar" ' +
-          'style="stroke:' + ringColor + '; stroke-dasharray:' + circumference.toFixed(2) + '; stroke-dashoffset:' + dashOffset.toFixed(2) + ';" />' +
+          'style="stroke:' + m.ringColor + '; stroke-dasharray:' + circumference.toFixed(2) + '; stroke-dashoffset:' + dashOffset.toFixed(2) + ';" />' +
           '</svg>' +
           '<div class="mc-perf-ring-inner">' +
-          '<span class="mc-perf-ring-pct">' + prodPct + '%</span>' +
+          '<span class="mc-perf-ring-pct">' + m.prodPct + '%</span>' +
           '<span class="mc-perf-ring-label">Ratio</span>' +
           '</div>' +
           '</div>' +
@@ -1895,33 +1925,25 @@
 
           '<div class="mc-perf-metrics">' +
           '<div class="mc-perf-ratio-line">' +
-          '<span><strong>' + completedTasks + '</strong> of ' + totalTasks + ' done' + (failedTasks > 0 ? ' &bull; <span style="color:var(--danger,#ef4444);font-weight:700;">' + failedTasks + ' failed</span>' : '') + '</span>' +
+          '<span><strong>' + m.completedTasks + '</strong> of ' + m.totalTasks + ' done' + (m.failedTasks > 0 ? ' &bull; <span style="color:var(--danger,#ef4444);font-weight:700;">' + m.failedTasks + ' failed</span>' : '') + '</span>' +
           '</div>' +
           '<div class="mc-perf-pill-row">' +
-          '<span class="mc-perf-pill mc-pill-done">' + completedTasks + ' Done</span>' +
-          '<span class="mc-perf-pill mc-pill-pending">' + pendingTasks + ' Pending</span>' +
-          (failedTasks > 0 ? '<span class="mc-perf-pill mc-pill-overdue" style="background:rgba(239,68,68,0.15); color:var(--danger,#ef4444); font-weight:700;">' + failedTasks + ' Failed</span>' : '') +
-          (overdueTasks > 0 ? '<span class="mc-perf-pill mc-pill-overdue">' + overdueTasks + ' Overdue</span>' : '') +
+          '<span class="mc-perf-pill mc-pill-done">' + m.completedTasks + ' Done</span>' +
+          '<span class="mc-perf-pill mc-pill-pending">' + m.pendingTasks + ' Pending</span>' +
+          (m.failedTasks > 0 ? '<span class="mc-perf-pill mc-pill-overdue" style="background:rgba(239,68,68,0.15); color:var(--danger,#ef4444); font-weight:700;">' + m.failedTasks + ' Failed</span>' : '') +
+          (m.overdueTasks > 0 ? '<span class="mc-perf-pill mc-pill-overdue">' + m.overdueTasks + ' Overdue</span>' : '') +
           '</div>' +
-          '<div class="mc-perf-status-badge ' + statusBadgeClass + '">' +
-          '<span class="mc-perf-badge-dot" style="background:' + ringColor + ';"></span>' +
-          statusText +
+          '<div class="mc-perf-status-badge ' + m.statusBadgeClass + '">' +
+          '<span class="mc-perf-badge-dot" style="background:' + m.ringColor + ';"></span>' +
+          m.statusText +
           '</div>' +
           '</div>' +
           '</div>';
       }).join('');
 
-      var teamSig = teamEmps.slice(0, 6).map(function (emp) {
-        var empTasks = matchTasksForEmployee(emp, activeTasks);
-        var doneTasks = empTasks.filter(function (t) { return t.status === 'Completed' || t.status === 'Done'; }).length;
-        var failTasks = empTasks.filter(function (t) { return t.status === 'Failed to Deliver'; }).length;
-        var ovTasks = empTasks.filter(function (t) {
-          if (t.status === 'Completed' || t.status === 'Done' || t.status === 'Failed to Deliver' || t.status === 'Backlog') return false;
-          var dueYmd = t.dueDate ? String(t.dueDate).trim().split('T')[0].trim() : '';
-          return /^\d{4}-\d{2}-\d{2}$/.test(dueYmd) && dueYmd < todayYmd;
-        }).length;
-        var empAvLen = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? (window.VERDE_SESSION.getEmployeeAvatarUrl(emp) || '').length : 0;
-        return (emp.id || emp.name) + ':' + empTasks.length + ':' + doneTasks + ':' + failTasks + ':' + ovTasks + ':' + empAvLen;
+      var teamSig = perfItems.slice(0, 6).map(function (m) {
+        var avLen = (m.avatarUrl || '').length;
+        return m.id + ':' + m.totalTasks + ':' + m.completedTasks + ':' + m.failedTasks + ':' + m.overdueTasks + ':' + avLen;
       }).join('|');
 
       if (grid.getAttribute('data-perf-sig') !== teamSig) {
@@ -1940,6 +1962,338 @@
       console.warn('[VERDE OS] syncTeamPerformance error:', err);
     });
   }
+
+  /* ── Export Performance Report (Member Picker + Ranked Leaderboard) ── */
+  function rankPerformanceMembers(list) {
+    return (list || []).slice().sort(function (a, b) {
+      var aHas = a.totalTasks > 0 ? 1 : 0;
+      var bHas = b.totalTasks > 0 ? 1 : 0;
+      if (aHas !== bHas) return bHas - aHas;
+      if (b.prodPct !== a.prodPct) return b.prodPct - a.prodPct;
+      if (a.failedTasks !== b.failedTasks) return a.failedTasks - b.failedTasks;
+      if (a.overdueTasks !== b.overdueTasks) return a.overdueTasks - b.overdueTasks;
+      if (b.completedTasks !== a.completedTasks) return b.completedTasks - a.completedTasks;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
+  }
+
+  function loadCanvasAvatar(url) {
+    return new Promise(function (resolve) {
+      if (!url) { resolve(null); return; }
+      var img = new Image();
+      if (!String(url).startsWith('data:')) img.crossOrigin = 'anonymous';
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = url;
+    });
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function exportRankedPerformancePNG(ranked, titleText) {
+    if (!ranked || ranked.length === 0) return;
+    var scale = 2;
+    var width = 920;
+    var rowH = 88;
+    var headerH = 128;
+    var footerH = 44;
+    var padX = 32;
+    var height = headerH + ranked.length * (rowH + 12) + footerH + 18;
+
+    var canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    var ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // Background
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(0, 0, width, height);
+
+    // Top Header Banner
+    ctx.fillStyle = '#00008A';
+    ctx.fillRect(0, 0, width, 96);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 22px Inter, Arial, sans-serif';
+    ctx.fillText(titleText || "Verde Labs — Performance Report", padX, 42);
+
+    var dateLabel = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.font = '500 13px Inter, Arial, sans-serif';
+    ctx.fillText('Ranked by Completion Ratio  •  ' + ranked.length + ' Member' + (ranked.length === 1 ? '' : 's') + '  •  ' + dateLabel, padX, 68);
+
+    var totT = ranked.reduce(function (s, m) { return s + m.totalTasks; }, 0);
+    var totDone = ranked.reduce(function (s, m) { return s + m.completedTasks; }, 0);
+    var avgVel = totT > 0 ? Math.round((totDone / totT) * 100) : 0;
+
+    drawRoundedRect(ctx, width - padX - 180, 22, 180, 52, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 20px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(avgVel + '% Team Ratio', width - padX - 90, 48);
+    ctx.font = '600 11px Inter, Arial, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillText(totDone + ' / ' + totT + ' Tasks Done', width - padX - 90, 65);
+    ctx.textAlign = 'left';
+
+    Promise.all(ranked.map(function (m) { return loadCanvasAvatar(m.avatarUrl); })).then(function (imgs) {
+      ranked.forEach(function (m, idx) {
+        var y = headerH + idx * (rowH + 12);
+        drawRoundedRect(ctx, padX, y, width - padX * 2, rowH, 12);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = idx === 0 ? '#F59E0B' : '#E2E8F0';
+        ctx.lineWidth = idx === 0 ? 1.8 : 1;
+        ctx.stroke();
+
+        // Rank Medal
+        var rankColors = ['#F59E0B', '#64748B', '#B45309'];
+        var rBg = idx < 3 ? rankColors[idx] : '#CBD5E1';
+        var rFg = idx < 3 ? '#FFFFFF' : '#1E293B';
+        drawRoundedRect(ctx, padX + 14, y + 26, 36, 36, 18);
+        ctx.fillStyle = rBg;
+        ctx.fill();
+        ctx.fillStyle = rFg;
+        ctx.font = '800 14px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('#' + (idx + 1), padX + 32, y + 49);
+        ctx.textAlign = 'left';
+
+        // Avatar Circle
+        var avX = padX + 66;
+        var avY = y + 21;
+        var avR = 23;
+        var img = imgs[idx];
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(avX + avR, avY + avR, avR, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        if (img) {
+          ctx.drawImage(img, avX, avY, avR * 2, avR * 2);
+        } else {
+          ctx.fillStyle = m.bgColor || '#00008A';
+          ctx.fillRect(avX, avY, avR * 2, avR * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 15px Inter, Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(m.initials || 'TM', avX + avR, avY + avR + 5);
+          ctx.textAlign = 'left';
+        }
+        ctx.restore();
+
+        // Member Name & Dept/Role
+        var tx = avX + avR * 2 + 16;
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '700 16px Inter, Arial, sans-serif';
+        ctx.fillText(m.name, tx, y + 36);
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '500 12.5px Inter, Arial, sans-serif';
+        ctx.fillText(m.department + (m.role ? ' • ' + m.role : ''), tx, y + 56);
+
+        // Progress Bar + Counts
+        var barX = 430;
+        var barW = 220;
+        drawRoundedRect(ctx, barX, y + 28, barW, 10, 5);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fill();
+        var fillW = Math.max(6, Math.round((barW * Math.min(100, m.prodPct)) / 100));
+        drawRoundedRect(ctx, barX, y + 28, fillW, 10, 5);
+        ctx.fillStyle = m.ringHex || '#00008A';
+        ctx.fill();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 12px Inter, Arial, sans-serif';
+        var statsLine = m.completedTasks + ' Done  •  ' + m.pendingTasks + ' Pending' + (m.failedTasks > 0 ? '  •  ' + m.failedTasks + ' Failed' : '') + (m.overdueTasks > 0 ? '  •  ' + m.overdueTasks + ' Overdue' : '');
+        ctx.fillText(statsLine, barX, y + 58);
+
+        // Right Percentage + Status
+        ctx.textAlign = 'right';
+        ctx.fillStyle = m.ringHex || '#00008A';
+        ctx.font = '800 22px Inter, Arial, sans-serif';
+        ctx.fillText(m.prodPct + '%', width - padX - 18, y + 40);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 11.5px Inter, Arial, sans-serif';
+        ctx.fillText(m.statusText, width - padX - 18, y + 60);
+        ctx.textAlign = 'left';
+      });
+
+      // Footer
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 11px Inter, Arial, sans-serif';
+      ctx.fillText('VERDE OS — Ranked Member Performance Report', padX, height - 18);
+
+      var a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'verde_performance_report_' + new Date().toISOString().split('T')[0] + '.png';
+      a.click();
+      if (window.VerdeToast) window.VerdeToast.success('Ranked Performance PNG downloaded!');
+    });
+  }
+
+  function exportRankedPerformancePDF(ranked, titleText) {
+    if (!ranked || ranked.length === 0) return;
+    var totT = ranked.reduce(function (s, m) { return s + m.totalTasks; }, 0);
+    var totDone = ranked.reduce(function (s, m) { return s + m.completedTasks; }, 0);
+    var avgVel = totT > 0 ? Math.round((totDone / totT) * 100) : 0;
+
+    var rowsHtml = ranked.map(function (m, idx) {
+      return '<tr>' +
+        '<td style="font-weight:800;">#' + (idx + 1) + '</td>' +
+        '<td><div style="font-weight:700;">' + esc(m.name) + '</div><div style="font-size:11px;color:#64748b;">' + esc(m.department) + (m.role ? ' &bull; ' + esc(m.role) : '') + '</div></td>' +
+        '<td style="font-weight:800;color:' + m.ringHex + ';">' + m.prodPct + '%</td>' +
+        '<td>' + m.completedTasks + ' / ' + m.totalTasks + '</td>' +
+        '<td>' + m.pendingTasks + '</td>' +
+        '<td style="color:#dc2626;font-weight:700;">' + m.failedTasks + '</td>' +
+        '<td>' + m.overdueTasks + '</td>' +
+        '<td><strong>' + esc(m.statusText) + '</strong></td>' +
+        '</tr>';
+    }).join('');
+
+    var win = window.open('', '_blank');
+    if (!win) { if (window.VerdeToast) window.VerdeToast.error('Please allow popups to print/save PDF.'); return; }
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(titleText) + '</title><style>body{font-family:Inter,sans-serif;padding:32px;color:#0f172a;}h1{margin:0 0 4px;font-size:22px;}p{margin:0 0 20px;color:#64748b;font-size:13px;}table{width:100%;border-collapse:collapse;}th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px;}th{background:#f8fafc;font-size:11px;text-transform:uppercase;color:#475569;}@media print{button{display:none!important;}}</style></head><body><div style="display:flex;justify-content:space-between;align-items:flex-start;"><div><h1>' + esc(titleText) + '</h1><p>Ranked by Completion Ratio &bull; Team Velocity: ' + avgVel + '% (' + totDone + '/' + totT + ' tasks) &bull; ' + new Date().toLocaleString('en-IN') + '</p></div><button onclick="window.print()" style="padding:8px 16px;background:#00008A;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Print / Save PDF</button></div><table><thead><tr><th>Rank</th><th>Member</th><th>Ratio</th><th>Done / Total</th><th>Pending</th><th>Failed</th><th>Overdue</th><th>Status</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></body></html>');
+    win.document.close();
+  }
+
+  function exportRankedPerformanceCSV(ranked, titleText) {
+    if (!ranked || ranked.length === 0) return;
+    var lines = ['Rank,Member,Department,Role,Completion Ratio (%),Completed,Total Tasks,Pending,Failed,Overdue,Status'];
+    ranked.forEach(function (m, idx) {
+      lines.push([
+        idx + 1,
+        '"' + String(m.name).replace(/"/g, '""') + '"',
+        '"' + String(m.department).replace(/"/g, '""') + '"',
+        '"' + String(m.role).replace(/"/g, '""') + '"',
+        m.prodPct, m.completedTasks, m.totalTasks, m.pendingTasks, m.failedTasks, m.overdueTasks,
+        '"' + String(m.statusText).replace(/"/g, '""') + '"'
+      ].join(','));
+    });
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (titleText || 'verde_performance_report').toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + new Date().toISOString().split('T')[0] + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    if (window.VerdeToast) window.VerdeToast.success('Ranked Performance CSV downloaded!');
+  }
+
+  window.openTeamPerformanceExportModal = function () {
+    var list = window._latestMcTeamPerf || [];
+    if (list.length === 0) {
+      if (window.VerdeToast) window.VerdeToast.info('Team performance data is still loading...');
+      return;
+    }
+
+    var rankedPreview = rankPerformanceMembers(list);
+    var checksHtml = rankedPreview.map(function (m, idx) {
+      return '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:var(--surface);">' +
+        '<span style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+        '<input type="checkbox" class="mc-perf-exp-chk" value="' + esc(m.id) + '" checked style="width:16px;height:16px;cursor:pointer;" />' +
+        '<span style="font-size:11px;font-weight:800;color:var(--primary);min-width:22px;">#' + (idx + 1) + '</span>' +
+        '<span style="font-weight:700;color:var(--text-1);">' + esc(m.name) + '</span>' +
+        '<span style="font-size:11.5px;color:var(--text-3);">' + esc(m.department) + '</span>' +
+        '</span>' +
+        '<span style="font-size:12px;font-weight:800;color:' + m.ringHex + ';white-space:nowrap;">' + m.prodPct + '% (' + m.completedTasks + '/' + m.totalTasks + ')</span>' +
+        '</label>';
+    }).join('');
+
+    var body = '<div style="display:flex;flex-direction:column;gap:14px;">' +
+      '<div>' +
+      '<label style="font-size:12px;font-weight:700;color:var(--text-3);display:block;margin-bottom:5px;">Report Title</label>' +
+      '<input id="mc-perf-report-title" type="text" class="modal-table-input" style="padding:8px 12px;" value="Verde Labs — Team Performance Report" />' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+      '<span style="font-size:12.5px;font-weight:700;color:var(--text-2);">Select Members (Ranked by Performance)</span>' +
+      '<div style="display:flex;gap:8px;">' +
+      '<button type="button" id="mc-perf-sel-all" class="btn btn-ghost btn-sm" style="border:1px solid var(--border);font-size:11px;padding:3px 8px;">Select All</button>' +
+      '<button type="button" id="mc-perf-sel-none" class="btn btn-ghost btn-sm" style="border:1px solid var(--border);font-size:11px;padding:3px 8px;">Clear</button>' +
+      '</div>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;">' + checksHtml + '</div>' +
+      '<div style="display:flex;gap:10px;padding-top:6px;">' +
+      '<button type="button" id="mc-perf-go-pdf" class="btn btn-ghost btn-sm" style="flex:1;border:1px solid var(--border);">Print / Save PDF</button>' +
+      '<button type="button" id="mc-perf-go-csv" class="btn btn-ghost btn-sm" style="flex:1;border:1px solid var(--border);">Download CSV</button>' +
+      '</div>' +
+      '</div>';
+
+    window.VerdeModal.confirm({
+      title: 'Export Ranked Performance Report',
+      body: body,
+      confirmText: 'Download PNG',
+      confirmClass: 'btn-primary',
+      cancelText: 'Close',
+      onConfirm: function () {
+        var picked = getSelectedRanked();
+        if (!picked) return false;
+        exportRankedPerformancePNG(picked.items, picked.title);
+      }
+    });
+
+    function getSelectedRanked() {
+      var selectedIds = [];
+      document.querySelectorAll('.mc-perf-exp-chk:checked').forEach(function (chk) { selectedIds.push(chk.value); });
+      if (selectedIds.length === 0) {
+        if (window.VerdeToast) window.VerdeToast.error('Select at least one team member.');
+        return null;
+      }
+      var titleEl = document.getElementById('mc-perf-report-title');
+      var title = (titleEl && titleEl.value.trim()) || 'Verde Labs — Team Performance Report';
+      var filtered = list.filter(function (m) { return selectedIds.indexOf(String(m.id)) !== -1; });
+      return { items: rankPerformanceMembers(filtered), title: title };
+    }
+
+    setTimeout(function () {
+      var btnAll = document.getElementById('mc-perf-sel-all');
+      var btnNone = document.getElementById('mc-perf-sel-none');
+      var btnPng = document.getElementById('mc-perf-go-png');
+      var btnPdf = document.getElementById('mc-perf-go-pdf');
+      var btnCsv = document.getElementById('mc-perf-go-csv');
+      if (btnAll) btnAll.addEventListener('click', function () {
+        document.querySelectorAll('.mc-perf-exp-chk').forEach(function (c) { c.checked = true; });
+      });
+      if (btnNone) btnNone.addEventListener('click', function () {
+        document.querySelectorAll('.mc-perf-exp-chk').forEach(function (c) { c.checked = false; });
+      });
+      if (btnPng) btnPng.addEventListener('click', function () {
+        var p = getSelectedRanked();
+        if (p) {
+          exportRankedPerformancePNG(p.items, p.title);
+          var cls = document.querySelector('.modal-close-btn');
+          if (cls) cls.click();
+        }
+      });
+      if (btnPdf) btnPdf.addEventListener('click', function () {
+        var p = getSelectedRanked();
+        if (p) {
+          exportRankedPerformancePDF(p.items, p.title);
+          var cls = document.querySelector('.modal-close-btn');
+          if (cls) cls.click();
+        }
+      });
+      if (btnCsv) btnCsv.addEventListener('click', function () {
+        var p = getSelectedRanked();
+        if (p) {
+          exportRankedPerformanceCSV(p.items, p.title);
+          var cls = document.querySelector('.modal-close-btn');
+          if (cls) cls.click();
+        }
+      });
+    }, 30);
+  };
 
   // ══════════════════════════════════════════════════════════════════════════
   // PART 11 — QUICK NOTES (PER-USER PERSISTENCE)
