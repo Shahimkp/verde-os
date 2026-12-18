@@ -3,7 +3,7 @@
    Caching Strategy: Cache-First (static), Network-First (pages)
    ========================================================================== */
 
-const CACHE_VERSION = 'verde-os-v240';
+const CACHE_VERSION = 'verde-os-v241';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGES_CACHE = CACHE_VERSION + '-pages';
 const FONTS_CACHE = CACHE_VERSION + '-fonts';
