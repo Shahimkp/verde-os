@@ -2016,7 +2016,8 @@
       let deadlineToday = deadlineTodayTasks.length;
       let lastDayDueTasks = getLastDaysOverdueTasks(tasks);
       let lastDayDue = lastDayDueTasks.length;
-      let blocked = filtered.filter(t => isTaskBlocked(t, tasks)).length;
+      let blockedTasks = filtered.filter(t => isTaskBlocked(t, tasks));
+      let blocked = blockedTasks.length;
       let additionalDoneTasks = filtered.filter(t => isAdditionalTask(t) && (t.status === 'Completed' || t.status === 'Done'));
       let additionalDone = additionalDoneTasks.length;
 
@@ -2026,6 +2027,35 @@
       if (document.getElementById('kpi-additional-done')) document.getElementById('kpi-additional-done').textContent = additionalDone;
       if (document.getElementById('kpi-overdue')) document.getElementById('kpi-overdue').textContent = overdue;
       if (document.getElementById('kpi-blocked')) document.getElementById('kpi-blocked').textContent = blocked;
+      const blockedByEl = document.getElementById('kpi-blocked-by');
+      if (blockedByEl) {
+        if (blockedTasks.length > 0) {
+          const blockedNames = [];
+          blockedTasks.forEach(bt => {
+            let rawName = bt.assignee || bt.assigneeName || bt.assignedTo || '';
+            if ((!rawName || rawName === 'Unassigned') && Array.isArray(bt.dependencies)) {
+              const dep = tasks.find(tx => bt.dependencies.includes(tx.id) && tx.status !== 'Completed');
+              if (dep) rawName = dep.assignee || dep.assigneeName || '';
+            }
+            const cleanFirst = String(rawName || '').trim().split(/\s+/)[0];
+            if (cleanFirst && cleanFirst.toLowerCase() !== 'unassigned' && !blockedNames.includes(cleanFirst)) {
+              blockedNames.push(cleanFirst);
+            }
+          });
+          if (blockedNames.length > 0) {
+            const label = blockedNames.length <= 2
+              ? ('by ' + blockedNames.join(', '))
+              : ('by ' + blockedNames.slice(0, 2).join(', ') + ' +' + (blockedNames.length - 2));
+            blockedByEl.textContent = label;
+            blockedByEl.title = 'Blocked: ' + blockedNames.join(', ');
+            blockedByEl.style.display = 'block';
+          } else {
+            blockedByEl.style.display = 'none';
+          }
+        } else {
+          blockedByEl.style.display = 'none';
+        }
+      }
       if (document.getElementById('kpi-deadline-today')) document.getElementById('kpi-deadline-today').textContent = deadlineToday;
       if (document.getElementById('kpi-pending')) document.getElementById('kpi-pending').textContent = pending;
       if (document.getElementById('kpi-lastday-due')) document.getElementById('kpi-lastday-due').textContent = lastDayDue;
