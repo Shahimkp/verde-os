@@ -135,15 +135,17 @@
             }
 
             if (!matchedWs) {
-              console.warn('[VERDE OS] Access Denied: User has no active workspace.');
-              this.clearSession('no_workspace');
-              return null;
-            }
-            if (matchedWs.canLogin === 'No') {
+              if (storedWorkspaces.length === 0 && teamEmps.length === 0) {
+                console.log('[VERDE OS] Deferring workspace enforcement until cloud hydration completes.');
+              } else {
+                console.warn('[VERDE OS] Access Denied: User has no active workspace.');
+                this.clearSession('no_workspace');
+                return null;
+              }
+            } else if (matchedWs.canLogin === 'No') {
               this.clearSession('login_disabled');
               return null;
-            }
-            if (matchedWs.status && matchedWs.status !== 'Active') {
+            } else if (matchedWs.status && matchedWs.status !== 'Active') {
               this.clearSession('deactivated');
               return null;
             }
@@ -385,7 +387,7 @@
           else return; // other global utility pages are accessible
         }
         if (mod === 'create-project') mod = 'projects';
-        if (mod === 'cold-mail') mod = 'crm';
+        if (mod === 'cold-mail' || mod === 'mail') mod = 'crm';
         if (mod === 'team-chat') {
           // Internal Chat is accessible to all authenticated workspace members
           return;

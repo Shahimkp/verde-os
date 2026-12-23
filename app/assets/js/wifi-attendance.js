@@ -53,6 +53,58 @@
   var cachedIpTimestamp = 0;
   var CACHE_TTL = 3 * 60 * 1000; // 3 minutes cache for IP detection
 
+  var _isInitialized = false;
+  var _cloudListenerAttached = false;
+  var _detectIpPromise = null;
+  var _lastIpAttemptTs = 0;
+  var _upgradeInFlight = null;
+  var _lastUpgradeAttemptTs = 0;
+
+  function fetchWithTimeout(url, options, timeoutMs) {
+    var opts = Object.assign({}, options || {});
+    if (typeof AbortController === 'undefined') {
+      return fetch(url, opts);
+    }
+    var controller = new AbortController();
+    opts.signal = controller.signal;
+    var timer = setTimeout(function () {
+      try { controller.abort(); } catch (e) {}
+    }, timeoutMs || 2500);
+    return fetch(url, opts).then(function (res) {
+      clearTimeout(timer);
+      return res;
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function hasActiveSession() {
+    try {
+      var p = (window.location && window.location.pathname) ? window.location.pathname : '';
+      if (p.indexOf('/auth/') !== -1) return false;
+      var raw = localStorage.getItem('verde_session');
+      if (!raw) return false;
+      var parsed = JSON.parse(raw);
+      return !!(parsed && (parsed.email || parsed.userId || parsed.id || parsed.employeeId));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function configFingerprint(cfg) {
+    if (!cfg) return '';
+    return JSON.stringify({
+      enabled: !!cfg.enabled,
+      autoCheckIn: !!cfg.autoCheckIn,
+      wifiSsid: cfg.wifiSsid || '',
+      officeName: cfg.officeName || '',
+      activeOfficeIp: cfg.activeOfficeIp || '',
+      autoCheckoutTime: cfg.autoCheckoutTime || '17:00',
+      allowedIps: (Array.isArray(cfg.allowedIps) ? cfg.allowedIps.slice().sort() : [])
+    });
+  }
+
   var currentConfig = Object.assign({}, DEFAULT_CONFIG);
 
   // Bitwise helpers for robust CIDR matching
@@ -182,31 +234,31 @@
     });
   }
 
-  function fetchConfigFromCloud() {
+  function fetchConfigFromCloud(options) {
     // Try Firestore SDK
     if (window.verdeFirestore && !window.verdeFirestoreQuotaExceeded) {
       try {
         return window.verdeFirestore.collection('settings').doc('wifi_attendance').get()
           .then(function (doc) {
             if (doc.exists) {
-              applyCloudConfig(doc.data());
+              applyCloudConfig(doc.data(), options);
               return doc.data();
             } else {
-              return fetchConfigViaRest();
+              return fetchConfigViaRest(options);
             }
           })
           .catch(function () {
-            return fetchConfigViaRest();
+            return fetchConfigViaRest(options);
           });
       } catch (e) { }
     }
-    return fetchConfigViaRest();
+    return fetchConfigViaRest(options);
   }
 
-  function fetchConfigViaRest() {
+  function fetchConfigViaRest(options) {
     var projectId = (window.VERDE_FIREBASE_CONFIG && window.VERDE_FIREBASE_CONFIG.projectId) || 'verde-os';
     var url = 'https://firestore.googleapis.com/v1/projects/' + projectId + '/databases/(default)/documents/settings/wifi_attendance';
-    return fetch(url)
+    return fetchWithTimeout(url, { cache: 'no-cache' }, 3000)
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -225,7 +277,7 @@
           if (data.fields.allowedIps && data.fields.allowedIps.arrayValue && data.fields.allowedIps.arrayValue.values) {
             cfg.allowedIps = data.fields.allowedIps.arrayValue.values.map(function (v) { return v.stringValue; }).filter(Boolean);
           }
-          applyCloudConfig(cfg);
+          applyCloudConfig(cfg, options);
           return cfg;
         }
         return null;
@@ -236,8 +288,9 @@
       });
   }
 
-  function applyCloudConfig(remote) {
+  function applyCloudConfig(remote, options) {
     if (!remote) return;
+    var prevFp = configFingerprint(currentConfig);
     var merged = Object.assign({}, currentConfig, remote);
     // Merge array as a union of defaults and cloud
     var set = new Set(DEFAULT_CONFIG.allowedIps || []);
@@ -252,15 +305,20 @@
       merged.activeOfficeIp = String(remote.activeOfficeIp).trim();
     }
     currentConfig = merged;
+    var changed = configFingerprint(currentConfig) !== prevFp;
     try {
       localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(currentConfig));
-      window.dispatchEvent(new CustomEvent('verde:wifi-config-updated', { detail: currentConfig }));
+      if (changed && !(options && options.silent)) {
+        window.dispatchEvent(new CustomEvent('verde:wifi-config-updated', { detail: currentConfig }));
+      }
     } catch (e) { }
   }
 
   // Real-time Firestore listener for live office IP changes across all devices
   function initCloudListener() {
+    if (_cloudListenerAttached || !hasActiveSession()) return;
     if (window.verdeFirestore && !window.verdeFirestoreQuotaExceeded) {
+      _cloudListenerAttached = true;
       try {
         window.verdeFirestore.collection('settings').doc('wifi_attendance').onSnapshot(function (doc) {
           if (doc && doc.exists) {
@@ -291,9 +349,16 @@
     if (!forceRefresh && cachedIp && (now - cachedIpTimestamp) < CACHE_TTL) {
       return Promise.resolve(cachedIp);
     }
+    if (_detectIpPromise) {
+      return _detectIpPromise;
+    }
+    if (forceRefresh && (now - _lastIpAttemptTs) < 3000 && cachedIp) {
+      return Promise.resolve(cachedIp);
+    }
+    _lastIpAttemptTs = now;
 
     // Attempt 1: Cloudflare 1.1.1.1 Trace (Zero tracking, fastest DNS/anycast edge, unblockable)
-    return fetch('https://1.1.1.1/cdn-cgi/trace', { cache: 'no-cache' })
+    _detectIpPromise = fetchWithTimeout('https://1.1.1.1/cdn-cgi/trace', { cache: 'no-cache' }, 2500)
       .then(function (res) {
         if (!res.ok) throw new Error('1.1.1.1 status ' + res.status);
         return res.text();
@@ -309,7 +374,7 @@
       })
       .catch(function () {
         // Attempt 2: api4.ipify.org (Explicit IPv4 endpoint, avoiding IPv6 confusion)
-        return fetch('https://api4.ipify.org?format=json', { cache: 'no-cache' })
+        return fetchWithTimeout('https://api4.ipify.org?format=json', { cache: 'no-cache' }, 2500)
           .then(function (r) { if (!r.ok) throw new Error('api4 failed'); return r.json(); })
           .then(function (d) {
             if (d && d.ip) {
@@ -322,7 +387,7 @@
       })
       .catch(function () {
         // Attempt 3: AWS checkip (Plain text IPv4)
-        return fetch('https://checkip.amazonaws.com', { cache: 'no-cache' })
+        return fetchWithTimeout('https://checkip.amazonaws.com', { cache: 'no-cache' }, 2500)
           .then(function (r) { if (!r.ok) throw new Error('aws checkip failed'); return r.text(); })
           .then(function (txt) {
             var ip = String(txt || '').trim();
@@ -336,7 +401,7 @@
       })
       .catch(function () {
         // Attempt 4: api.ipify.org
-        return fetch('https://api.ipify.org?format=json', { cache: 'no-cache' })
+        return fetchWithTimeout('https://api.ipify.org?format=json', { cache: 'no-cache' }, 2500)
           .then(function (r) { if (!r.ok) throw new Error('ipify failed'); return r.json(); })
           .then(function (d) {
             if (d && d.ip) {
@@ -349,7 +414,7 @@
       })
       .catch(function () {
         // Attempt 5: Secondary Cloudflare Trace
-        return fetch('https://cloudflare.com/cdn-cgi/trace', { cache: 'no-cache' })
+        return fetchWithTimeout('https://cloudflare.com/cdn-cgi/trace', { cache: 'no-cache' }, 2500)
           .then(function (r) { return r.text(); })
           .then(function (txt) {
             var ip = parseCloudflareTrace(txt);
@@ -364,7 +429,12 @@
       .catch(function (err) {
         console.warn('[VERDE WIFI] All IP detection endpoints failed:', err);
         return cachedIp || null;
+      })
+      .then(function (resIp) {
+        _detectIpPromise = null;
+        return resIp;
       });
+    return _detectIpPromise;
   }
 
   function isIpMatching(clientIp, allowedList) {
@@ -461,11 +531,13 @@
   }
 
   function resolveCurrentEmployee() {
+    if (!hasActiveSession()) return null;
     var u = null;
-    if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+    try {
+      u = JSON.parse(localStorage.getItem('verde_session'));
+    } catch (e) { }
+    if (!u && window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
       u = window.VERDE_SESSION.getUser();
-    } else {
-      try { u = JSON.parse(localStorage.getItem('verde_session')); } catch (e) { }
     }
     if (!u) return null;
 
@@ -767,7 +839,15 @@
   // Attempt to upgrade a Remote record to Present.
   // Returns true if upgrade succeeded, false otherwise.
   function attemptRemoteUpgrade(emp, existingRecord) {
-    return fetchConfigFromCloud().catch(function () { return null; }).then(function () {
+    if (!hasActiveSession()) return Promise.resolve(false);
+    if (_upgradeInFlight) return _upgradeInFlight;
+    var now = Date.now();
+    if ((now - _lastUpgradeAttemptTs) < 10000) {
+      return Promise.resolve(false);
+    }
+    _lastUpgradeAttemptTs = now;
+
+    _upgradeInFlight = fetchConfigFromCloud({ silent: true }).catch(function () { return null; }).then(function () {
       return detectPublicIp(true);
     }).then(function (ip) {
       var evalRes = evaluateNetwork(ip);
@@ -804,7 +884,14 @@
       }
       console.log('[VERDE WIFI] Still on remote network (IP: ' + (ip || 'unknown') + '). Will retry...');
       return false;
+    }).then(function (res) {
+      _upgradeInFlight = null;
+      return res;
+    }, function (err) {
+      _upgradeInFlight = null;
+      throw err;
     });
+    return _upgradeInFlight;
   }
 
   function startUpgradeRetry(emp, existingRecord) {
@@ -1241,16 +1328,24 @@
   // ──────────────────────────────────────────────────────────
   window.VERDE_WIFI_ATTENDANCE = {
     init: function () {
+      if (_isInitialized) return;
+      _isInitialized = true;
+
       loadConfig();
       injectAttendanceStyles();
-      fetchConfigFromCloud();
-      initCloudListener();
-      detectPublicIp(false).then(function () {
-        updateTopbarPill();
-      }).catch(function () {});
+
+      if (hasActiveSession()) {
+        fetchConfigFromCloud({ silent: true });
+        initCloudListener();
+        detectPublicIp(false).then(function () {
+          updateTopbarPill();
+        }).catch(function () {});
+      }
 
       // Listen for session and attendance changes
       window.addEventListener('verde:session-ready', function () {
+        if (!hasActiveSession()) return;
+        initCloudListener();
         updateTopbarPill();
         runAutoCheckInOnAppOpen();
       });
@@ -1258,11 +1353,10 @@
         updateTopbarPill();
       });
 
-      // KEY FIX: When the wifi config is updated (e.g. a colleague checks in as Office
-      // and beacons their IP → saveConfig fires this event), immediately re-check if
-      // the current user's Remote record can now be upgraded with the freshly registered IP.
+      // When wifi config actually changes remotely, re-check if Remote record can be upgraded.
       window.addEventListener('verde:wifi-config-updated', function () {
         updateTopbarPill();
+        if (!hasActiveSession()) return;
         var emp = resolveCurrentEmployee();
         if (emp && emp.id) {
           var rec = getTodayRecordForEmployee(emp.id);
@@ -1275,6 +1369,7 @@
 
       // Re-check on window focus (handles tab switching back after network change)
       window.addEventListener('focus', function () {
+        if (!hasActiveSession()) return;
         var emp = resolveCurrentEmployee();
         if (emp && emp.id) {
           var rec = getTodayRecordForEmployee(emp.id);
@@ -1285,6 +1380,7 @@
         }
       });
       window.addEventListener('online', function () {
+        if (!hasActiveSession()) return;
         runAutoCheckInOnAppOpen();
       });
 
@@ -1292,11 +1388,11 @@
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
           updateTopbarPill();
-          runAutoCheckInOnAppOpen();
+          if (hasActiveSession()) runAutoCheckInOnAppOpen();
         });
       } else {
         updateTopbarPill();
-        runAutoCheckInOnAppOpen();
+        if (hasActiveSession()) runAutoCheckInOnAppOpen();
       }
     },
     getConfig: loadConfig,

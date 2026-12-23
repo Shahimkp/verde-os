@@ -770,6 +770,260 @@
     renderTemplatesLibrary();
     renderLogs();
     updatePreview();
+    if (typeof refreshDatasPicker === 'function') refreshDatasPicker();
+  }
+
+  /* ── Datas Contact Picker ── */
+  const DATAS_STORAGE_KEY = 'verde_os_data_workbooks';
+  const DATAS_TOMBSTONE_KEY = 'verde_deleted_ids';
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function datasCellText(cell) {
+    if (cell == null) return '';
+    if (typeof cell === 'object' && !Array.isArray(cell)) {
+      return String(cell.v == null ? '' : cell.v).trim();
+    }
+    return String(cell).trim();
+  }
+
+  function loadDatasWorkbooks() {
+    let deleted = [];
+    try {
+      const rawDel = localStorage.getItem(DATAS_TOMBSTONE_KEY);
+      const parsedDel = rawDel ? JSON.parse(rawDel) : [];
+      if (Array.isArray(parsedDel)) deleted = parsedDel;
+    } catch (e) { }
+
+    let list = [];
+    try {
+      const raw = (window._verdeMemoryStorage && window._verdeMemoryStorage[DATAS_STORAGE_KEY]) || localStorage.getItem(DATAS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed;
+      }
+    } catch (e) { list = []; }
+
+    list = list.filter(w => w && w.id && !w.isDeleted && deleted.indexOf(w.id) === -1);
+    if (list.length === 0 && Array.isArray(window.VERDE_DATAS_SEEDS)) {
+      list = window.VERDE_DATAS_SEEDS.filter(s => s && s.id && deleted.indexOf(s.id) === -1);
+    }
+    return list;
+  }
+
+  function detectSheetColumns(headerRow) {
+    const cols = { email: -1, company: -1, name: -1, location: -1, category: -1, score: 0 };
+    if (!Array.isArray(headerRow)) return cols;
+    headerRow.forEach((cell, idx) => {
+      const h = datasCellText(cell).toLowerCase();
+      if (!h || h.length > 40) return;
+      if (cols.email === -1 && (h === 'email' || h === 'e-mail' || h === 'mail' || h.includes('email address') || h.includes('mail id'))) {
+        cols.email = idx; cols.score++;
+      } else if (cols.company === -1 && (h === 'business name' || h === 'company' || h === 'company name' || h === 'agency' || h === 'client' || h === 'client name' || h.includes('business') || h.includes('organization'))) {
+        cols.company = idx; cols.score++;
+      } else if (cols.name === -1 && !h.includes('contacted') && !h.includes('done by') && (h === 'name' || h === 'contact' || h === 'contact person' || h === 'contact name' || h === 'recipient' || h === 'owner' || h === 'full name')) {
+        cols.name = idx; cols.score++;
+      } else if (cols.location === -1 && (h === 'location' || h === 'address' || h === 'city' || h === 'area' || h === 'region')) {
+        cols.location = idx; cols.score++;
+      } else if (cols.category === -1 && (h === 'category' || h === 'niche' || h === 'industry' || h === 'sector')) {
+        cols.category = idx; cols.score++;
+      }
+    });
+    return cols;
+  }
+
+  function extractDatasContacts(workbookId) {
+    const workbooks = loadDatasWorkbooks();
+    const sentEmails = new Set();
+    try {
+      readStorage(LOGS_KEY).forEach(l => {
+        if (l && l.status === 'Sent' && l.toEmail) sentEmails.add(String(l.toEmail).trim().toLowerCase());
+      });
+    } catch (e) { }
+
+    const contacts = [];
+    const seen = new Set();
+
+    workbooks.forEach(wb => {
+      if (workbookId && workbookId !== 'all' && wb.id !== workbookId) return;
+      const sheets = Array.isArray(wb.sheets) ? wb.sheets : [];
+      sheets.forEach(sh => {
+        const rows = Array.isArray(sh.rows) ? sh.rows : [];
+        if (rows.length === 0) return;
+
+        let startRow = 0;
+        let cols = { email: -1, company: -1, name: -1, location: -1, category: -1, score: 0 };
+        if (Array.isArray(sh.headers) && sh.headers.length > 0) {
+          cols = detectSheetColumns(sh.headers);
+          startRow = 0;
+        } else {
+          for (let r = 0; r < Math.min(5, rows.length); r++) {
+            const detected = detectSheetColumns(rows[r]);
+            if (detected.score >= 2 || detected.email !== -1) {
+              cols = detected;
+              startRow = r + 1;
+              break;
+            }
+          }
+        }
+        for (let r = startRow; r < rows.length; r++) {
+          const row = rows[r];
+          if (!Array.isArray(row)) continue;
+
+          let email = cols.email !== -1 ? datasCellText(row[cols.email]) : '';
+          let emailColUsed = cols.email;
+          if (!EMAIL_RE.test(email)) {
+            email = '';
+            for (let c = 0; c < row.length; c++) {
+              const txt = datasCellText(row[c]);
+              if (EMAIL_RE.test(txt)) {
+                email = txt;
+                emailColUsed = c;
+                break;
+              }
+            }
+          }
+          if (!email || !EMAIL_RE.test(email)) continue;
+
+          const emailLower = email.toLowerCase();
+          const dedupeKey = (workbookId && workbookId !== 'all') ? (wb.id + '|' + emailLower) : emailLower;
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+
+          let company = cols.company !== -1 ? datasCellText(row[cols.company]) : '';
+          let name = cols.name !== -1 ? datasCellText(row[cols.name]) : '';
+          const location = cols.location !== -1 ? datasCellText(row[cols.location]) : '';
+          const category = cols.category !== -1 ? datasCellText(row[cols.category]) : '';
+
+          if (!company && !name) {
+            for (let c = 0; c < row.length; c++) {
+              if (c === emailColUsed) continue;
+              const txt = datasCellText(row[c]);
+              if (txt && txt.toLowerCase() !== 'not available' && !/^\+?\d[\d\s\-()]{5,}$/.test(txt)) {
+                company = txt;
+                break;
+              }
+            }
+          }
+
+          contacts.push({
+            workbookId: wb.id,
+            workbookName: wb.title || wb.name || 'Sheet',
+            sheetName: sh.name || '',
+            email: email,
+            company: company || name || '',
+            name: name || company || '',
+            location: location,
+            category: category,
+            sent: sentEmails.has(emailLower)
+          });
+        }
+      });
+    });
+
+    return contacts;
+  }
+
+  let datasActiveIndex = -1;
+
+  function refreshDatasPicker() {
+    const wbSelect = document.getElementById('cm-datas-workbook');
+    const countEl = document.getElementById('cm-datas-count');
+    if (!wbSelect) return;
+
+    const prevVal = wbSelect.value || 'all';
+    const workbooks = loadDatasWorkbooks();
+    const allContacts = extractDatasContacts('all');
+
+    let opts = `<option value="all">All Datas Sheets (${allContacts.length})</option>`;
+    workbooks.forEach(wb => {
+      const wbContacts = extractDatasContacts(wb.id);
+      if (wbContacts.length > 0) {
+        opts += `<option value="${escapeHtml(wb.id)}">${escapeHtml(wb.title || wb.name || 'Untitled')} (${wbContacts.length})</option>`;
+      }
+    });
+    wbSelect.innerHTML = opts;
+    if ([...wbSelect.options].some(o => o.value === prevVal)) {
+      wbSelect.value = prevVal;
+    }
+
+    const currentContacts = extractDatasContacts(wbSelect.value);
+    if (countEl) {
+      countEl.textContent = `${currentContacts.length} contact${currentContacts.length === 1 ? '' : 's'} ready`;
+    }
+  }
+
+  function applyDatasContact(contact) {
+    if (!contact) return;
+    const emailEl = document.getElementById('cm-to-email');
+    const nameEl = document.getElementById('cm-to-name');
+    const compEl = document.getElementById('cm-to-company');
+    const locEl = document.getElementById('cm-to-location');
+    const searchEl = document.getElementById('cm-datas-search');
+    const dd = document.getElementById('cm-datas-dropdown');
+
+    if (emailEl) emailEl.value = contact.email || '';
+    if (nameEl) nameEl.value = contact.name || '';
+    if (compEl) compEl.value = contact.company || '';
+    if (locEl) locEl.value = contact.location || '';
+    if (searchEl) searchEl.value = contact.company && contact.company !== contact.email ? `${contact.company} (${contact.email})` : contact.email;
+    if (dd) dd.classList.remove('open');
+    datasActiveIndex = -1;
+    updatePreview();
+  }
+
+  function renderDatasDropdown(queryStr, forceOpen) {
+    const wbSelect = document.getElementById('cm-datas-workbook');
+    const dd = document.getElementById('cm-datas-dropdown');
+    if (!dd) return;
+
+    const wbId = wbSelect ? wbSelect.value : 'all';
+    const contacts = extractDatasContacts(wbId);
+    const q = String(queryStr || '').trim().toLowerCase();
+
+    const matches = q
+      ? contacts.filter(c =>
+          (c.company && c.company.toLowerCase().includes(q)) ||
+          (c.name && c.name.toLowerCase().includes(q)) ||
+          (c.email && c.email.toLowerCase().includes(q)) ||
+          (c.location && c.location.toLowerCase().includes(q)) ||
+          (c.category && c.category.toLowerCase().includes(q)) ||
+          (c.workbookName && c.workbookName.toLowerCase().includes(q))
+        )
+      : contacts;
+
+    if (matches.length === 0) {
+      dd.innerHTML = '<div class="cm-datas-empty">No matching contacts with email found in Datas.</div>';
+      if (forceOpen || q) dd.classList.add('open');
+      return;
+    }
+
+    const shown = matches.slice(0, 60);
+    dd.innerHTML = shown.map((c, idx) => {
+      const title = c.company || c.name || c.email;
+      const subParts = [c.email];
+      if (c.location) subParts.push(c.location);
+      else if (c.category) subParts.push(c.category);
+      return `<div class="cm-datas-item${idx === datasActiveIndex ? ' active' : ''}" data-idx="${idx}">
+        <div class="cm-datas-item-main">
+          <div class="cm-datas-item-title">${escapeHtml(title)}</div>
+          <div class="cm-datas-item-sub">${escapeHtml(subParts.join(' • '))}</div>
+        </div>
+        <div class="cm-datas-item-meta">
+          ${c.sent ? '<span class="cm-datas-badge sent">Sent</span>' : ''}
+          <span class="cm-datas-badge" title="${escapeHtml(c.workbookName)}">${escapeHtml(c.workbookName)}</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    dd.querySelectorAll('.cm-datas-item').forEach(item => {
+      item.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        const idx = parseInt(this.getAttribute('data-idx'), 10);
+        if (!isNaN(idx) && shown[idx]) applyDatasContact(shown[idx]);
+      });
+    });
+
+    if (forceOpen || q) dd.classList.add('open');
   }
 
   function initColdMail() {
@@ -832,6 +1086,7 @@
         document.getElementById('cm-to-name').value = '';
         document.getElementById('cm-to-company').value = '';
         if (document.getElementById('cm-to-location')) document.getElementById('cm-to-location').value = '';
+        if (document.getElementById('cm-datas-search')) document.getElementById('cm-datas-search').value = '';
         loadSelectedTemplateIntoComposer();
       });
     }
@@ -1144,6 +1399,55 @@
     });
 
     window.addEventListener('verde:cold-mail-updated', refreshAllUI);
+    window.addEventListener('verde:datas-updated', refreshDatasPicker);
+    window.addEventListener('verde:supabase-ready', refreshDatasPicker);
+
+    const datasWbSel = document.getElementById('cm-datas-workbook');
+    const datasSearchEl = document.getElementById('cm-datas-search');
+    const datasDd = document.getElementById('cm-datas-dropdown');
+    if (datasWbSel) {
+      datasWbSel.addEventListener('change', () => {
+        refreshDatasPicker();
+        if (datasSearchEl) renderDatasDropdown(datasSearchEl.value, true);
+      });
+    }
+    if (datasSearchEl && datasDd) {
+      datasSearchEl.addEventListener('focus', () => {
+        datasActiveIndex = -1;
+        renderDatasDropdown(datasSearchEl.value, true);
+      });
+      datasSearchEl.addEventListener('input', () => {
+        datasActiveIndex = -1;
+        renderDatasDropdown(datasSearchEl.value, true);
+      });
+      datasSearchEl.addEventListener('keydown', (e) => {
+        const items = datasDd.querySelectorAll('.cm-datas-item');
+        if (!datasDd.classList.contains('open') || items.length === 0) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          datasActiveIndex = (datasActiveIndex + 1) % items.length;
+          items.forEach((el, i) => el.classList.toggle('active', i === datasActiveIndex));
+          items[datasActiveIndex].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          datasActiveIndex = (datasActiveIndex - 1 + items.length) % items.length;
+          items.forEach((el, i) => el.classList.toggle('active', i === datasActiveIndex));
+          items[datasActiveIndex].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const pick = datasActiveIndex >= 0 ? items[datasActiveIndex] : items[0];
+          if (pick) pick.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        } else if (e.key === 'Escape') {
+          datasDd.classList.remove('open');
+        }
+      });
+      document.addEventListener('click', (e) => {
+        const picker = document.getElementById('cm-datas-picker');
+        if (picker && !picker.contains(e.target)) {
+          datasDd.classList.remove('open');
+        }
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

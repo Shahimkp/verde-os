@@ -1553,12 +1553,17 @@
     initListeners();
     refreshReports();
 
-    // Auto sync on tab focus or storage change
+    // Auto sync on tab focus or cloud hydration
     window.addEventListener('focus', refreshReports);
     document.addEventListener('visibilitychange', function() {
       if (!document.hidden) refreshReports();
     });
     window.addEventListener('storage', refreshReports);
+    ['verde:supabase-ready', 'verde:tasks-updated', 'verde:projects-updated', 'verde:leads-updated', 'verde:employees-updated', 'verde:reports-updated'].forEach(function (evtName) {
+      window.addEventListener(evtName, function () {
+        if (document.getElementById('rep-library-table')) refreshReports();
+      });
+    });
     if (window.VerdeState && typeof window.VerdeState.subscribe === 'function') {
       window.VerdeState.subscribe('*', refreshReports);
     }

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="refresh" content="0; url=/app/auth/index.html" />
+  <title>Verde OS</title>
+  <script>
+    (function () {
+      try {
+        var s = sessionStorage.getItem('verde_session') || localStorage.getItem('verde_session');
+        if (s && JSON.parse(s)) {
+          window.location.replace('/app/dashboard/index.html');
+          return;
+        }
+      } catch (e) {}
+      window.location.replace('/app/auth/index.html');
+    })();
+  </script>
+</head>
+<body style="background:#FAFAFA;font-family:Inter,sans-serif;padding:24px;color:#18181B;">
+  <p>Loading Verde OS...</p>
+</body>
+</html>

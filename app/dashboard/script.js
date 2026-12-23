@@ -1920,12 +1920,10 @@
       var isDone = t.status === 'Completed' || t.status === 'Done';
       var due = extractTaskYmd(t.dueDate);
       var comp = extractTaskYmd(t.completedAt);
+      var upd = extractTaskYmd(t.updatedAt);
       var created = extractTaskYmd(t.createdAt);
-      var keyDate = isDone ? (comp || due || created) : (due || created);
-      if (keyDate && keyDate >= range.from && keyDate <= range.to) return true;
-      // Include open Backlog & active Overdue dues in Daily/Weekly/Monthly snapshots so accountability stays visible
-      if (!isDone && t.status !== 'Failed to Deliver' && (t.status === 'Backlog' || (due && due <= range.to))) return true;
-      return false;
+      var keyDate = isDone ? (comp || upd || due || created) : (due || created);
+      return !!(keyDate && keyDate >= range.from && keyDate <= range.to);
     });
   }
 
@@ -1942,9 +1940,20 @@
       var completedTasks = empTasks.filter(function (t) { return t.status === 'Completed' || t.status === 'Done'; }).length;
       var inProgressTasks = empTasks.filter(function (t) { return t.status === 'In Progress'; }).length;
       var backlogTasks = empTasks.filter(function (t) { return t.status === 'Backlog'; }).length;
-      var blockedTasks = empTasks.filter(function (t) { return t.status === 'Blocked' || (t.blockedBy && String(t.blockedBy).trim() !== ''); }).length;
+      var blockedTasks = empTasks.filter(function (t) {
+        if (t.status === 'Completed' || t.status === 'Done' || t.status === 'Archived') return false;
+        if (t.status === 'Blocked' || (t.blockedBy && String(t.blockedBy).trim() !== '')) return true;
+        if (Array.isArray(t.dependencies) && t.dependencies.length > 0) {
+          return t.dependencies.some(function (depId) {
+            if (!depId || depId === t.id) return false;
+            var depT = activeTasks.find(function (tx) { return tx.id === depId && !tx.isDeleted; });
+            return depT && depT.status !== 'Completed' && depT.status !== 'Done';
+          });
+        }
+        return false;
+      }).length;
       var failedTasks = empTasks.filter(function (t) { return t.status === 'Failed to Deliver'; }).length;
-      var additionalTasks = empTasks.filter(function (t) { return Array.isArray(t.tags) && t.tags.indexOf('__additional_task') !== -1; }).length;
+      var additionalTasks = empTasks.filter(function (t) { return Array.isArray(t.tags) && t.tags.indexOf('__additional_task') !== -1 && (t.status === 'Completed' || t.status === 'Done'); }).length;
       var overdueTasks = empTasks.filter(function (t) {
         if (t.status === 'Completed' || t.status === 'Done' || t.status === 'Failed to Deliver' || t.status === 'Backlog') return false;
         var dueYmd = extractTaskYmd(t.dueDate);

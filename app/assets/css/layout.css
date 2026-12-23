@@ -35,7 +35,7 @@ body.drawer-open {
 }
 
 #sidebar-container.collapsed,
-.sidebar.collapsed ~ #sidebar-container,
+.sidebar.collapsed~#sidebar-container,
 #sidebar-container:has(.sidebar.collapsed),
 #sidebar-container:has(.app-sidebar.collapsed) {
   width: 84px;
@@ -83,25 +83,22 @@ body.drawer-open {
   padding: 18px 22px;
   max-width: 1520px;
   width: 100%;
-  transition: opacity 150ms ease-out;
-  opacity: 0;
-  /* Hidden on initial load to prevent layout shift */
+  opacity: 1;
 }
 
 .app-content.layout-ready,
 .content-wrap.layout-ready {
   opacity: 1;
-  /* Revealed after layout is finalized */
 }
 
 .app-content.fade-out,
 .content-wrap.fade-out {
-  opacity: 0 !important;
+  opacity: 1;
 }
 
 .app-content.fade-in,
 .content-wrap.fade-in {
-  animation: fadeIn 150ms ease-out forwards;
+  opacity: 1;
 }
 
 @keyframes fadeIn {
@@ -249,7 +246,7 @@ body.drawer-open {
   justify-content: center;
   color: var(--text-3);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .sidebar-collapse-btn:hover {
@@ -607,7 +604,7 @@ body.drawer-open {
   color: var(--text-2);
   cursor: pointer;
   position: relative;
-  transition: all 150ms ease;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 .tb-btn svg {
@@ -656,7 +653,7 @@ body.drawer-open {
   font-weight: 600;
   font-size: 12px;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, transform 120ms ease;
   position: relative;
 }
 
@@ -767,7 +764,8 @@ body.drawer-open {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);-webkit-backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.55);
+  -webkit-backdrop-filter: blur(4px);
   z-index: 198;
   opacity: 0;
   pointer-events: none;
@@ -1332,6 +1330,7 @@ body.drawer-open {
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .top-nav-badge-warn {

@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "any",
   "theme_color": "#00008A",
-  "background_color": "#0A0A2E",
+  "background_color": "#FAFAFA",
   "categories": ["business", "productivity"],
   "lang": "en",
   "dir": "ltr",

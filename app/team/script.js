@@ -657,18 +657,23 @@
       return;
     }
 
-    // ── Office hours enforcement: 9:25 AM – 5:25 PM (Applies to EVERYONE) ──
+    // ── Office hours enforcement: 9:25 AM – 5:25 PM (Super Admin exempt) ──
+    const sessionUserMark = window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function' ? window.VERDE_SESSION.getUser() : null;
+    const markRole = String((sessionUserMark && sessionUserMark.role) || '').toLowerCase();
+    const isSuperAdminMark = markRole === 'superadmin' || markRole === 'super admin' || markRole === 'managing director' || (window.VERDE_PERMISSIONS && typeof window.VERDE_PERMISSIONS.isSuperAdmin === 'function' && window.VERDE_PERMISSIONS.isSuperAdmin());
     const now = new Date();
     const curMins = now.getHours() * 60 + now.getMinutes();
     const EARLIEST = 9 * 60 + 25;  // 9:25 AM
     const LATEST = 17 * 60 + 25; // 5:25 PM
-    if (curMins < EARLIEST) {
-      if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked before 9:25 AM. Office hours: 9:30 AM – 5:30 PM.');
-      return;
-    }
-    if (curMins > LATEST) {
-      if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked after 5:25 PM. Office hours: 9:30 AM – 5:30 PM.');
-      return;
+    if (!isSuperAdminMark) {
+      if (curMins < EARLIEST) {
+        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked before 9:25 AM. Office hours: 9:30 AM – 5:30 PM.');
+        return;
+      }
+      if (curMins > LATEST) {
+        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked after 5:25 PM. Office hours: 9:30 AM – 5:30 PM.');
+        return;
+      }
     }
 
     const emp = teamEmployees.find(e => e.id === empId);
@@ -1989,9 +1994,12 @@
       liveTimeAMPM = '9:30 AM';
     }
 
-    // Strict office hours check: 9:25 AM – 5:25 PM (Applies to EVERYONE including Admins/Co-Founders for live attendance)
-    const isHistoricalEdit = Boolean(editRecord && editRecord.date && editRecord.date < today);
-    if (!isHistoricalEdit) {
+    const userRole = String((sessionUser && sessionUser.role) || '').toLowerCase();
+    const isSuperAdmin = userRole === 'superadmin' || userRole === 'super admin' || userRole === 'managing director' || (window.VERDE_PERMISSIONS && typeof window.VERDE_PERMISSIONS.isSuperAdmin === 'function' && window.VERDE_PERMISSIONS.isSuperAdmin());
+
+    // Strict office hours check: 9:25 AM – 5:25 PM (Admin Edit & Super Admin are always allowed)
+    const bypassTimeWindow = Boolean(editRecord) || isSuperAdmin;
+    if (!bypassTimeWindow) {
       if (nowOpenedMins < EARLIEST_MINS) {
         if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked before 9:25 AM. Office hours: 9:30 AM – 5:30 PM.');
         if (window.VerdeModal && window.VerdeModal.alert) {
@@ -2196,9 +2204,10 @@
             return;
           }
 
-          // Enforce 9:25 AM – 5:25 PM window strictly for live check-in/out
+          // Enforce 9:25 AM – 5:25 PM window for regular live check-in/out (Admin Edit & Super Admin exempt)
           const isHistoricalEditConfirm = Boolean(editRecord && selectedDate && selectedDate < today);
-          if (!isHistoricalEditConfirm) {
+          const bypassTimeWindowConfirm = Boolean(editRecord) || isSuperAdmin;
+          if (!bypassTimeWindowConfirm) {
             const submitNow = new Date();
             const submitMins = submitNow.getHours() * 60 + submitNow.getMinutes();
             if (submitMins < (9 * 60 + 25)) {

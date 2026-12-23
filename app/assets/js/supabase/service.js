@@ -31,7 +31,8 @@
     user_presence: ['id', 'empId', 'name', 'email', 'role', 'page', 'status', 'lastSeen', 'updatedAt'],
     cold_mail_niches: ['id', 'name', 'description', 'isDeleted', 'createdAt', 'updatedAt', 'lastModifiedBy', 'lastModifiedTimestamp', 'lastModifiedClient'],
     cold_mail_templates: ['id', 'nicheId', 'nicheName', 'name', 'subject', 'bodyHtml', 'bodyText', 'fileName', 'isDeleted', 'createdBy', 'createdAt', 'updatedAt', 'lastModifiedBy', 'lastModifiedTimestamp', 'lastModifiedClient'],
-    cold_mail_logs: ['id', 'nicheId', 'nicheName', 'templateId', 'templateName', 'toEmail', 'toName', 'company', 'subject', 'bodyPreview', 'status', 'error', 'providerMessageId', 'sentBy', 'sentAt', 'createdAt', 'updatedAt', 'lastModifiedTimestamp', 'lastModifiedClient']
+    cold_mail_logs: ['id', 'nicheId', 'nicheName', 'templateId', 'templateName', 'toEmail', 'toName', 'company', 'subject', 'bodyPreview', 'status', 'error', 'providerMessageId', 'sentBy', 'sentAt', 'createdAt', 'updatedAt', 'lastModifiedTimestamp', 'lastModifiedClient'],
+    mail_messages: ['id', 'uid', 'folder', 'direction', 'mailbox', 'messageId', 'inReplyTo', 'fromName', 'fromEmail', 'toEmail', 'subject', 'snippet', 'bodyText', 'date', 'isRead', 'isStarred', 'isReply', 'isBounce', 'isTargetClient', 'convertedLeadId', 'reminderAt', 'reminderNote', 'reminderNotified', 'isDeleted', 'createdAt', 'updatedAt']
   };
 
   var MODULE_SYNC_MAP = [
@@ -55,12 +56,14 @@
     { key: 'verde_cold_mail_niches', table: 'cold_mail_niches', event: 'verde:cold-mail-updated' },
     { key: 'verde_cold_mail_templates', table: 'cold_mail_templates', event: 'verde:cold-mail-updated' },
     { key: 'verde_cold_mail_logs', table: 'cold_mail_logs', event: 'verde:cold-mail-updated' },
-    { key: 'verde_os_data_workbooks', table: 'data_workbooks', event: 'verde:datas-updated' }
+    { key: 'verde_os_data_workbooks', table: 'data_workbooks', event: 'verde:datas-updated' },
+    { key: 'verde_os_mail_messages', table: 'mail_messages', event: 'verde:mail-updated' }
   ];
 
   var TASKS_RESET_EPOCH = '2026-10-05T08:15:00.000Z';
   var isSyncingFromRemote = false;
   var seenRemoteTaskNotifs = new Set();
+  var previousTableData = {};
 
   function notifyRemoteTaskChange(eventType, row, prevRow) {
     try {
@@ -108,12 +111,28 @@
     }
     for (var i = 0; i < cols.length; i++) {
       var k = cols[i];
-      if (k === 'lastModifiedTimestamp' || k === 'updatedAt' || k === 'createdAt') continue;
+      if (k === 'lastModifiedTimestamp' || k === 'lastModifiedClient' || k === 'updatedAt' || k === 'createdAt') continue;
       var va = (a[k] === undefined || a[k] === null) ? null : a[k];
       var vb = (b[k] === undefined || b[k] === null) ? null : b[k];
       if (va !== vb && JSON.stringify(va) !== JSON.stringify(vb)) return false;
     }
     return true;
+  }
+
+  function getRowDiffKey(table, row) {
+    if (!row || typeof row !== 'object') return '';
+    var cols = TABLE_SCHEMAS[table];
+    if (!cols || !Array.isArray(cols)) {
+      return JSON.stringify(row);
+    }
+    var snap = {};
+    for (var i = 0; i < cols.length; i++) {
+      var k = cols[i];
+      if (k === 'lastModifiedTimestamp' || k === 'lastModifiedClient' || k === 'updatedAt' || k === 'createdAt') continue;
+      var v = row[k];
+      if (v !== undefined && v !== null) snap[k] = v;
+    }
+    return JSON.stringify(snap);
   }
 
   function getRecordTimestamp(rec) {
@@ -313,6 +332,47 @@
       items = Object.keys(attBatchMap).map(function(k) { return attBatchMap[k]; });
     }
 
+    var REPORTS_PACK_TYPES = {
+      data_workbooks: 'verde_data_workbook',
+      mail_messages: 'verde_mail_message'
+    };
+
+    if (REPORTS_PACK_TYPES[table]) {
+      var packType = REPORTS_PACK_TYPES[table];
+      var packedRows = items.filter(function (it) { return it && it.id; }).map(function (it) {
+        var titleStr = it.title || it.subject || it.fromEmail || 'Untitled';
+        var periodStr = it.department || it.folder || 'General';
+        var byStr = it.updatedBy || it.createdBy || it.fromName || 'User';
+        var atStr = it.updatedAt || it.date || new Date().toISOString();
+        return {
+          id: String(it.id),
+          title: String(titleStr),
+          type: packType,
+          period: String(periodStr),
+          data: it,
+          generatedBy: String(byStr),
+          generatedAt: String(atStr)
+        };
+      });
+      if (packedRows.length === 0) return Promise.resolve(null);
+      return window.verdeSupabase
+        .from('reports')
+        .upsert(packedRows, { onConflict: 'id' })
+        .then(function (res) {
+          if (res && res.error) {
+            console.warn('[VERDE OS Supabase] Upsert warning for ' + table + ':', res.error);
+            enqueuePendingUpsert(table, items);
+          } else {
+            dequeuePendingUpsert(table, items);
+          }
+          return res;
+        })
+        .catch(function (err) {
+          console.warn('[VERDE OS Supabase] Upsert exception for ' + table + ':', err);
+          enqueuePendingUpsert(table, items);
+        });
+    }
+
     var cleanBatch = sanitizeAndNormalizeRows(table, items);
     if (!cleanBatch || cleanBatch.length === 0) return Promise.resolve(null);
 
@@ -339,6 +399,10 @@
               }
             }
           }
+          if (res.error.code === 'PGRST205') {
+            dequeuePendingUpsert(table, items);
+            return res;
+          }
           console.warn('[VERDE OS Supabase] Upsert warning for ' + table + ':', res.error);
           enqueuePendingUpsert(table, items);
         } else {
@@ -353,11 +417,50 @@
   }
   window.verdeSupabaseUpsert = upsertToSupabase;
 
+  function recordDeletedIdLocally(id) {
+    if (!id) return;
+    try {
+      var raw = localStorage.getItem('verde_deleted_ids') || '[]';
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) arr = [];
+      var sId = String(id);
+      if (arr.indexOf(sId) === -1) {
+        arr.push(sId);
+        localStorage.setItem('verde_deleted_ids', JSON.stringify(arr.slice(-500)));
+      }
+    } catch (e) { }
+  }
+
   function deleteFromSupabase(table, id) {
+    if (id) {
+      recordDeletedIdLocally(id);
+      try { dequeuePendingUpsert(table, [{ id: id }]); } catch (e) { }
+      if (previousTableData[table]) {
+        delete previousTableData[table][id];
+      }
+    }
     if (!window.verdeSupabase || !id) return Promise.resolve(null);
     try {
+      if (table === 'data_workbooks') {
+        var delTs = new Date().toISOString();
+        var tombRow = {
+          id: String(id),
+          title: 'Deleted Sheet',
+          type: 'verde_data_workbook',
+          period: 'Deleted',
+          data: { id: String(id), isDeleted: true, deletedAt: delTs },
+          generatedBy: 'User',
+          generatedAt: delTs
+        };
+        var tQuery = window.verdeSupabase.from('reports').upsert([tombRow], { onConflict: 'id' });
+        if (tQuery && typeof tQuery.then === 'function') {
+          return tQuery.then(function(res) { return res; }, function() { return null; });
+        }
+        return Promise.resolve(null);
+      }
+      var targetTable = (table === 'mail_messages') ? 'reports' : table;
       var query = window.verdeSupabase
-        .from(table)
+        .from(targetTable)
         .delete()
         .eq('id', id);
       if (query && typeof query.then === 'function') {
@@ -374,6 +477,9 @@
   }
   window.verdeSupabaseDelete = deleteFromSupabase;
 
+  var _initRetries = 0;
+  var _missingTables = {};
+
   function initSupabase() {
     if (window.verdeSupabase) return;
     if (!window.isSupabaseConfigured || !window.isSupabaseConfigured()) {
@@ -382,8 +488,12 @@
     }
 
     if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
-      console.warn('[VERDE OS] Supabase JS library not loaded. Retrying in 500ms...');
-      setTimeout(initSupabase, 500);
+      if (_initRetries < 40) {
+        _initRetries++;
+        setTimeout(initSupabase, 50);
+      } else {
+        console.warn('[VERDE OS] Supabase JS library unavailable.');
+      }
       return;
     }
 
@@ -393,6 +503,20 @@
     );
     window.verdeSupabase = client;
     console.log('[VERDE OS] Supabase Realtime Client initialized successfully!');
+
+    // On the unauthenticated sign-in page, keep client ready for login lookup
+    // without pulling all 22 ERP tables or opening 22 realtime WebSocket channels.
+    var isUnauthLoginScreen = false;
+    try {
+      var pPath = (window.location && window.location.pathname) ? window.location.pathname : '';
+      if (pPath.indexOf('/auth/') !== -1 && !localStorage.getItem('verde_session')) {
+        isUnauthLoginScreen = true;
+      }
+    } catch (e) {}
+    if (isUnauthLoginScreen) {
+      try { window.dispatchEvent(new CustomEvent('verde:supabase-ready', { detail: client })); } catch (e) {}
+      return;
+    }
     try {
       if (!localStorage.getItem('verde_cold_mail_logs_cleared_v227')) {
         localStorage.removeItem('verde_cold_mail_logs');
@@ -474,7 +598,7 @@
         localStorage.setItem('verde_emp004_cleanup_v184', '1');
       }
     } catch (e) {}
-    var previousTableData = {};
+    previousTableData = {};
     MODULE_SYNC_MAP.forEach(function (m) {
       previousTableData[m.table] = {};
       try {
@@ -484,7 +608,7 @@
           var arr = JSON.parse(raw);
           if (Array.isArray(arr)) {
             arr.forEach(function (it) {
-              if (it && it.id) previousTableData[m.table][it.id] = JSON.stringify(it);
+              if (it && it.id) previousTableData[m.table][it.id] = getRowDiffKey(m.table, it);
             });
           }
         }
@@ -493,22 +617,71 @@
 
     // Note: localStorage is now kept as a cache; Supabase is source of truth for synced tables.
 
+    var _hydratedTables = {};
+    function markTableHydrated(tableName) {
+      if (tableName) _hydratedTables[tableName] = true;
+      if (tableName === 'tasks') window._verdeTasksHydrated = true;
+      _hydrationCount++;
+      if (_hydrationCount >= _totalTables) {
+        try { window.dispatchEvent(new CustomEvent('verde:supabase-ready', { detail: client })); } catch (e) {}
+        console.log('[VERDE OS] All tables hydrated. verde:supabase-ready dispatched.');
+      }
+    }
+
     // 1. Initial pull from Supabase for all tables
     MODULE_SYNC_MAP.forEach(function (m) {
-      client
-        .from(m.table)
-        .select('*')
+      if (_missingTables[m.table]) {
+        markTableHydrated(m.table);
+        return;
+      }
+      var PACK_TYPES_PULL = {
+        data_workbooks: 'verde_data_workbook',
+        mail_messages: 'verde_mail_message'
+      };
+      var pullQuery = PACK_TYPES_PULL[m.table]
+        ? client.from('reports').select('*').eq('type', PACK_TYPES_PULL[m.table])
+        : client.from(m.table).select('*');
+      pullQuery
         .then(function (res) {
           if (res.error) {
-            console.warn('[VERDE OS] Error fetching table ' + m.table + ':', res.error);
+            if (res.error.code === 'PGRST205') {
+              _missingTables[m.table] = true;
+            } else {
+              console.warn('[VERDE OS] Error fetching table ' + m.table + ':', res.error);
+            }
+            markTableHydrated(m.table);
             return;
           }
           if (Array.isArray(res.data)) {
+            var rawRows = res.data;
+            if (PACK_TYPES_PULL[m.table]) {
+              rawRows = rawRows.map(function (r) {
+                if (!r || !r.data) return null;
+                var unpacked = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+                if (unpacked && !unpacked.id && r.id) unpacked.id = r.id;
+                if (m.table === 'data_workbooks' && unpacked && unpacked.isDeleted === true && unpacked.id) {
+                  try {
+                    var dtRaw = localStorage.getItem('verde_datas_deleted_ids') || '[]';
+                    var dtArr = JSON.parse(dtRaw);
+                    if (!Array.isArray(dtArr)) dtArr = [];
+                    if (dtArr.indexOf(unpacked.id) === -1) {
+                      dtArr.push(unpacked.id);
+                      localStorage.setItem('verde_datas_deleted_ids', JSON.stringify(dtArr.slice(-500)));
+                    }
+                  } catch (e) {}
+                }
+                return unpacked;
+              }).filter(Boolean);
+            } else if (m.table === 'reports') {
+              rawRows = rawRows.filter(function (r) {
+                return !r || (r.type !== 'verde_data_workbook' && r.type !== 'verde_mail_message');
+              });
+            }
             var deletedIds = [];
             try { deletedIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]'); } catch(e){}
             if (!Array.isArray(deletedIds)) deletedIds = [];
 
-            var cleanRows = res.data.filter(function(r) {
+            var cleanRows = rawRows.filter(function(r) {
               if (!r || !r.id) return false;
               if (r.isDeleted === true) return false;
               if (deletedIds.indexOf(r.id) !== -1 || deletedIds.indexOf(String(r.id)) !== -1) {
@@ -516,6 +689,10 @@
                 return false;
               }
               if (m.table === 'finance_invoices' && (r.id === 'INV-1001' || r.id === 'INV-1002')) return false;
+              if (m.table === 'crm_leads' && r.id === 'LD-3173' && r.updatedAt === '2026-11-16T07:29:16.723Z') {
+                deleteFromSupabase('crm_leads', r.id);
+                return false;
+              }
               if (m.table === 'tasks') {
                 if (r.lastModifiedAction === 'recurrence_spawn' || (r.recurringParentId && r.recurringParentId !== r.id)) {
                   deleteFromSupabase('tasks', r.id);
@@ -766,30 +943,25 @@
                 var locTs = getRecordTimestamp(loc);
                 var remTs = getRecordTimestamp(rem);
 
-                // If local was updated more recently (and remote has a timestamp or schema fields actually differ offline), or local is Completed while remote is not completed
+                // Only push from local if explicitly queued as a pending offline write that differs from remote
+                // Never overwrite a Completed task remotely with an uncompleted/expired local cache
                 var hasPending = !!pendingIdMap[loc.id];
-                var isLocalNewer = (remTs > 0 && locTs > remTs) || (hasPending && !schemaValuesEqual(m.table, loc, rem));
-                if (m.table === 'team_attendance' && rem.status === 'Present' && loc.status === 'Remote' && !loc.lastModifiedTimestamp) {
-                  isLocalNewer = false;
-                }
-                var isCompletedConflict = (m.table === 'tasks' && loc.status === 'Completed' && rem.status !== 'Completed' && locTs >= remTs);
+                var remoteAlreadyCompleted = (m.table === 'tasks' && (rem.status === 'Completed' || rem.status === 'Done'));
+                var isLocalNewer = hasPending && !remoteAlreadyCompleted && ((remTs > 0 && locTs >= remTs) || !schemaValuesEqual(m.table, loc, rem));
 
-                if (isLocalNewer || isCompletedConflict) {
+                if (isLocalNewer) {
                   cleanRows[remIdx] = Object.assign({}, rem, loc);
                   rowsToPushToRemote.push(cleanRows[remIdx]);
                 } else {
-                  // Remote is newer or equal: keep remote values while preserving any local-only metadata
                   cleanRows[remIdx] = Object.assign({}, loc, rem);
                 }
               } else {
-                // Do not resurrect employees/attendance deleted on another device unless explicitly queued offline
-                if ((m.table === 'team_employees' || m.table === 'team_attendance') && res.data.length > 0 && !pendingIdMap[loc.id]) {
-                  return;
+                // Only push local-only record if it was explicitly queued offline (never re-upload stale localStorage cache)
+                if (pendingIdMap[loc.id]) {
+                  cleanRows.unshift(loc);
+                  remoteIndex[loc.id] = 0;
+                  rowsToPushToRemote.push(loc);
                 }
-                // Item exists locally but wasn't found in remote (e.g. created offline or not yet synced)
-                cleanRows.unshift(loc);
-                remoteIndex[loc.id] = 0;
-                rowsToPushToRemote.push(loc);
               }
             });
 
@@ -803,170 +975,274 @@
             // Update diff shadow cache with the finalized rows
             previousTableData[m.table] = {};
             cleanRows.forEach(function (r) {
-              if (r && r.id) previousTableData[m.table][r.id] = JSON.stringify(r);
+              if (r && r.id) previousTableData[m.table][r.id] = getRowDiffKey(m.table, r);
             });
 
             isSyncingFromRemote = true;
             try {
+              var serializedRows = JSON.stringify(cleanRows);
               window._verdeMemoryStorage = window._verdeMemoryStorage || {};
-              window._verdeMemoryStorage[m.key] = JSON.stringify(cleanRows);
-              if (m.altKey) window._verdeMemoryStorage[m.altKey] = JSON.stringify(cleanRows);
+              window._verdeMemoryStorage[m.key] = serializedRows;
+              if (m.altKey) window._verdeMemoryStorage[m.altKey] = serializedRows;
               if (m.table === 'finance_payments' && cleanRows.length > 0) {
-                window._verdeMemoryStorage['verde_finance_payments_backup'] = JSON.stringify(cleanRows);
+                window._verdeMemoryStorage['verde_finance_payments_backup'] = serializedRows;
               }
-              try {
-                localStorage.setItem(m.key, JSON.stringify(cleanRows));
-                if (m.altKey) localStorage.setItem(m.altKey, JSON.stringify(cleanRows));
-                if (m.table === 'finance_payments' && cleanRows.length > 0) {
-                  localStorage.setItem('verde_finance_payments_backup', JSON.stringify(cleanRows));
-                }
-              } catch (saveErr) {}
               window.dispatchEvent(new CustomEvent(m.event, { detail: cleanRows }));
             } finally {
               isSyncingFromRemote = false;
             }
             // Fire supabase-ready after all tables hydrated
-            _hydrationCount++;
-            if (_hydrationCount >= _totalTables) {
-              try { window.dispatchEvent(new CustomEvent('verde:supabase-ready', { detail: client })); } catch (e) {}
-              console.log('[VERDE OS] All tables hydrated. verde:supabase-ready dispatched.');
-            }
+            markTableHydrated(m.table);
+          } else {
+            markTableHydrated(m.table);
           }
+        }, function () {
+          markTableHydrated(m.table);
         });
     });
 
-    // 2. Setup Realtime subscription across all tables with Echo Suppression
-    MODULE_SYNC_MAP.forEach(function (m) {
-      client
-        .channel('realtime:' + m.table)
-        .on(
+    // 2. Setup ONE multiplexed Realtime channel for live collaborative tables (prevents 22-channel & ping-pong storm)
+    var REALTIME_TABLES = ['tasks', 'crm_leads', 'crm_clients', 'team_chat_messages', 'team_employees', 'team_attendance', 'projects', 'meetings'];
+    var activeRealtimeChannel = null;
+    var realtimeHideTimer = null;
+
+    function handleRealtimePayload(m, payload) {
+      // Echo suppression: Ignore changes that originated from THIS browser tab
+      if (payload.new && payload.new.lastModifiedClient && currentTabId && payload.new.lastModifiedClient === currentTabId) {
+        if (!previousTableData[m.table]) previousTableData[m.table] = {};
+        if (payload.new.id) previousTableData[m.table][payload.new.id] = getRowDiffKey(m.table, payload.new);
+        return;
+      }
+
+      var localData = [];
+      try {
+        var s = window._verdeMemoryStorage[m.key] || localStorage.getItem(m.key);
+        if (s) localData = JSON.parse(s);
+      } catch (e) { }
+
+      var deletedIds = [];
+      try { deletedIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]'); } catch(e){}
+      if (!Array.isArray(deletedIds)) deletedIds = [];
+
+      var hasChanged = false;
+      var prevTaskRowSnapshot = null;
+
+      if (payload.eventType === 'INSERT') {
+        var newRow = payload.new;
+        if (m.table === 'finance_payments' && newRow && newRow.notes && typeof newRow.notes === 'string' && newRow.notes.trim().startsWith('{')) {
+          try {
+            var pUnpacked = JSON.parse(newRow.notes);
+            if (pUnpacked && pUnpacked.id) newRow = pUnpacked;
+          } catch(e) {}
+        }
+        if (newRow && newRow.id && !newRow.isDeleted && deletedIds.indexOf(newRow.id) === -1 && deletedIds.indexOf(String(newRow.id)) === -1) {
+          if (m.table === 'tasks' && (!newRow.createdAt || newRow.createdAt < TASKS_RESET_EPOCH)) {
+            deleteFromSupabase('tasks', newRow.id);
+            return;
+          }
+          if (!(m.table === 'finance_invoices' && (newRow.id === 'INV-1001' || newRow.id === 'INV-1002'))) {
+            var existingIdx = localData.findIndex(function (r) { return r.id === newRow.id; });
+            if (existingIdx === -1) {
+              localData.push(newRow);
+              hasChanged = true;
+            }
+          }
+        }
+      } else if (payload.eventType === 'UPDATE') {
+        var updatedRow = payload.new;
+        if (m.table === 'finance_payments' && updatedRow && updatedRow.notes && typeof updatedRow.notes === 'string' && updatedRow.notes.trim().startsWith('{')) {
+          try {
+            var pUnpacked2 = JSON.parse(updatedRow.notes);
+            if (pUnpacked2 && pUnpacked2.id) updatedRow = pUnpacked2;
+          } catch(e) {}
+        }
+        if (updatedRow && (updatedRow.isDeleted === true || deletedIds.indexOf(updatedRow.id) !== -1 || deletedIds.indexOf(String(updatedRow.id)) !== -1)) {
+          var prevLen = localData.length;
+          localData = localData.filter(function (r) { return r.id !== updatedRow.id; });
+          if (localData.length !== prevLen) hasChanged = true;
+        } else if (updatedRow && updatedRow.id) {
+          var idx = localData.findIndex(function (r) { return r.id === updatedRow.id; });
+          if (idx >= 0) {
+            var existingRow = localData[idx];
+            var localTs = getRecordTimestamp(existingRow);
+            var remoteTs = getRecordTimestamp(updatedRow);
+            if ((remoteTs === 0 || remoteTs >= localTs) && !schemaValuesEqual(m.table, existingRow, updatedRow)) {
+              prevTaskRowSnapshot = Object.assign({}, existingRow);
+              localData[idx] = Object.assign({}, existingRow, updatedRow);
+              hasChanged = true;
+            }
+            // Never upsert back to Supabase from inside a Realtime UPDATE listener (prevents infinite ping-pong loops)
+          } else {
+            localData.push(updatedRow);
+            hasChanged = true;
+          }
+        }
+      } else if (payload.eventType === 'DELETE') {
+        var oldRow = payload.old;
+        var delId = oldRow ? oldRow.id : null;
+        if (delId) {
+          var prevLen2 = localData.length;
+          localData = localData.filter(function (r) { return r.id !== delId; });
+          if (localData.length !== prevLen2) hasChanged = true;
+        }
+      }
+
+      if (!hasChanged) return;
+
+      if (!previousTableData[m.table]) previousTableData[m.table] = {};
+      localData.forEach(function (r) {
+        if (r && r.id) previousTableData[m.table][r.id] = getRowDiffKey(m.table, r);
+      });
+
+      isSyncingFromRemote = true;
+      try {
+        var serializedLocal = JSON.stringify(localData);
+        window._verdeMemoryStorage = window._verdeMemoryStorage || {};
+        window._verdeMemoryStorage[m.key] = serializedLocal;
+        if (m.altKey) window._verdeMemoryStorage[m.altKey] = serializedLocal;
+        if (m.table === 'finance_payments' && localData.length > 0) {
+          window._verdeMemoryStorage['verde_finance_payments_backup'] = serializedLocal;
+        }
+        window.dispatchEvent(new CustomEvent(m.event, { detail: localData }));
+      } finally {
+        isSyncingFromRemote = false;
+      }
+      if (m.table === 'tasks' && (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') && payload.new) {
+        notifyRemoteTaskChange(payload.eventType, payload.new, prevTaskRowSnapshot);
+      }
+    }
+
+    var lastRealtimeSyncAt = Date.now();
+    var wasRealtimeDisconnected = false;
+    var lastCatchUpByTable = {};
+
+    function catchUpTableFromSupabase(tableName, forceSinceIso) {
+      if (_missingTables[tableName]) return Promise.resolve(false);
+      var m = MODULE_SYNC_MAP.find(function (x) { return x.table === tableName; });
+      if (!m || !client) return Promise.resolve(false);
+      var nowMs = Date.now();
+      if (lastCatchUpByTable[tableName] && (nowMs - lastCatchUpByTable[tableName]) < 8000) {
+        return Promise.resolve(false);
+      }
+      lastCatchUpByTable[tableName] = nowMs;
+
+      var sinceIso = forceSinceIso || new Date(Math.max(0, lastRealtimeSyncAt - 120000)).toISOString();
+      var q = client.from(tableName).select('*');
+      if (TABLE_SCHEMAS[tableName] && TABLE_SCHEMAS[tableName].indexOf('updatedAt') !== -1 && typeof q.gte === 'function') {
+        q = q.gte('updatedAt', sinceIso);
+      }
+      return q.then(function (res) {
+        if (!res || res.error || !Array.isArray(res.data) || res.data.length === 0) return false;
+        var localData = [];
+        try {
+          var s = window._verdeMemoryStorage[m.key] || localStorage.getItem(m.key);
+          if (s) localData = JSON.parse(s);
+        } catch (e) { }
+        if (!Array.isArray(localData)) localData = [];
+
+        var deletedIds = [];
+        try { deletedIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]'); } catch (e) { }
+        if (!Array.isArray(deletedIds)) deletedIds = [];
+
+        var changed = false;
+        res.data.forEach(function (remoteRow) {
+          if (!remoteRow || !remoteRow.id) return;
+          if (remoteRow.isDeleted === true || deletedIds.indexOf(remoteRow.id) !== -1 || deletedIds.indexOf(String(remoteRow.id)) !== -1) {
+            var beforeLen = localData.length;
+            localData = localData.filter(function (r) { return r && r.id !== remoteRow.id; });
+            if (localData.length !== beforeLen) changed = true;
+            return;
+          }
+          var idx = localData.findIndex(function (r) { return r && r.id === remoteRow.id; });
+          if (idx >= 0) {
+            var ex = localData[idx];
+            var lTs = getRecordTimestamp(ex);
+            var rTs = getRecordTimestamp(remoteRow);
+            if ((rTs === 0 || rTs >= lTs) && !schemaValuesEqual(m.table, ex, remoteRow)) {
+              localData[idx] = Object.assign({}, ex, remoteRow);
+              changed = true;
+            }
+          } else {
+            localData.unshift(remoteRow);
+            changed = true;
+          }
+        });
+
+        if (!changed) return false;
+        if (!previousTableData[m.table]) previousTableData[m.table] = {};
+        localData.forEach(function (r) {
+          if (r && r.id) previousTableData[m.table][r.id] = getRowDiffKey(m.table, r);
+        });
+
+        isSyncingFromRemote = true;
+        try {
+          window._verdeMemoryStorage = window._verdeMemoryStorage || {};
+          window._verdeMemoryStorage[m.key] = JSON.stringify(localData);
+          if (m.altKey) window._verdeMemoryStorage[m.altKey] = JSON.stringify(localData);
+          try {
+            localStorage.setItem(m.key, JSON.stringify(localData));
+            if (m.altKey) localStorage.setItem(m.altKey, JSON.stringify(localData));
+          } catch (saveErr) { }
+          window.dispatchEvent(new CustomEvent(m.event, { detail: localData }));
+        } finally {
+          isSyncingFromRemote = false;
+        }
+        return true;
+      }).catch(function () { return false; });
+    }
+    window.verdeCatchUpTable = catchUpTableFromSupabase;
+
+    function connectRealtimeChannel() {
+      if (activeRealtimeChannel) return;
+      var ch = client.channel('verde-erp-realtime');
+      MODULE_SYNC_MAP.forEach(function (m) {
+        if (REALTIME_TABLES.indexOf(m.table) === -1) return;
+        ch.on(
           'postgres_changes',
           { event: '*', schema: 'public', table: m.table },
           function (payload) {
-            // Echo suppression: Ignore changes that originated from THIS browser tab to eliminate UI freeze/glitch
-            if (payload.new && payload.new.lastModifiedClient && currentTabId && payload.new.lastModifiedClient === currentTabId) {
-              if (!previousTableData[m.table]) previousTableData[m.table] = {};
-              if (payload.new.id) previousTableData[m.table][payload.new.id] = JSON.stringify(payload.new);
-              return;
-            }
-
-            var localData = [];
-            try {
-              var s = window._verdeMemoryStorage[m.key] || localStorage.getItem(m.key);
-              if (s) localData = JSON.parse(s);
-            } catch (e) { }
-
-            var deletedIds = [];
-            try { deletedIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]'); } catch(e){}
-            if (!Array.isArray(deletedIds)) deletedIds = [];
-
-            var hasChanged = false;
-            var prevTaskRowSnapshot = null;
-
-            if (payload.eventType === 'INSERT') {
-              var newRow = payload.new;
-              if (m.table === 'finance_payments' && newRow && newRow.notes && typeof newRow.notes === 'string' && newRow.notes.trim().startsWith('{')) {
-                try {
-                  var pUnpacked = JSON.parse(newRow.notes);
-                  if (pUnpacked && pUnpacked.id) newRow = pUnpacked;
-                } catch(e) {}
-              }
-              if (newRow && newRow.id && !newRow.isDeleted && deletedIds.indexOf(newRow.id) === -1 && deletedIds.indexOf(String(newRow.id)) === -1) {
-                if (m.table === 'tasks' && (!newRow.createdAt || newRow.createdAt < TASKS_RESET_EPOCH)) {
-                  deleteFromSupabase('tasks', newRow.id);
-                  return;
-                }
-                if (!(m.table === 'finance_invoices' && (newRow.id === 'INV-1001' || newRow.id === 'INV-1002'))) {
-                  var existingIdx = localData.findIndex(function (r) { return r.id === newRow.id; });
-                  if (existingIdx === -1) {
-                    localData.push(newRow);
-                    hasChanged = true;
-                  }
-                }
-              }
-            } else if (payload.eventType === 'UPDATE') {
-              var updatedRow = payload.new;
-              if (m.table === 'finance_payments' && updatedRow && updatedRow.notes && typeof updatedRow.notes === 'string' && updatedRow.notes.trim().startsWith('{')) {
-                try {
-                  var pUnpacked2 = JSON.parse(updatedRow.notes);
-                  if (pUnpacked2 && pUnpacked2.id) updatedRow = pUnpacked2;
-                } catch(e) {}
-              }
-              if (updatedRow && (updatedRow.isDeleted === true || deletedIds.indexOf(updatedRow.id) !== -1 || deletedIds.indexOf(String(updatedRow.id)) !== -1)) {
-                var prevLen = localData.length;
-                localData = localData.filter(function (r) { return r.id !== updatedRow.id; });
-                if (localData.length !== prevLen) hasChanged = true;
-              } else if (updatedRow && updatedRow.id) {
-                var idx = localData.findIndex(function (r) { return r.id === updatedRow.id; });
-                if (idx >= 0) {
-                  var existingRow = localData[idx];
-                  var localTs = getRecordTimestamp(existingRow);
-                  var remoteTs = getRecordTimestamp(updatedRow);
-                  if (remoteTs === 0 || remoteTs >= localTs) {
-                    if (!schemaValuesEqual(m.table, existingRow, updatedRow)) {
-                      prevTaskRowSnapshot = Object.assign({}, existingRow);
-                      var mergedUpdate = Object.assign({}, existingRow, updatedRow);
-                      localData[idx] = mergedUpdate;
-                      hasChanged = true;
-                    }
-                  } else if (!schemaValuesEqual(m.table, existingRow, updatedRow)) {
-                    console.log('[VERDE OS Supabase] Remote UPDATE is older than local record for ' + m.table + ' (' + updatedRow.id + '). Preserving local state.');
-                    upsertToSupabase(m.table, existingRow);
-                  }
-                } else {
-                  localData.push(updatedRow);
-                  hasChanged = true;
-                }
-              }
-            } else if (payload.eventType === 'DELETE') {
-              var oldRow = payload.old;
-              var delId = oldRow ? oldRow.id : null;
-              if (delId) {
-                var prevLen = localData.length;
-                localData = localData.filter(function (r) { return r.id !== delId; });
-                if (localData.length !== prevLen) hasChanged = true;
-              }
-            }
-
-            if (!hasChanged) {
-              return;
-            }
-
-            if (!previousTableData[m.table]) previousTableData[m.table] = {};
-            localData.forEach(function (r) {
-              if (r && r.id) previousTableData[m.table][r.id] = JSON.stringify(r);
-            });
-
-            isSyncingFromRemote = true;
-            try {
-              window._verdeMemoryStorage = window._verdeMemoryStorage || {};
-              window._verdeMemoryStorage[m.key] = JSON.stringify(localData);
-              if (m.altKey) window._verdeMemoryStorage[m.altKey] = JSON.stringify(localData);
-              if (m.table === 'finance_payments' && localData.length > 0) {
-                window._verdeMemoryStorage['verde_finance_payments_backup'] = JSON.stringify(localData);
-              }
-              try {
-                localStorage.setItem(m.key, JSON.stringify(localData));
-                if (m.altKey) localStorage.setItem(m.altKey, JSON.stringify(localData));
-                if (m.table === 'finance_payments' && localData.length > 0) {
-                  localStorage.setItem('verde_finance_payments_backup', JSON.stringify(localData));
-                }
-              } catch (saveErr) {}
-              window.dispatchEvent(new CustomEvent(m.event, { detail: localData }));
-            } finally {
-              isSyncingFromRemote = false;
-            }
-            if (m.table === 'tasks' && (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') && payload.new) {
-              notifyRemoteTaskChange(payload.eventType, payload.new, prevTaskRowSnapshot);
-            }
+            lastRealtimeSyncAt = Date.now();
+            handleRealtimePayload(m, payload);
           }
-        )
-        .subscribe();
+        );
+      });
+      ch.subscribe();
+      activeRealtimeChannel = ch;
+      if (wasRealtimeDisconnected) {
+        wasRealtimeDisconnected = false;
+        ['tasks', 'crm_leads', 'team_attendance'].forEach(function (tbl) {
+          catchUpTableFromSupabase(tbl);
+        });
+      }
+      lastRealtimeSyncAt = Date.now();
+    }
+
+    function disconnectRealtimeChannel() {
+      if (!activeRealtimeChannel) return;
+      wasRealtimeDisconnected = true;
+      try { client.removeChannel(activeRealtimeChannel); } catch (e) {
+        try { activeRealtimeChannel.unsubscribe(); } catch (e2) {}
+      }
+      activeRealtimeChannel = null;
+    }
+
+    if (!document.hidden) {
+      connectRealtimeChannel();
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (realtimeHideTimer) clearTimeout(realtimeHideTimer);
+        realtimeHideTimer = setTimeout(disconnectRealtimeChannel, 30000);
+      } else {
+        if (realtimeHideTimer) { clearTimeout(realtimeHideTimer); realtimeHideTimer = null; }
+        connectRealtimeChannel();
+      }
     });
 
     // 3. Intercept localStorage.setItem to auto-upsert ONLY changed records into Supabase
     var nativeSetItem = localStorage.setItem;
-    localStorage.setItem = function (key, value) {
+    var hookedSetItem = function (key, value) {
       try {
         nativeSetItem.apply(this, arguments);
       } catch (err) {
@@ -974,13 +1250,13 @@
         window._verdeMemoryStorage[key] = String(value);
       }
 
-      if (isSyncingFromRemote || !window.verdeSupabase) return;
-
+      if (this !== localStorage || isSyncingFromRemote || !window.verdeSupabase) return;
       var match = MODULE_SYNC_MAP.find(function (m) {
         return m.key === key || m.altKey === key;
       });
-
       if (!match) return;
+      // Do not enqueue or push writes derived before this table's initial Supabase hydration completes
+      if (!_hydratedTables[match.table]) return;
 
       try {
         var parsed = JSON.parse(value);
@@ -1005,13 +1281,12 @@
             if (match.table === 'tasks' && itCAt && itCAt < TASKS_RESET_EPOCH) continue;
             if (match.table === 'finance_invoices' && (it.id === 'INV-1001' || it.id === 'INV-1002')) continue;
 
-            if (!it.lastModifiedClient && currentTabId) {
-              it.lastModifiedClient = currentTabId;
-            }
-
-            var itStr = JSON.stringify(it);
-            nextMap[it.id] = itStr;
-            if (prevMap[it.id] !== itStr) {
+            var diffKey = getRowDiffKey(match.table, it);
+            nextMap[it.id] = diffKey;
+            if (prevMap[it.id] !== diffKey) {
+              if (!it.lastModifiedClient && currentTabId) {
+                it.lastModifiedClient = currentTabId;
+              }
               changedItems.push(it);
             }
           }
@@ -1030,6 +1305,11 @@
         }
       } catch (e) { }
     };
+    try { localStorage.setItem = hookedSetItem; } catch (e) {}
+    if (localStorage.setItem !== hookedSetItem && typeof Storage !== 'undefined' && Storage.prototype) {
+      nativeSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = hookedSetItem;
+    }
 
     // Auto-flush pending offline upserts when online event fires
     window.addEventListener('online', function () {
@@ -1062,9 +1342,5 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSupabase);
-  } else {
-    initSupabase();
-  }
+  initSupabase();
 })();

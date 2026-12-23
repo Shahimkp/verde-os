@@ -1411,6 +1411,13 @@
   // Call immediately, assuming script is loaded at bottom of page
   initMarketing();
 
+  ['verde:supabase-ready', 'verde:marketing-updated'].forEach(function (evtName) {
+    window.addEventListener(evtName, function () {
+      if (!document.getElementById('marketing-campaigns-table') && !document.querySelector('.marketing-grid')) return;
+      initMarketing();
+    });
+  });
+
   console.log('Marketing module initialized.');
 
 })();

@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="../assets/css/global.css?v=130" />
-  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=129" />
   <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
   <link rel="stylesheet" href="./style.css?v=98" />
@@ -82,15 +82,6 @@
                 style="background:var(--bg); border:1px solid var(--border);"
                 onclick="window.showCreateProposalModal()">Create
                 Proposal</button>
-              <a href="../cold-mail/index.html" class="btn btn-ghost" id="btn-open-cold-mail"
-                style="background:var(--bg); border:1px solid var(--border);">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" style="margin-right:4px;">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                  <polyline points="22,6 12,13 2,6"></polyline>
-                </svg>
-                Cold Mail
-              </a>
             </div>
           </header>
 
@@ -141,8 +132,6 @@
               style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Proposals</button>
             <button class="crm-tab" data-target="tab-activity"
               style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Activity</button>
-            <a href="../cold-mail/index.html" class="crm-tab-link" id="crm-tab-cold-mail"
-              style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--primary, #006FEE); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">Cold Mail</a>
           </div>
 
           <!-- Tab 1: Leads -->
@@ -228,7 +217,16 @@
                   <div class="crm-kanban-cards-container" id="kanban-Completed"></div>
                 </div>
 
-                <!-- Stage 7: Lost -->
+                <!-- Stage 7: Archived -->
+                <div class="crm-kanban-col" data-stage="Archived">
+                  <div class="crm-kanban-col-header" style="border-bottom-color:var(--text-3);">
+                    <span>Archived</span>
+                    <span class="badge badge-neutral" id="count-archived">0</span>
+                  </div>
+                  <div class="crm-kanban-cards-container" id="kanban-Archived"></div>
+                </div>
+
+                <!-- Stage 8: Lost -->
                 <div class="crm-kanban-col" data-stage="Lost">
                   <div class="crm-kanban-col-header" style="border-bottom-color:var(--danger);">
                     <span>Lost</span>
@@ -538,24 +536,24 @@
 
   <script src="../assets/js/models.js?v=2"></script>
   <script src="../assets/js/mock-data.js?v=2"></script>
-  <script src="../assets/js/state.js"></script>
+  <script src="../assets/js/state.js?v=2"></script>
   <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js"></script>
   <script src="../assets/js/supabase/supabase.js?v=134"></script>
   <script src="../assets/js/supabase/config.js?v=134"></script>
-  <script src="../assets/js/supabase/service.js?v=143"></script>
+  <script src="../assets/js/supabase/service.js?v=152"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="../assets/js/firebase/config.js?v=134"></script>
   <script src="../assets/js/firebase/service.js?v=134"></script>
-  <script src="../assets/js/services.js?v=134"></script>
-  <script src="../assets/js/session.js?v=137"></script>
-  <script src="../assets/js/components.js?v=138"></script>
-  <script src="../assets/js/navigation.js?v=132"></script>
-  <script src="../assets/js/app.js"></script>
-  <script src="./script.js?v=100"></script>
+  <script src="../assets/js/services.js?v=136"></script>
+  <script src="../assets/js/session.js?v=139"></script>
+  <script src="../assets/js/components.js?v=142"></script>
+  <script src="../assets/js/navigation.js?v=136"></script>
+  <script src="../assets/js/app.js?v=130"></script>
+  <script src="./script.js?v=107"></script>
 </body>
 
 </html>

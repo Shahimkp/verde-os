@@ -3,7 +3,7 @@
    Caching Strategy: Cache-First (static), Network-First (pages)
    ========================================================================== */
 
-const CACHE_VERSION = 'verde-os-v243';
+const CACHE_VERSION = 'verde-os-v289';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGES_CACHE = CACHE_VERSION + '-pages';
 const FONTS_CACHE = CACHE_VERSION + '-fonts';
@@ -114,45 +114,26 @@ self.addEventListener('message', function (event) {
   }
 });
 
-// ── Static assets to pre-cache on install ──
+// ── Critical shell & auth assets pre-cached on install (remaining assets cache on first use) ──
 const PRE_CACHE_ASSETS = [
-  // Design System CSS
   '/app/assets/css/global.css',
   '/app/assets/css/layout.css',
   '/app/assets/css/components.css',
   '/app/assets/css/modules.css',
   '/app/assets/css/design-system.css',
   '/app/assets/css/mobile.css',
-
-  // Core JS Framework
+  '/app/auth/auth.css',
+  '/app/auth/style.css',
+  '/app/assets/js/state.js',
   '/app/assets/js/app.js',
-  '/app/assets/js/components.js',
-  '/app/assets/js/navigation.js',
-  '/app/assets/js/wifi-attendance.js',
   '/app/assets/js/session.js',
   '/app/assets/js/services.js',
-  '/app/assets/js/state.js',
-  '/app/assets/js/mock-data.js',
-  '/app/assets/js/modal.js',
-  '/app/assets/js/models.js',
-  '/app/assets/js/permissions.js',
-  '/app/assets/js/toast.js',
-  '/app/assets/js/firebase/config.js',
-  '/app/assets/js/firebase/service.js',
   '/app/assets/js/supabase/supabase.js',
   '/app/assets/js/supabase/config.js',
-  '/app/assets/js/supabase/service.js',
-
-  // PWA Icons (v2)
+  '/app/assets/icons/icon-96-v2.png',
   '/app/assets/icons/icon-192-v2.png',
-  '/app/assets/icons/icon-512-v2.png',
   '/app/assets/icons/favicon-32-v2.png',
-  '/app/assets/icons/apple-touch-icon-v2.png',
-  '/app/assets/icons/icon-192.png',
-  '/app/assets/icons/icon-512.png',
-  '/app/assets/icons/apple-touch-icon.png',
-
-  // Manifest
+  '/app/auth/index.html',
   '/app/manifest.json'
 ];
 
@@ -162,7 +143,7 @@ const APP_PAGES = [
   '/app/dashboard/index.html',
   '/app/my-work/index.html',
   '/app/crm/index.html',
-  '/app/cold-mail/index.html',
+  '/app/mail/index.html',
   '/app/projects/index.html',
   '/app/tasks/index.html',
   '/app/team/index.html',
@@ -227,15 +208,25 @@ self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(STATIC_CACHE)
       .then(function (cache) {
-        console.log('[VERDE OS SW] Pre-caching static assets');
-        // Use addAll with individual error handling so one failure doesn't block all
-        return Promise.allSettled(
-          PRE_CACHE_ASSETS.map(function (url) {
-            return cache.add(url).catch(function (err) {
-              console.warn('[VERDE OS SW] Failed to cache: ' + url, err);
+        console.log('[VERDE OS SW] Pre-caching core shell assets');
+        // Pre-cache in small batches without short timeout cancellation
+        var chain = Promise.resolve();
+        for (var i = 0; i < PRE_CACHE_ASSETS.length; i += 6) {
+          (function (chunk) {
+            chain = chain.then(function () {
+              return Promise.allSettled(
+                chunk.map(function (url) {
+                  return fetch(url).then(function (res) {
+                    if (res && res.status === 200) return cache.put(url, res);
+                  }).catch(function (err) {
+                    console.warn('[VERDE OS SW] Failed to cache: ' + url, err);
+                  });
+                })
+              );
             });
-          })
-        );
+          })(PRE_CACHE_ASSETS.slice(i, i + 6));
+        }
+        return chain;
       })
       .then(function () {
         // Cache the offline fallback page
@@ -301,73 +292,87 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // ── Strategy 1: Google Fonts — Stale While Revalidate ──
+  // ── Strategy 1: Google Fonts — Stale While Revalidate (never return undefined) ──
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
       caches.open(FONTS_CACHE).then(function (cache) {
         return cache.match(request).then(function (cachedResponse) {
-          var fetchPromise = fetch(request).then(function (networkResponse) {
-            cache.put(request, networkResponse.clone());
+          var fetchPromise = fetchWithTimeout(request, 3500).then(function (networkResponse) {
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(request, networkResponse.clone());
+            }
             return networkResponse;
           }).catch(function () {
-            return cachedResponse;
+            return cachedResponse || new Response('', {
+              status: 200,
+              headers: { 'Content-Type': url.hostname === 'fonts.googleapis.com' ? 'text/css' : 'application/octet-stream' }
+            });
           });
           return cachedResponse || fetchPromise;
         });
+      }).catch(function () {
+        return new Response('', { status: 200, headers: { 'Content-Type': 'text/css' } });
       })
     );
     return;
   }
 
-  // ── Strategy 2a: Versioned External CDN Scripts (gstatic / jsdelivr) — Cache-First ──
+  // ── Strategy 2a: Versioned External CDN Scripts (gstatic / jsdelivr) — Cache-First with safe fallback ──
+  // ── Strategy 2a: Versioned External CDN Scripts (gstatic / jsdelivr) — Cache-First without killing slow fetches ──
   if (url.hostname === 'www.gstatic.com' || url.hostname === 'cdn.jsdelivr.net') {
     event.respondWith(
       caches.open(STATIC_CACHE).then(function (cache) {
         return cache.match(request).then(function (cachedResponse) {
           if (cachedResponse) return cachedResponse;
-          return fetchWithTimeout(request, 6000).then(function (networkResponse) {
+          return fetch(request).then(function (networkResponse) {
             if (networkResponse && networkResponse.status === 200) {
               cache.put(request, networkResponse.clone());
             }
             return networkResponse;
+          }).catch(function () {
+            return cachedResponse || new Response('', { status: 504, statusText: 'CDN Offline' });
           });
         });
+      }).catch(function () {
+        return fetch(request);
       })
     );
     return;
   }
 
-  // ── Strategy 2b: Local Code Assets (JS, CSS) — Network-with-Timeout + Cache Fallback ──
-  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
+  // ── Strategy 2b: Same-origin Local Code Assets (JS, CSS) — Current-Version Stale-While-Revalidate ──
+  // Never kill uncached CSS/JS with a short timeout; let network complete cleanly so pages are never unstyled.
+  if (url.origin === self.location.origin && (url.pathname.endsWith('.js') || url.pathname.endsWith('.css'))) {
     event.respondWith(
-      caches.match(request).then(function (cachedResponse) {
-        var netPromise = fetch(request).then(function (networkResponse) {
-          if (networkResponse && networkResponse.status === 200) {
-            var responseClone = networkResponse.clone();
-            caches.open(STATIC_CACHE).then(function (cache) {
-              cache.put(request, responseClone);
+      caches.match(request).then(function (exactCached) {
+        return (exactCached ? Promise.resolve(exactCached) : caches.match(request, { ignoreSearch: true }))
+          .then(function (cachedResponse) {
+            var netPromise = fetch(request).then(function (networkResponse) {
+              if (networkResponse && networkResponse.status === 200) {
+                var responseClone = networkResponse.clone();
+                caches.open(STATIC_CACHE).then(function (cache) {
+                  cache.put(request, responseClone);
+                });
+              }
+              return networkResponse;
             });
-          }
-          return networkResponse;
-        });
-        if (!cachedResponse) {
-          return netPromise;
-        }
-        return Promise.race([
-          netPromise,
-          new Promise(function (resolve) {
-            setTimeout(function () { resolve(cachedResponse); }, 2000);
-          })
-        ]).catch(function () {
-          return cachedResponse;
-        });
+            if (cachedResponse) {
+              netPromise.catch(function () { });
+              return cachedResponse;
+            }
+            return netPromise.catch(function () {
+              return new Response('', { status: 504, statusText: 'Asset Offline' });
+            });
+          });
+      }).catch(function () {
+        return fetch(request);
       })
     );
     return;
   }
 
-  // ── Strategy 2c: Media/Asset files (images, icons) — Cache First ──
-  if (isStaticAsset(url.pathname)) {
+  // ── Strategy 2c: Same-origin Media/Asset files (images, icons) — Cache First without short timeout kills ──
+  if (url.origin === self.location.origin && isStaticAsset(url.pathname)) {
     event.respondWith(
       caches.match(request).then(function (cachedResponse) {
         if (cachedResponse) {
@@ -381,38 +386,48 @@ self.addEventListener('fetch', function (event) {
             });
           }
           return networkResponse;
+        }).catch(function () {
+          return new Response('', { status: 404, statusText: 'Asset Unavailable' });
         });
       })
     );
     return;
   }
 
-  // ── Strategy 3: HTML Pages — Network-with-Timeout + Cache/Offline Fallback ──
-  if (request.headers.get('accept') && request.headers.get('accept').includes('text/html')) {
+  // ── Strategy 3: Same-origin HTML / Navigation Pages — Stale-While-Revalidate or Network with Offline Fallback ──
+  var acceptHeader = request.headers.get('accept') || '';
+  if (url.origin === self.location.origin && (request.mode === 'navigate' || acceptHeader.includes('text/html'))) {
     event.respondWith(
-      caches.match(request).then(function (cachedResponse) {
-        var netPromise = fetch(request).then(function (networkResponse) {
-          if (networkResponse && networkResponse.status === 200) {
-            var responseClone = networkResponse.clone();
-            caches.open(PAGES_CACHE).then(function (cache) {
-              cache.put(request, responseClone);
+      caches.match(request).then(function (exactCached) {
+        return (exactCached ? Promise.resolve(exactCached) : caches.match(request, { ignoreSearch: true }))
+          .then(function (cachedResponse) {
+            var netPromise = fetch(request).then(function (networkResponse) {
+              if (networkResponse && networkResponse.status === 200) {
+                var responseClone = networkResponse.clone();
+                caches.open(PAGES_CACHE).then(function (cache) {
+                  cache.put(request, responseClone);
+                });
+              }
+              return networkResponse;
             });
-          }
-          return networkResponse;
-        });
-        if (!cachedResponse) {
-          return netPromise.catch(function () {
-            return caches.match('/app/offline.html');
+
+            var offlineFallback = function () {
+              if (cachedResponse) return cachedResponse;
+              return caches.match('/app/offline.html').then(function (off) {
+                return off || new Response(OFFLINE_PAGE, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+              });
+            };
+
+            if (!cachedResponse) {
+              return netPromise.catch(offlineFallback);
+            }
+
+            // Cached response in this CACHE_VERSION is current; return immediately and revalidate in background
+            netPromise.catch(function () { });
+            return cachedResponse;
           });
-        }
-        return Promise.race([
-          netPromise,
-          new Promise(function (resolve) {
-            setTimeout(function () { resolve(cachedResponse); }, 2500);
-          })
-        ]).catch(function () {
-          return cachedResponse || caches.match('/app/offline.html');
-        });
+      }).catch(function () {
+        return new Response(OFFLINE_PAGE, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       })
     );
     return;

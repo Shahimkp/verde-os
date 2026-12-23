@@ -596,8 +596,50 @@
         return mockAsyncResponse(this._getStorage());
       },
 
+      _isEventEnabled: function (title, options) {
+        try {
+          var raw = localStorage.getItem('verde_admin_notifications');
+          if (!raw) return true;
+          var cfg = JSON.parse(raw);
+          var events = cfg && Array.isArray(cfg.events) ? cfg.events : null;
+          if (!events || !events.length) return true;
+
+          var t = String((options && options.eventName) || title || '').trim();
+          var tl = t.toLowerCase();
+          var canonical = tl;
+          if (tl === 'new task created') canonical = 'task created';
+          else if (tl === 'task updated') canonical = 'task edited / updated';
+          else if (tl === 'task status updated') canonical = 'task status changed';
+          else if (tl === 'subtask completed' || tl === 'subtask reopened') canonical = 'subtask completed / reopened';
+          else if (tl === 'new comment') canonical = 'task comment added';
+          else if (tl === 'attachment uploaded') canonical = 'task attachment uploaded';
+          else if (tl.indexOf('mail reply:') === 0) canonical = 'mail reply received';
+          else if (tl.indexOf('new email:') === 0) canonical = 'new inbound email';
+          else if (tl === 'file uploaded') canonical = 'project file uploaded';
+          else if (tl === 'member updated') canonical = 'team member updated';
+          else if (tl === 'member removed') canonical = 'team member removed';
+          else if (tl === 'leave requested' || tl === 'leave request updated') canonical = 'leave request';
+          else if (tl === 'payment received' || tl === 'invoice paid') canonical = 'invoice paid / payment received';
+          else if (tl === 'expense recorded') canonical = 'expense added';
+          else if (options && options.type === 'chat') canonical = 'team chat message';
+
+          for (var i = 0; i < events.length; i++) {
+            var evName = String(events[i].name || '').trim().toLowerCase();
+            if (evName === canonical || evName === tl) {
+              return Boolean(events[i].enabled);
+            }
+          }
+          return true;
+        } catch (e) {
+          return true;
+        }
+      },
+
       addNotification: function (title, desc, options) {
         options = options || {};
+        if (!this._isEventEnabled(title, options)) {
+          return mockAsyncResponse(null);
+        }
         var list = this._getStorage();
         var newNotif = {
           id: options.id || ('NOTIF-' + Date.now() + '-' + Math.floor(Math.random() * 1000)),
@@ -940,6 +982,9 @@
             if (typeof window.verdeSupabaseUpsert === 'function') {
               window.verdeSupabaseUpsert('crm_partners', list[i]).catch(function () { });
             }
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Partner Updated', list[i].company + ' details updated', { type: 'crm', soundType: 'chime', url: '/app/crm/index.html' });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -1003,6 +1048,13 @@
         if (typeof window.verdeSupabaseUpsert === 'function') {
           window.verdeSupabaseUpsert('crm_leads', newLead).catch(function () { });
         }
+        if (window.VerdeServices.Notifications) {
+          window.VerdeServices.Notifications.addNotification('New Lead', (newLead.company || newLead.name) + ' (' + (newLead.source || 'CRM') + ')', {
+            type: 'crm',
+            soundType: 'chime',
+            url: '/app/crm/index.html'
+          });
+        }
         if (window.VerdeToast) window.VerdeToast.success('Lead Created');
         return mockAsyncResponse(newLead);
       },
@@ -1034,6 +1086,13 @@
             if (typeof window.verdeSupabaseUpsert === 'function') {
               window.verdeSupabaseUpsert('crm_leads', list[i]).catch(function () { });
             }
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Lead Updated', (list[i].company || list[i].name) + (statusChanged ? (' moved to ' + list[i].status) : ' updated'), {
+                type: 'crm',
+                soundType: 'chime',
+                url: '/app/crm/index.html'
+              });
+            }
             return mockAsyncResponse(list[i]);
           }
         }
@@ -1041,15 +1100,31 @@
       },
 
       deleteLead: function (id) {
+        try {
+          var delIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]');
+          if (!Array.isArray(delIds)) delIds = [];
+          if (delIds.indexOf(String(id)) === -1) {
+            delIds.push(String(id));
+            localStorage.setItem('verde_deleted_ids', JSON.stringify(delIds.slice(-500)));
+          }
+        } catch (e) { }
         var list = this._getLeadsStorage();
         for (var i = 0; i < list.length; i++) {
           if (list[i].id === id) {
             list[i].isDeleted = true;
+            list[i].lifecycle = 'Deleted';
             list[i].updatedAt = new Date().toISOString();
             list[i].lastModifiedTimestamp = Date.now();
             this._saveLeads(list);
             if (typeof window.verdeSupabaseDelete === 'function') {
               window.verdeSupabaseDelete('crm_leads', id).catch(function () { });
+            }
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification('Lead Deleted', (list[i].company || list[i].name || 'Lead') + ' was deleted', {
+                type: 'crm',
+                soundType: 'warning',
+                url: '/app/crm/index.html'
+              });
             }
             return mockAsyncResponse({ success: true });
           }
@@ -1092,6 +1167,13 @@
               clientId: client.id,
               activities: newActivities
             }).then(function () {
+              if (window.VerdeServices.Notifications) {
+                window.VerdeServices.Notifications.addNotification('Lead Converted to Client', (client.company || lead.name) + ' converted to Active Client', {
+                  type: 'crm',
+                  soundType: 'success',
+                  url: '/app/crm/index.html'
+                });
+              }
               if (window.VerdeToast) window.VerdeToast.success('Lead Converted to Client!');
               return { lead: lead, client: client };
             });
@@ -1138,6 +1220,13 @@
         this._saveClients(list);
         if (typeof window.verdeSupabaseUpsert === 'function') {
           window.verdeSupabaseUpsert('crm_clients', newClient).catch(function () { });
+        }
+        if (window.VerdeServices.Notifications) {
+          window.VerdeServices.Notifications.addNotification('Client Created', (newClient.company || newClient.contactPerson) + ' added to Clients', {
+            type: 'crm',
+            soundType: 'success',
+            url: '/app/crm/index.html'
+          });
         }
         return mockAsyncResponse(newClient);
       },
@@ -1376,6 +1465,13 @@
             targetName: newProj.name
           });
         }
+        if (window.VerdeServices.Notifications) {
+          window.VerdeServices.Notifications.addNotification('Project Created', '"' + newProj.name + '" created by ' + (getCurrentUserName() || 'Member'), {
+            type: 'project',
+            soundType: 'success',
+            url: '/app/projects/index.html'
+          });
+        }
 
         return mockAsyncResponse(newProj);
       },
@@ -1416,6 +1512,13 @@
                 description: (getCurrentUserName() || 'Member') + ' updated project "' + list[i].name + '"' + (statusChanged ? (' to ' + list[i].status) : ''),
                 targetId: list[i].id,
                 targetName: list[i].name
+              });
+            }
+            if (window.VerdeServices.Notifications) {
+              window.VerdeServices.Notifications.addNotification(statusChanged ? 'Project Status Updated' : 'Project Updated', '"' + list[i].name + '" updated' + (statusChanged ? (' to ' + list[i].status) : ''), {
+                type: 'project',
+                soundType: 'chime',
+                url: '/app/projects/index.html'
               });
             }
 
@@ -1711,6 +1814,14 @@
               date: now.toISOString(),
               user: 'System'
             });
+            modified = true;
+            if (typeof window.verdeSupabaseUpsert === 'function') {
+              window.verdeSupabaseUpsert('tasks', t).catch(function () {});
+            }
+          } else if (t.status === 'Failed to Deliver' && datePart && datePart >= todayIso && !isExpired) {
+            t.status = 'To Do';
+            t.updatedAt = now.toISOString();
+            t.lastModifiedTimestamp = Date.now();
             modified = true;
             if (typeof window.verdeSupabaseUpsert === 'function') {
               window.verdeSupabaseUpsert('tasks', t).catch(function () {});
@@ -2099,6 +2210,12 @@
             var targetTask = list[i];
             var oldStatus = targetTask.status;
             var newStatus = data.status || oldStatus;
+            var nextDuePart = String(data.dueDate !== undefined ? data.dueDate : (targetTask.dueDate || '')).split('T')[0].trim();
+            var todayIsoU = this._getLocalDateString(new Date());
+            if ((oldStatus === 'Failed to Deliver' || oldStatus === 'Backlog') && newStatus === oldStatus && nextDuePart && /^\d{4}-\d{2}-\d{2}$/.test(nextDuePart) && nextDuePart >= todayIsoU) {
+              newStatus = 'To Do';
+              data.status = 'To Do';
+            }
 
             // SMART STATUS: Prevent moving blocked tasks to Completed
             if (newStatus === 'Completed' && oldStatus !== 'Completed') {

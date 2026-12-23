@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="../assets/css/global.css?v=130" />
-  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=129" />
   <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
   <link rel="stylesheet" href="./style.css?v=95" />
@@ -97,22 +97,22 @@
                   </svg>
                 </button>
                 <div class="dropdown-menu" id="top-deadline-menu"
-                  style="display:none; position:absolute; top:calc(100% + 8px); right:0; min-width:210px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg); padding:6px; z-index:110;">
-                  <button type="button" class="sort-option board-deadline-option active" data-deadline="All"
+                  style="display:none; position:absolute; top:calc(100% + 8px); right:0; min-width:210px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg); padding:6px; z-index:300;">
+                  <button type="button" class="board-deadline-option active" data-deadline="All"
                     style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">Deadline: All</button>
-                  <button type="button" class="sort-option board-deadline-option" data-deadline="SoonestFirst"
+                  <button type="button" class="board-deadline-option" data-deadline="SoonestFirst"
                     style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">Sort: Soonest Deadline</button>
-                  <button type="button" class="sort-option board-deadline-option" data-deadline="Today"
+                  <button type="button" class="board-deadline-option" data-deadline="Today"
                     style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">Due Today</button>
-                  <button type="button" class="sort-option board-deadline-option" data-deadline="2Days"
+                  <button type="button" class="board-deadline-option" data-deadline="2Days"
                     style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">Within 2 Days</button>
-                  <button type="button" class="sort-option board-deadline-option" data-deadline="ThisWeek"
+                  <button type="button" class="board-deadline-option" data-deadline="ThisWeek"
                     style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">This Week</button>
-                  <button type="button" class="sort-option board-deadline-option" data-deadline="ThisMonth"
+                  <button type="button" class="board-deadline-option" data-deadline="ThisMonth"
                     style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">This Month</button>
-                  <button type="button" class="sort-option board-deadline-option" data-deadline="Overdue"
+                  <button type="button" class="board-deadline-option" data-deadline="Overdue"
                     style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--danger);">Overdue (Past Due)</button>
-                  <button type="button" class="sort-option board-deadline-option" data-deadline="NoDate"
+                  <button type="button" class="board-deadline-option" data-deadline="NoDate"
                     style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-3);">No Due Date</button>
                 </div>
               </div>
@@ -645,29 +645,29 @@
                     </svg>
                   </button>
                   <div class="dropdown-menu" id="board-deadline-menu"
-                    style="display:none; position:absolute; top:calc(100% + 6px); right:0; min-width:210px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg); padding:6px; z-index:60;">
-                    <button type="button" class="sort-option board-deadline-option active" data-deadline="All"
+                    style="display:none; position:absolute; top:calc(100% + 6px); right:0; min-width:210px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg); padding:6px; z-index:300;">
+                    <button type="button" class="board-deadline-option active" data-deadline="All"
                       style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">Deadline:
                       All</button>
-                    <button type="button" class="sort-option board-deadline-option" data-deadline="SoonestFirst"
+                    <button type="button" class="board-deadline-option" data-deadline="SoonestFirst"
                       style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">Sort:
                       Soonest Deadline</button>
-                    <button type="button" class="sort-option board-deadline-option" data-deadline="Today"
+                    <button type="button" class="board-deadline-option" data-deadline="Today"
                       style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">Due
                       Today</button>
-                    <button type="button" class="sort-option board-deadline-option" data-deadline="2Days"
+                    <button type="button" class="board-deadline-option" data-deadline="2Days"
                       style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">Within
                       2 Days</button>
-                    <button type="button" class="sort-option board-deadline-option" data-deadline="ThisWeek"
+                    <button type="button" class="board-deadline-option" data-deadline="ThisWeek"
                       style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">This
                       Week</button>
-                    <button type="button" class="sort-option board-deadline-option" data-deadline="ThisMonth"
+                    <button type="button" class="board-deadline-option" data-deadline="ThisMonth"
                       style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-1);">This
                       Month</button>
-                    <button type="button" class="sort-option board-deadline-option" data-deadline="Overdue"
+                    <button type="button" class="board-deadline-option" data-deadline="Overdue"
                       style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--danger);">Overdue
                       (Past Due)</button>
-                    <button type="button" class="sort-option board-deadline-option" data-deadline="NoDate"
+                    <button type="button" class="board-deadline-option" data-deadline="NoDate"
                       style="width:100%; text-align:left; padding:7px 10px; border:none; background:none; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text-3);">No
                       Due Date</button>
                   </div>
@@ -984,25 +984,25 @@
 
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
-  <script src="../assets/js/state.js"></script>
+  <script src="../assets/js/state.js?v=2"></script>
   <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js"></script>
   <script src="../assets/js/supabase/supabase.js?v=115"></script>
   <script src="../assets/js/supabase/config.js?v=115"></script>
-  <script src="../assets/js/supabase/service.js?v=143"></script>
+  <script src="../assets/js/supabase/service.js?v=152"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="../assets/js/firebase/config.js?v=110"></script>
   <script src="../assets/js/firebase/service.js?v=115"></script>
-  <script src="../assets/js/services.js?v=131"></script>
-  <script src="../assets/js/session.js?v=137"></script>
-  <script src="../assets/js/components.js?v=138"></script>
-  <script src="../assets/js/navigation.js?v=132"></script>
-  <script src="../assets/js/wifi-attendance.js?v=123"></script>
-  <script src="../assets/js/app.js?v=129"></script>
-  <script src="script.js?v=153"></script>
+  <script src="../assets/js/services.js?v=137"></script>
+  <script src="../assets/js/session.js?v=139"></script>
+  <script src="../assets/js/components.js?v=142"></script>
+  <script src="../assets/js/navigation.js?v=136"></script>
+  <script src="../assets/js/wifi-attendance.js?v=124"></script>
+  <script src="../assets/js/app.js?v=130"></script>
+  <script src="script.js?v=161"></script>
 </body>
 
 </html>

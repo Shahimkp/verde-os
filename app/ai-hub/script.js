@@ -797,4 +797,13 @@
   loadStorage();
   window.switchAiTab('dashboard');
 
+  window.addEventListener('verde:supabase-ready', function () {
+    if (!document.getElementById('ai-global-search')) return;
+    loadStorage();
+    renderPrompts();
+    renderHistory();
+    renderDocuments();
+    renderWorkflows();
+  });
+
 })();

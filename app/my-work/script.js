@@ -204,8 +204,17 @@
         (tasks || []).forEach(t => {
           if (t.status !== 'Archived' && isMyTask(t)) {
             const dueToday = isDueToday(t);
-            if (t.status === 'Completed') {
-              const compDate = t.completedAt ? String(t.completedAt).split('T')[0] : '';
+            if (t.status === 'Completed' || t.status === 'Done') {
+              const rawComp = t.completedAt || t.updatedAt;
+              let compDate = '';
+              if (rawComp) {
+                const cd = new Date(rawComp);
+                if (!isNaN(cd.getTime())) {
+                  compDate = cd.getFullYear() + '-' + String(cd.getMonth() + 1).padStart(2, '0') + '-' + String(cd.getDate()).padStart(2, '0');
+                } else {
+                  compDate = String(rawComp).split('T')[0];
+                }
+              }
               if (compDate === todayIso) {
                 completedTodayCount++;
               }
@@ -815,7 +824,10 @@
       const submitBtn = document.getElementById('btn-submit-add-work');
 
       function closeModal() {
-        if (modal) modal.style.display = 'none';
+        if (modal) {
+          modal.classList.remove('active');
+          modal.style.display = 'none';
+        }
       }
 
       function populateProjects() {
@@ -841,6 +853,7 @@
           if (notesInp) notesInp.value = '';
           populateProjects();
           modal.style.display = 'flex';
+          modal.classList.add('active');
           if (titleInp) setTimeout(() => titleInp.focus(), 50);
         });
       }
@@ -867,42 +880,51 @@
             submitBtn.textContent = 'Saving...';
           }
 
-          const now = new Date();
-          const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-          const { ids, names, primaryName } = resolveUserIdentities();
-          const primaryId = ids[0] || 'EMP-001';
-          const projId = projSel ? projSel.value : '';
-          const projName = (projSel && projSel.selectedOptions[0] && projId) ? projSel.selectedOptions[0].textContent : '';
+          try {
+            const now = new Date();
+            const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            const u = (window.VERDE_SESSION && window.VERDE_SESSION.getUser && window.VERDE_SESSION.getUser()) || currentUser || {};
+            const primaryName = u.name || u.email || 'Member';
+            const primaryId = u.employeeId || u.id || u.userId || 'EMP-001';
+            const projId = projSel ? projSel.value : '';
+            const projName = (projSel && projSel.selectedOptions[0] && projId) ? projSel.selectedOptions[0].textContent : '';
 
-          window.VerdeServices.Tasks.createTask({
-            title: title,
-            description: notesInp ? notesInp.value.trim() : '',
-            projectId: projId || null,
-            project: projName,
-            assigneeId: primaryId,
-            assignee: primaryName || names[0] || 'Member',
-            status: 'Completed',
-            priority: 'Medium',
-            dueDate: todayIso,
-            estimatedHours: parseFloat(hoursInp ? hoursInp.value : 0) || 0,
-            tags: ['__additional_task'],
-            completedAt: now.toISOString(),
-            completedBy: primaryName || 'Member'
-          }).then(function () {
-            if (submitBtn) {
-              submitBtn.disabled = false;
-              submitBtn.textContent = 'Mark as Done';
-            }
-            closeModal();
-            if (window.VerdeToast) window.VerdeToast.success('Additional work logged as done!');
-            updateMyWorkDashboard();
-          }).catch(function (err) {
+            window.VerdeServices.Tasks.createTask({
+              title: title,
+              description: notesInp ? notesInp.value.trim() : '',
+              projectId: projId || null,
+              project: projName,
+              assigneeId: primaryId,
+              assignee: primaryName,
+              status: 'Completed',
+              priority: 'Medium',
+              dueDate: todayIso,
+              estimatedHours: parseFloat(hoursInp ? hoursInp.value : 0) || 0,
+              tags: ['__additional_task'],
+              completedAt: now.toISOString(),
+              completedBy: primaryName
+            }).then(function () {
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Mark as Done';
+              }
+              closeModal();
+              if (window.VerdeToast) window.VerdeToast.success('Additional work logged as done!');
+              updateMyWorkDashboard();
+            }).catch(function (err) {
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Mark as Done';
+              }
+              if (window.VerdeToast) window.VerdeToast.error((err && err.message) || 'Could not log additional work.');
+            });
+          } catch (err) {
             if (submitBtn) {
               submitBtn.disabled = false;
               submitBtn.textContent = 'Mark as Done';
             }
             if (window.VerdeToast) window.VerdeToast.error((err && err.message) || 'Could not log additional work.');
-          });
+          }
         });
       }
     })();

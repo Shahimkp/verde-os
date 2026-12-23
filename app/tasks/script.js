@@ -64,6 +64,40 @@
     });
   }
   let currentBoardDeadlineFilter = 'All'; // 'All' | 'SoonestFirst' | 'Today' | '2Days' | 'ThisWeek' | 'ThisMonth' | 'Overdue' | 'NoDate'
+
+  function syncDeadlineFilterButtons(labelText) {
+    const btnBoardDeadline = document.getElementById('btn-board-deadline-toggle');
+    const lblBoardDeadline = document.getElementById('board-deadline-label');
+    const btnTopDeadline = document.getElementById('btn-top-deadline-toggle');
+    const lblTopDeadline = document.getElementById('top-deadline-label');
+    const defaultLabels = {
+      'All': 'Deadline: All',
+      'SoonestFirst': 'Sort: Soonest Deadline',
+      'Today': 'Due Today',
+      '2Days': 'Within 2 Days',
+      'ThisWeek': 'This Week',
+      'ThisMonth': 'This Month',
+      'Overdue': 'Overdue (Past Due)',
+      'NoDate': 'No Due Date'
+    };
+    const resolvedLabel = labelText || defaultLabels[currentBoardDeadlineFilter] || 'Deadline: All';
+    const isAct = currentBoardDeadlineFilter !== 'All';
+    [
+      { btn: btnBoardDeadline, lbl: lblBoardDeadline },
+      { btn: btnTopDeadline, lbl: lblTopDeadline }
+    ].forEach(pair => {
+      if (pair.lbl) pair.lbl.textContent = resolvedLabel;
+      if (pair.btn) {
+        pair.btn.style.borderColor = isAct ? 'var(--primary)' : 'var(--border)';
+        pair.btn.style.color = isAct ? 'var(--primary)' : '';
+      }
+    });
+    document.querySelectorAll('.board-deadline-option').forEach(o => {
+      const match = (o.getAttribute('data-deadline') || 'All') === currentBoardDeadlineFilter;
+      o.classList.toggle('active', match);
+      o.style.background = match ? 'var(--bg-2)' : 'transparent';
+    });
+  }
   let activeFieldDashboardFilter = 'All'; // 'All' | Field name | 'Uncategorized'
   let activeFieldDashboardAssigneeFilter = 'All'; // 'All' | assignee display name | 'Unassigned'
   let taskFieldsTaskSort = 'default'; // 'default' | 'alpha_asc' | 'alpha_desc' | 'num_asc' | 'num_desc' | 'latest_update' | 'date_asc' | 'date_desc'
@@ -329,7 +363,8 @@
   }
 
   function isLastDayDueTask(t, todayStr) {
-    if (!t || !isPendingStatus(t) || t.status === 'Backlog') return false;
+    if (!t || !isPendingStatus(t)) return false;
+    if (t.status === 'Backlog') return true;
     const dueYMD = extractLocalYMD(t.dueDate);
     return !!(dueYMD && dueYMD < todayStr);
   }
@@ -1097,6 +1132,26 @@
     return false;
   }
 
+  function getTaskCompletedYMD(t) {
+    if (!t) return '';
+    const direct = extractLocalYMD(t.completedAt);
+    if (direct) return direct;
+    if (t.status === 'Completed' || t.status === 'Done') {
+      if (Array.isArray(t.timeline)) {
+        for (let i = 0; i < t.timeline.length; i++) {
+          const ev = t.timeline[i];
+          if (ev && ev.action === 'Status Changed' && /completed|done/i.test(String(ev.details || ''))) {
+            const tlDate = extractLocalYMD(ev.date);
+            if (tlDate) return tlDate;
+          }
+        }
+      }
+      const upd = extractLocalYMD(t.updatedAt);
+      if (upd) return upd;
+    }
+    return '';
+  }
+
   // ── WORKLOAD & SUMMARY TABLES ──
   function filterTasksByTimeframe(taskList, activeTimeframe) {
     if (!activeTimeframe || activeTimeframe === 'All') return taskList;
@@ -1130,9 +1185,9 @@
       const due = extractLocalYMD(t.dueDate);
       const created = extractLocalYMD(t.createdAt);
       const updated = extractLocalYMD(t.updatedAt);
-      const comp = extractLocalYMD(t.completedAt);
-      const refDate = due || updated || created;
+      const comp = getTaskCompletedYMD(t);
       const isOpen = isPendingStatus(t);
+      const refDate = !isOpen ? (comp || updated || due || created) : (due || updated || created);
 
       if (activeTimeframe === 'Daily') {
         return (due === todayStr) ||
@@ -1870,17 +1925,7 @@
       filtered = filterTasksByTimeframe(filtered, activeTimeframe);
 
       if (fBlocked) {
-        filtered = filtered.filter(t => {
-          if (t.status === 'Completed') return false;
-          let isBl = false;
-          if (t.dependencies && t.dependencies.length > 0) {
-            t.dependencies.forEach(depId => {
-              const depT = tasks.find(tx => tx.id === depId);
-              if (depT && depT.status !== 'Completed') isBl = true;
-            });
-          }
-          return isBl;
-        });
+        filtered = filtered.filter(t => isTaskBlocked(t, tasks));
       }
 
       // 1b. MY TASKS FILTER
@@ -1998,13 +2043,14 @@
       if (sortLabelEl) {
         sortLabelEl.textContent = 'Sort: ' + currentSort;
       }
-      document.querySelectorAll('.sort-option').forEach(opt => {
+      document.querySelectorAll('#sort-dropdown-menu .sort-option').forEach(opt => {
         opt.classList.toggle('active', opt.getAttribute('data-sort') === currentSort);
       });
+      syncDeadlineFilterButtons();
 
       // 4. Update KPI Analytics
       let total = filtered.length;
-      let completed = filtered.filter(t => t.status === 'Completed').length;
+      let completed = filtered.filter(t => t.status === 'Completed' || t.status === 'Done').length;
       let pending = filtered.filter(t => t.status !== 'Completed' && t.status !== 'Done' && t.status !== 'Archived').length;
       let inprog = filtered.filter(t => t.status === 'In Progress').length;
       let overdue = filtered.filter(t => isTaskOverdue(t)).length;
@@ -2014,7 +2060,7 @@
         extractLocalYMD(t.dueDate) === todayKpiStr
       );
       let deadlineToday = deadlineTodayTasks.length;
-      let lastDayDueTasks = getLastDaysOverdueTasks(tasks);
+      let lastDayDueTasks = getLastDaysOverdueTasks(preTimeframeList);
       let lastDayDue = lastDayDueTasks.length;
       let blockedTasks = filtered.filter(t => isTaskBlocked(t, tasks));
       let blocked = blockedTasks.length;
@@ -2032,15 +2078,17 @@
         if (blockedTasks.length > 0) {
           const blockedNames = [];
           blockedTasks.forEach(bt => {
-            let rawName = bt.assignee || bt.assigneeName || bt.assignedTo || '';
-            if ((!rawName || rawName === 'Unassigned') && Array.isArray(bt.dependencies)) {
-              const dep = tasks.find(tx => bt.dependencies.includes(tx.id) && tx.status !== 'Completed');
-              if (dep) rawName = dep.assignee || dep.assigneeName || '';
-            }
-            const cleanFirst = String(rawName || '').trim().split(/\s+/)[0];
-            if (cleanFirst && cleanFirst.toLowerCase() !== 'unassigned' && !blockedNames.includes(cleanFirst)) {
-              blockedNames.push(cleanFirst);
-            }
+            if (!Array.isArray(bt.dependencies)) return;
+            bt.dependencies.forEach(depId => {
+              if (!depId || depId === bt.id) return;
+              const dep = tasks.find(tx => tx.id === depId && !tx.isDeleted && tx.status !== 'Completed' && tx.status !== 'Done');
+              if (!dep) return;
+              const rawName = dep.assignee || dep.assigneeName || dep.assignedTo || '';
+              const cleanFirst = String(rawName || '').trim().split(/\s+/)[0];
+              if (cleanFirst && cleanFirst.toLowerCase() !== 'unassigned' && !blockedNames.includes(cleanFirst)) {
+                blockedNames.push(cleanFirst);
+              }
+            });
           });
           if (blockedNames.length > 0) {
             const label = blockedNames.length <= 2
@@ -4295,67 +4343,59 @@
       });
     }
 
-    // Deadline Filter / Sort Dropdowns (Top Toolbar + Task Board synced)
-    const btnBoardDeadline = document.getElementById('btn-board-deadline-toggle');
-    const menuBoardDeadline = document.getElementById('board-deadline-menu');
-    const lblBoardDeadline = document.getElementById('board-deadline-label');
-    const btnTopDeadline = document.getElementById('btn-top-deadline-toggle');
-    const menuTopDeadline = document.getElementById('top-deadline-menu');
-    const lblTopDeadline = document.getElementById('top-deadline-label');
+    function closeAllTaskToolbarDropdowns(exceptId) {
+      ['timeframe-dropdown-menu', 'sort-dropdown-menu', 'member-dropdown-menu', 'export-menu'].forEach(function (id) {
+        if (id === exceptId) return;
+        var el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+      });
+      ['board-deadline-menu', 'top-deadline-menu'].forEach(function (id) {
+        if (id === exceptId) return;
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+    }
+    window._closeTaskToolbarDropdowns = closeAllTaskToolbarDropdowns;
 
-    function syncDeadlineFilterButtons(labelText) {
-      const isAct = currentBoardDeadlineFilter !== 'All';
-      [
-        { btn: btnBoardDeadline, lbl: lblBoardDeadline },
-        { btn: btnTopDeadline, lbl: lblTopDeadline }
-      ].forEach(pair => {
-        if (pair.lbl && labelText) pair.lbl.textContent = labelText;
-        if (pair.btn) {
-          pair.btn.style.borderColor = isAct ? 'var(--primary)' : 'var(--border)';
-          pair.btn.style.color = isAct ? 'var(--primary)' : '';
-        }
-      });
-    }
-
-    if (btnBoardDeadline && menuBoardDeadline && !btnBoardDeadline._boundDeadline) {
-      btnBoardDeadline._boundDeadline = true;
-      btnBoardDeadline.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (menuTopDeadline) menuTopDeadline.style.display = 'none';
-        menuBoardDeadline.style.display = menuBoardDeadline.style.display === 'block' ? 'none' : 'block';
-      });
-    }
-    if (btnTopDeadline && menuTopDeadline && !btnTopDeadline._boundDeadline) {
-      btnTopDeadline._boundDeadline = true;
-      btnTopDeadline.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (menuBoardDeadline) menuBoardDeadline.style.display = 'none';
-        menuTopDeadline.style.display = menuTopDeadline.style.display === 'block' ? 'none' : 'block';
-      });
-    }
-    if (!window._verdeDeadlineOptionsBound) {
-      window._verdeDeadlineOptionsBound = true;
-      document.querySelectorAll('.board-deadline-option').forEach(opt => {
-        opt.addEventListener('click', function (e) {
-          e.stopPropagation();
-          currentBoardDeadlineFilter = this.getAttribute('data-deadline') || 'All';
-          if (menuBoardDeadline) menuBoardDeadline.style.display = 'none';
-          if (menuTopDeadline) menuTopDeadline.style.display = 'none';
-          document.querySelectorAll('.board-deadline-option').forEach(o => {
-            const match = (o.getAttribute('data-deadline') || 'All') === currentBoardDeadlineFilter;
-            o.classList.toggle('active', match);
-            o.style.background = match ? 'var(--bg-2)' : 'transparent';
-          });
-          syncDeadlineFilterButtons(this.textContent.trim());
-          renderTasks();
-        });
-      });
+    if (!window._verdeDeadlineDelegationBound) {
+      window._verdeDeadlineDelegationBound = true;
       document.addEventListener('click', function (e) {
-        if (menuBoardDeadline && menuBoardDeadline.style.display === 'block' && !e.target.closest('#board-deadline-container')) {
-          menuBoardDeadline.style.display = 'none';
+        const topToggle = e.target.closest('#btn-top-deadline-toggle');
+        const boardToggle = e.target.closest('#btn-board-deadline-toggle');
+        const optBtn = e.target.closest('.board-deadline-option');
+        const menuBoard = document.getElementById('board-deadline-menu');
+        const menuTop = document.getElementById('top-deadline-menu');
+        const closeAll = window._closeTaskToolbarDropdowns || function () {};
+
+        if (boardToggle && menuBoard) {
+          e.stopPropagation();
+          closeAll('board-deadline-menu');
+          menuBoard.style.display = menuBoard.style.display === 'block' ? 'none' : 'block';
+          return;
         }
-        if (menuTopDeadline && menuTopDeadline.style.display === 'block' && !e.target.closest('#top-deadline-container')) {
-          menuTopDeadline.style.display = 'none';
+        if (topToggle && menuTop) {
+          e.stopPropagation();
+          closeAll('top-deadline-menu');
+          menuTop.style.display = menuTop.style.display === 'block' ? 'none' : 'block';
+          return;
+        }
+        if (optBtn) {
+          e.stopPropagation();
+          currentBoardDeadlineFilter = optBtn.getAttribute('data-deadline') || 'All';
+          closeAll();
+          const lbl = optBtn.textContent.replace(/\s+/g, ' ').trim();
+          syncDeadlineFilterButtons(lbl);
+          if (window.VerdeToast) {
+            window.VerdeToast.success(currentBoardDeadlineFilter === 'All' ? 'Showing all deadlines' : lbl);
+          }
+          renderTasks();
+          return;
+        }
+        if (menuBoard && menuBoard.style.display === 'block' && !e.target.closest('#board-deadline-container')) {
+          menuBoard.style.display = 'none';
+        }
+        if (menuTop && menuTop.style.display === 'block' && !e.target.closest('#top-deadline-container')) {
+          menuTop.style.display = 'none';
         }
       });
     }
@@ -4369,9 +4409,7 @@
     if (btnTimeframeToggle && timeframeDropdown) {
       btnTimeframeToggle.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (sortDropdown) {
-          sortDropdown.classList.remove('active');
-        }
+        closeAllTaskToolbarDropdowns('timeframe-dropdown-menu');
         timeframeDropdown.classList.toggle('active');
       });
 
@@ -4426,13 +4464,12 @@
     if (btnSortToggle && sortDropdown) {
       btnSortToggle.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (timeframeDropdown) {
-          timeframeDropdown.classList.remove('active');
-        }
+        closeAllTaskToolbarDropdowns('sort-dropdown-menu');
         sortDropdown.classList.toggle('active');
       });
 
-      document.querySelectorAll('.sort-option').forEach(item => {
+      document.querySelectorAll('#sort-dropdown-menu .sort-option').forEach(item => {
+        if (item.classList.contains('board-deadline-option')) return;
         item.addEventListener('click', function (e) {
           e.stopPropagation();
           currentSort = this.getAttribute('data-sort') || 'Deadline';
@@ -4594,8 +4631,7 @@
     if (btnMemberToggle && memberDropdown) {
       btnMemberToggle.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (timeframeDropdown) timeframeDropdown.classList.remove('active');
-        if (sortDropdown) sortDropdown.classList.remove('active');
+        closeAllTaskToolbarDropdowns('member-dropdown-menu');
         const willOpen = !memberDropdown.classList.contains('active');
         memberDropdown.classList.toggle('active');
         if (willOpen) {
@@ -4645,31 +4681,45 @@
       });
     }
 
-    // Populate advanced filter dropdowns dynamically from mocks
-    if (window.VerdeServices && window.VerdeServices.Projects) {
-      loadProjects().then(projs => {
-        const fProj = document.getElementById('filter-project');
-        if (fProj) {
-          fProj.innerHTML = '<option value="All">All</option>';
-          (projs || []).forEach(p => fProj.innerHTML += `<option value="${p.id}">${p.name}</option>`);
-        }
-      });
+    function refreshTasksFiltersAndMembers() {
+      if (window.VerdeServices && window.VerdeServices.Projects) {
+        loadProjects().then(projs => {
+          const fProj = document.getElementById('filter-project');
+          if (fProj) {
+            const prevProj = fProj.value || 'All';
+            fProj.innerHTML = '<option value="All">All</option>';
+            (projs || []).forEach(p => {
+              fProj.innerHTML += `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`;
+            });
+            if (prevProj && Array.from(fProj.options).some(o => o.value === prevProj)) {
+              fProj.value = prevProj;
+            }
+          }
+        });
+      }
+      const fEmp = document.getElementById('filter-employee');
+      const memberListEl = document.getElementById('member-dropdown-list');
+      if ((fEmp || memberListEl) && window.VerdeServices && window.VerdeServices.Identity) {
+        window.VerdeServices.Identity.resolveUsers().then(members => {
+          cachedMemberItems = members || [];
+          if (fEmp) {
+            const prevEmp = fEmp.value || 'All';
+            fEmp.innerHTML = '<option value="All">All</option>';
+            cachedMemberItems.forEach(m => {
+              fEmp.innerHTML += `<option value="${escapeHtml(m.id)}">${escapeHtml(cleanMemberName(m))}</option>`;
+            });
+            if (prevEmp && Array.from(fEmp.options).some(o => o.value === prevEmp)) {
+              fEmp.value = prevEmp;
+            }
+          }
+          const searchInpVal = memberSearchInput ? memberSearchInput.value : '';
+          renderMemberDropdownList(searchInpVal);
+          syncMyTasksButtons();
+        });
+      }
     }
-    const fEmp = document.getElementById('filter-employee');
-    const memberListEl = document.getElementById('member-dropdown-list');
-    if ((fEmp || memberListEl) && window.VerdeServices && window.VerdeServices.Identity) {
-      window.VerdeServices.Identity.resolveUsers().then(members => {
-        cachedMemberItems = members || [];
-        if (fEmp) {
-          fEmp.innerHTML = '<option value="All">All</option>';
-          cachedMemberItems.forEach(m => {
-            fEmp.innerHTML += `<option value="${escapeHtml(m.id)}">${escapeHtml(cleanMemberName(m))}</option>`;
-          });
-        }
-        renderMemberDropdownList('');
-        syncMyTasksButtons();
-      });
-    }
+    window._verdeRefreshTasksFilters = refreshTasksFiltersAndMembers;
+    refreshTasksFiltersAndMembers();
 
     // Bind advanced filters changes
     document.querySelectorAll('.adv-filter, .adv-filter-check').forEach(el => {
@@ -4757,56 +4807,78 @@
       });
     }
 
-    // Dismiss export menu when clicking outside
+    // Dismiss export menu when clicking outside, and close sibling dropdowns when opening Export
     document.addEventListener('click', function (e) {
+      const exportBtn = e.target.closest('button[onclick*="export-menu"]');
+      if (exportBtn) {
+        closeAllTaskToolbarDropdowns('export-menu');
+        return;
+      }
       const exportMenu = document.getElementById('export-menu');
-      if (exportMenu && !e.target.closest('#export-menu') && !e.target.closest('button[onclick*="export-menu"]')) {
+      if (exportMenu && !e.target.closest('#export-menu')) {
         exportMenu.classList.remove('active');
       }
     });
 
-    // Listen for task updates across sync/recurrence
+    // Always point global refresh callback at the active Tasks instance (survives PJAX revisits)
+    window._verdeActiveTasksRefresh = function (includeFilters) {
+      if (!document.getElementById('kpi-total') && !document.querySelector('.task-board-container')) return;
+      if (includeFilters && typeof window._verdeRefreshTasksFilters === 'function') {
+        window._verdeRefreshTasksFilters();
+      }
+      renderTasks();
+      if (currentDrawerTask && currentDrawerTask.id && window.VerdeServices && window.VerdeServices.Tasks) {
+        window.VerdeServices.Tasks.getTaskById(currentDrawerTask.id).then(function (t) {
+          if (t) {
+            currentDrawerTask = t;
+            renderCurrentDrawerTab();
+          }
+        });
+      }
+    };
+
+    // Listen for task, project, and employee updates across cloud hydration / sync
     if (!window._verdeTasksListenerBound) {
       window._verdeTasksListenerBound = true;
       window.addEventListener('verde:tasks-updated', function () {
-        renderTasks();
-        if (currentDrawerTask && currentDrawerTask.id) {
-          window.VerdeServices.Tasks.getTaskById(currentDrawerTask.id).then(function (t) {
-            if (t) {
-              currentDrawerTask = t;
-              renderCurrentDrawerTab();
-            }
-          });
-        }
+        if (typeof window._verdeActiveTasksRefresh === 'function') window._verdeActiveTasksRefresh(false);
+      });
+      window.addEventListener('verde:employees-updated', function () {
+        if (typeof window._verdeActiveTasksRefresh === 'function') window._verdeActiveTasksRefresh(true);
+      });
+      window.addEventListener('verde:projects-updated', function () {
+        if (typeof window._verdeActiveTasksRefresh === 'function') window._verdeActiveTasksRefresh(true);
       });
       window.addEventListener('verde:supabase-ready', function () {
-        renderTasks();
+        if (typeof window._verdeActiveTasksRefresh === 'function') window._verdeActiveTasksRefresh(true);
       });
       window.addEventListener('verde:permissions-updated', function () {
-        renderTasks();
+        if (typeof window._verdeActiveTasksRefresh === 'function') window._verdeActiveTasksRefresh(false);
       });
     }
 
-    // Check and auto-transition any expired tasks & task reminders on load and every minute
-    if (window.VerdeServices && window.VerdeServices.Tasks) {
-      if (typeof window.VerdeServices.Tasks.checkExpiredTasks === 'function') {
-        window.VerdeServices.Tasks.checkExpiredTasks();
-      }
-      if (typeof window.VerdeServices.Tasks.checkTaskReminders === 'function') {
-        window.VerdeServices.Tasks.checkTaskReminders();
+    if (typeof window.verdeCatchUpTable === 'function') {
+      window.verdeCatchUpTable('tasks');
+    }
+
+    // Check and auto-transition any expired tasks & task reminders only AFTER Supabase tasks have hydrated
+    function runPostHydrationChecks() {
+      if (window.VerdeServices && window.VerdeServices.Tasks) {
+        if (typeof window.VerdeServices.Tasks.checkExpiredTasks === 'function' && (!window.verdeSupabase || window._verdeTasksHydrated)) {
+          window.VerdeServices.Tasks.checkExpiredTasks();
+        }
+        if (typeof window.VerdeServices.Tasks.checkTaskReminders === 'function') {
+          window.VerdeServices.Tasks.checkTaskReminders();
+        }
       }
     }
+    runPostHydrationChecks();
+    if (!window._verdeTasksPostHydrationBound) {
+      window._verdeTasksPostHydrationBound = true;
+      window.addEventListener('verde:supabase-ready', runPostHydrationChecks);
+    }
     if (!window._verdeTasksExpiredInterval) {
-      window._verdeTasksExpiredInterval = setInterval(function () {
-        if (window.VerdeServices && window.VerdeServices.Tasks) {
-          if (typeof window.VerdeServices.Tasks.checkExpiredTasks === 'function') {
-            window.VerdeServices.Tasks.checkExpiredTasks();
-          }
-          if (typeof window.VerdeServices.Tasks.checkTaskReminders === 'function') {
-            window.VerdeServices.Tasks.checkTaskReminders();
-          }
-        }
-      }, 60000);
+      window._verdeTasksExpiredInterval = setInterval(runPostHydrationChecks, 60000);
     }
 
     if (!window._verdeTaskReminderPopupBound) {

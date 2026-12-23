@@ -6,6 +6,70 @@
 (function () {
   'use strict';
 
+  var routeHtmlCache = window.__verdeRouteHtmlCache || (window.__verdeRouteHtmlCache = new Map());
+  var prefetchedAssetSet = window.__verdePrefetchedAssets || (window.__verdePrefetchedAssets = new Set());
+
+  function normalizeRouteUrl(url) {
+    try {
+      var u = new URL(url, window.location.href);
+      return u.origin + u.pathname + u.search;
+    } catch (e) {
+      return String(url || '');
+    }
+  }
+
+  function warmAssetPrefetch(href, asType) {
+    if (!href || prefetchedAssetSet.has(href)) return;
+    prefetchedAssetSet.add(href);
+    try {
+      var link = document.createElement('link');
+      link.rel = 'prefetch';
+      if (asType) link.as = asType;
+      link.href = href;
+      document.head.appendChild(link);
+    } catch (e) {}
+  }
+
+  function prefetchRoute(url) {
+    try {
+      var u = new URL(url, window.location.href);
+      if (u.origin !== window.location.origin) return;
+      if (u.pathname.indexOf('/auth/') !== -1) return;
+      var key = normalizeRouteUrl(u.href);
+      if (routeHtmlCache.has(key)) return;
+      var p = fetch(u.href, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+        .then(function (res) { return res.ok ? res.text() : null; })
+        .then(function (html) {
+          if (!html) {
+            routeHtmlCache.delete(key);
+            return null;
+          }
+          try {
+            var parser = new DOMParser();
+            var doc = parser.parseFromString(html, 'text/html');
+            doc.querySelectorAll('link[rel="stylesheet"]').forEach(function (l) {
+              var attr = l.getAttribute('href');
+              if (attr && !attr.includes('/assets/css/') && !attr.includes('fonts.googleapis.com')) {
+                warmAssetPrefetch(new URL(attr, u.href).href, 'style');
+              }
+            });
+            doc.querySelectorAll('script[src]').forEach(function (s) {
+              var src = s.getAttribute('src');
+              if (src && !src.includes('/assets/js/')) {
+                warmAssetPrefetch(new URL(src, u.href).href, 'script');
+              }
+            });
+          } catch (e) {}
+          return html;
+        })
+        .catch(function () {
+          routeHtmlCache.delete(key);
+          return null;
+        });
+      routeHtmlCache.set(key, p);
+    } catch (e) {}
+  }
+
   function initIntegratedNavigation() {
     const sidebar = document.getElementById('app-sidebar');
     const collapseBtn = document.getElementById('sidebar-collapse-btn');
@@ -138,7 +202,7 @@
         const page = item.getAttribute('data-page');
         let mod = page;
         if (mod === 'global') mod = 'settings';
-        if (mod === 'cold-mail') mod = 'crm';
+        if (mod === 'cold-mail' || mod === 'mail') mod = 'crm';
         if (mod && window.VERDE_PERMISSIONS.modules[mod] === false) {
           item.style.display = 'none';
         }
@@ -154,6 +218,7 @@
       'projects': 'Projects Workspace',
       'tasks': 'Tasks Workspace',
       'crm': 'CRM & Sales Workspace',
+      'mail': 'Mail — Verde OS',
       'cold-mail': 'Cold Mail — CRM & Sales',
       'finance': 'Finance Workspace',
       'reports': 'Reports & Analytics',
@@ -506,8 +571,39 @@
       }
     });
 
-    // 6. SPA (PJAX) Router
+    // 6. SPA (PJAX) Router with Hover Prefetch & Instant Transitions
     if (!window.__verdeRouterInitialized) {
+      // Warm up destination HTML/CSS/JS as soon as pointer hovers over a nav link
+      document.addEventListener('pointerenter', function (e) {
+        if (!e.target || !e.target.closest) return;
+        var a = e.target.closest('.verde-top-nav-tabs a[href], .verde-top-nav-dropdown a[href], .app-sidebar a[href]');
+        if (!a) return;
+        var raw = a.getAttribute('href');
+        if (!raw || raw.startsWith('#') || raw.startsWith('mailto:') || a.getAttribute('target') === '_blank') return;
+        prefetchRoute(a.href);
+      }, { capture: true, passive: true });
+
+      // Warm core top-level module routes quietly after initial page settles
+      setTimeout(function () {
+        var seenMods = new Set();
+        var candidates = Array.from(document.querySelectorAll('.verde-top-nav-tabs a[href]'));
+        var idx = 0;
+        candidates.forEach(function (el) {
+          try {
+            var u = new URL(el.href, window.location.href);
+            var clean = u.pathname;
+            if (seenMods.has(clean) || clean === window.location.pathname) return;
+            seenMods.add(clean);
+            if (idx < 10) {
+              (function (href, delay) {
+                setTimeout(function () { prefetchRoute(href); }, delay);
+              })(u.href, idx * 90);
+              idx++;
+            }
+          } catch (e) {}
+        });
+      }, 900);
+
       document.addEventListener('click', function (e) {
         // Find closest anchor tag
         let target = e.target;
@@ -563,7 +659,7 @@
               else mod = null;
             }
             if (mod === 'create-project') mod = 'projects';
-            if (mod === 'cold-mail') mod = 'crm';
+            if (mod === 'cold-mail' || mod === 'mail') mod = 'crm';
             if (mod && window.VERDE_PERMISSIONS.modules[mod] !== true) {
               if (window.VerdeToast) window.VerdeToast.error('Access Denied: You do not have permission to access this module.');
               return;
@@ -579,13 +675,13 @@
         closeSidebarDrawer();
 
         const mainContent = document.querySelector('.app-content');
-        if (mainContent) {
-          mainContent.style.minHeight = 'calc(100vh - 80px)'; // prevent layout collapse
-          mainContent.classList.add('fade-out');
-        }
+        const routeKey = normalizeRouteUrl(url);
+        const cachedHtmlPromise = routeHtmlCache.get(routeKey);
+        const htmlPromise = cachedHtmlPromise
+          ? cachedHtmlPromise.then(function (txt) { return txt || fetch(url, { headers: { 'Accept': 'text/html' } }).then(function (r) { return r.text(); }); })
+          : fetch(url, { headers: { 'Accept': 'text/html' } }).then(function (res) { return res.text(); });
 
-        fetch(url)
-          .then(res => res.text())
+        htmlPromise
           .then(html => {
             const parser = new DOMParser();
             const doc = parser.parseFromString(html, 'text/html');
@@ -596,6 +692,10 @@
               function getAbsPath(attr) {
                 if (!attr) return '';
                 try { return new URL(attr, newUrlObj.href).pathname; } catch(e) { return attr; }
+              }
+              function getAbsHref(attr) {
+                if (!attr) return '';
+                try { return new URL(attr, newUrlObj.href).href; } catch(e) { return attr; }
               }
 
               // 1. Identify Module-Specific CSS in fetched document
@@ -610,8 +710,8 @@
               
               newLinks.forEach(link => {
                 const absHref = getAbsPath(link.getAttribute('href'));
+                const fullHref = getAbsHref(link.getAttribute('href'));
                 
-                // Check if it already exists
                 let exists = false;
                 document.querySelectorAll('link[rel="stylesheet"]').forEach(existingLink => {
                   if (existingLink.href && existingLink.href.includes(absHref)) exists = true;
@@ -621,10 +721,10 @@
                   const p = new Promise(resolve => {
                     const newLink = document.createElement('link');
                     newLink.rel = 'stylesheet';
-                    newLink.href = absHref;
+                    newLink.href = fullHref || absHref;
                     newLink.className = 'pjax-module-style';
                     newLink.onload = resolve;
-                    newLink.onerror = resolve; // proceed even on error
+                    newLink.onerror = resolve;
                     if (mobileCssLink && mobileCssLink.parentNode) {
                       mobileCssLink.parentNode.insertBefore(newLink, mobileCssLink);
                     } else {
@@ -635,10 +735,15 @@
                 }
               });
 
-              // 2. Wait for Fade-Out (0ms) AND new CSS to load (removing artificial delay)
-              const fadePromise = new Promise(resolve => setTimeout(resolve, 150));
-              
-              Promise.all([...cssPromises, fadePromise]).then(() => {
+              // 2. Wait briefly for new CSS (capped at 300ms so slow styles never stall tab switching)
+              const cssWait = cssPromises.length
+                ? Promise.race([
+                    Promise.all(cssPromises),
+                    new Promise(function (resolve) { setTimeout(resolve, 300); })
+                  ])
+                : Promise.resolve();
+
+              cssWait.then(() => {
                 // 3. Cleanup old module CSS before DOM swap so conflicting classes never collide
                 const currentModuleLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
                   .filter(l => {
@@ -659,7 +764,12 @@
                   }
                 });
 
-                // 4. Swap DOM
+                // 4. Swap DOM (sync page-specific main classes e.g. mail-main / datas-main)
+                const nextClass = (newMain.className || 'app-content')
+                  .replace(/\bfade-out\b|\bfade-in\b|\blayout-ready\b/g, '')
+                  .replace(/\s+/g, ' ')
+                  .trim();
+                mainContent.className = nextClass ? `${nextClass} layout-ready` : 'app-content layout-ready';
                 mainContent.innerHTML = newMain.innerHTML;
                 document.title = doc.title;
                 
@@ -710,9 +820,9 @@
                   const srcAttr = s.getAttribute('src');
                   if (srcAttr) {
                     newScript.async = false;
-                    newScript.src = getAbsPath(srcAttr); // Resolves relative to new URL
+                    newScript.src = getAbsHref(srcAttr); // Keep version param & resolve relative to destination URL
                     newScript.addEventListener('load', function () {
-                      setTimeout(function () { applySubTabFromLocation(); }, 20);
+                      applySubTabFromLocation();
                     });
                   } else {
                     newScript.textContent = s.textContent;
@@ -720,13 +830,10 @@
                   document.body.appendChild(newScript);
                 });
 
-                // 7. Fade In
                 mainContent.classList.remove('fade-out');
-                mainContent.classList.add('fade-in');
-                setTimeout(() => {
-                  mainContent.classList.remove('fade-in');
-                  mainContent.style.minHeight = ''; // reset constraint
-                }, 200);
+                mainContent.classList.remove('fade-in');
+                mainContent.style.minHeight = '';
+                try { window.dispatchEvent(new CustomEvent('verde:page-loaded', { detail: { url: url } })); } catch (e) {}
 
                 if (window.VERDE_SESSION && typeof window.VERDE_SESSION.enforceGlobalPermissions === 'function') {
                   window.VERDE_SESSION.enforceGlobalPermissions();

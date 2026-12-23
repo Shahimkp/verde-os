@@ -107,6 +107,31 @@
       renderProposalsTab();
       renderActivityFeed();
       setupSearch();
+
+      // Lightweight fresh pull from Supabase on module open (throttled to 10s) so PJAX navigation always reflects DB updates
+      var nowSyncMs = Date.now();
+      if (window.verdeSupabase && (!window._lastCrmCloudSyncMs || (nowSyncMs - window._lastCrmCloudSyncMs) > 10000)) {
+        window._lastCrmCloudSyncMs = nowSyncMs;
+        window.verdeSupabase.from('crm_leads').select('*').then(function (res) {
+          if (!res || res.error || !Array.isArray(res.data)) return;
+          var delIds = [];
+          try { delIds = JSON.parse(localStorage.getItem('verde_deleted_ids') || '[]'); } catch (e) { }
+          if (!Array.isArray(delIds)) delIds = [];
+          var fresh = res.data.filter(function (r) {
+            return r && r.id && !r.isDeleted && delIds.indexOf(r.id) === -1 && delIds.indexOf(String(r.id)) === -1;
+          });
+          if (JSON.stringify(fresh) !== JSON.stringify(currentLeads)) {
+            currentLeads = fresh;
+            try {
+              localStorage.setItem('verde_os_crm_leads', JSON.stringify(fresh));
+              if (window._verdeMemoryStorage) window._verdeMemoryStorage['verde_os_crm_leads'] = JSON.stringify(fresh);
+            } catch (e) { }
+            renderKPIs();
+            renderKanban();
+            renderActivityFeed();
+          }
+        }).catch(function () { });
+      }
     });
   }
 
@@ -204,14 +229,21 @@
   }
 
   function renderKPIs() {
-    var totalLeads = currentLeads.filter(function (l) { return !l.isDeleted && l.lifecycle !== 'Deleted' && l.lifecycle !== 'Archived'; }).length;
+    var pipelineStages = ['New Lead', 'Qualified', 'Proposal Sent', 'Negotiation', 'Won', 'Completed', 'Lost'];
+    var visiblePipelineLeads = currentLeads.filter(function (l) {
+      return l && !l.isDeleted && l.lifecycle !== 'Deleted' && l.lifecycle !== 'Archived' && pipelineStages.indexOf(l.status) !== -1;
+    });
+    var activeLeadStages = ['New Lead', 'Qualified', 'Proposal Sent', 'Negotiation'];
+    var totalLeads = visiblePipelineLeads.filter(function (l) {
+      return activeLeadStages.indexOf(l.status) !== -1;
+    }).length;
     var activeClients = currentClients.filter(function (c) { return !c.isDeleted && (c.status === 'Active' || (!c.status && c.status !== 'Archived' && c.status !== 'Deleted')) && c.status !== 'Deleted' && c.status !== 'Archived'; }).length;
-    var dealsInProgress = currentLeads.filter(function (l) { return l.status !== 'Won' && l.status !== 'Completed' && l.status !== 'Lost' && !l.isDeleted && l.lifecycle !== 'Deleted' && l.lifecycle !== 'Archived'; }).length;
-    var pipelineValue = currentLeads.filter(function (l) { return !l.isDeleted && l.lifecycle !== 'Deleted' && l.lifecycle !== 'Archived' && l.status !== 'Lost' && l.status !== 'Completed'; }).reduce(function (sum, l) { return sum + parseAmount(l.value); }, 0);
+    var dealsInProgress = visiblePipelineLeads.filter(function (l) { return l.status !== 'Won' && l.status !== 'Completed' && l.status !== 'Lost'; }).length;
+    var pipelineValue = visiblePipelineLeads.filter(function (l) { return l.status !== 'Lost' && l.status !== 'Completed'; }).reduce(function (sum, l) { return sum + parseAmount(l.value); }, 0);
 
     // Leads Lost
-    var leadsLost = currentLeads.filter(function (l) {
-      return !l.isDeleted && l.lifecycle !== 'Deleted' && l.lifecycle !== 'Archived' && (l.status === 'Lost' || l.lifecycle === 'Lost');
+    var leadsLost = visiblePipelineLeads.filter(function (l) {
+      return l.status === 'Lost' || l.lifecycle === 'Lost';
     }).length;
 
     // Current Income calculation (Active/Won deals only; exclude Inactive/Finished clients and Completed/Lost deals)
@@ -359,7 +391,7 @@
   }
 
   function renderKanban() {
-    var stages = ['New Lead', 'Qualified', 'Proposal Sent', 'Negotiation', 'Won', 'Completed', 'Lost'];
+    var stages = ['New Lead', 'Qualified', 'Proposal Sent', 'Negotiation', 'Won', 'Completed', 'Archived', 'Lost'];
 
     var leadStatusFilter = document.getElementById('crm-lead-status-filter');
     var filterValue = leadStatusFilter ? leadStatusFilter.value : 'active';
@@ -371,7 +403,8 @@
 
       var leadsInStage = currentLeads.filter(function (l) {
         if (l.lifecycle === 'Deleted') return false;
-        var isArchived = l.lifecycle === 'Archived';
+        var isArchived = l.lifecycle === 'Archived' || l.status === 'Archived';
+        if (stage === 'Archived') return isArchived;
         if (filterValue === 'archived') return l.status === stage && isArchived;
         if (filterValue === 'completed') return stage === 'Completed' && l.status === 'Completed' && !isArchived;
         return l.status === stage && !isArchived;
@@ -395,6 +428,8 @@
           container.innerHTML = '<div style="text-align:center; padding:32px 0; color:var(--text-3); font-size:12px; font-weight:600;">No deals lost recently</div>';
         } else if (stage === 'Completed') {
           container.innerHTML = '<div style="text-align:center; padding:32px 0; color:var(--text-3); font-size:12px; font-weight:600;">No completed projects yet</div>';
+        } else if (stage === 'Archived') {
+          container.innerHTML = '<div style="text-align:center; padding:32px 0; color:var(--text-3); font-size:12px; font-weight:600;">No archived deals</div>';
         }
         return;
       }
@@ -477,6 +512,11 @@
     var prevStatus = lead.status;
     var payload = { status: newStatus };
     if (newStatus === 'Completed') payload.completedAt = new Date().toISOString();
+    if (newStatus === 'Archived') {
+      payload.lifecycle = 'Archived';
+    } else if (lead.lifecycle === 'Archived') {
+      payload.lifecycle = 'Active';
+    }
 
     window.VerdeServices.Crm.updateLead(leadId, payload).then(function (updated) {
       if (window.VerdeToast) window.VerdeToast.success('Lead moved to ' + newStatus);
@@ -1754,10 +1794,18 @@
       }
       meetingsHtml += '</div></div>';
 
+      var modalHeaderTitle = lead.mailSubject || '';
+      if (!modalHeaderTitle) {
+        var rawNotesStr = typeof lead.notes === 'string'
+          ? lead.notes
+          : (Array.isArray(lead.notes) ? lead.notes.map(function (n) { return (n && n.text) || (typeof n === 'string' ? n : ''); }).join('\n') : '');
+        var subjMatch = rawNotesStr.match(/Mail Subject:\s*([^\r\n]+)/i);
+        if (subjMatch && subjMatch[1]) modalHeaderTitle = subjMatch[1].trim();
+      }
       var html =
         '<div class="modal-content" style="max-width:650px; max-height:90vh; overflow-y:auto;">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">' +
-        '<h3 style="font-size:20px; font-weight:800; color:var(--text-1); margin:0;">Lead: ' + lead.name + '</h3>' +
+        '<h3 style="font-size:20px; font-weight:800; color:var(--text-1); margin:0;">Lead: ' + (modalHeaderTitle || lead.name) + '</h3>' +
         '<button class="modal-close-btn btn btn-ghost btn-sm" style="font-size:16px;">✕</button>' +
         '</div>' +
         contentHtml + proposalsHtml + meetingsHtml +
@@ -1916,6 +1964,7 @@
       '<option value="Negotiation"' + (lead.status === 'Negotiation' ? ' selected' : '') + '>Negotiation</option>' +
       '<option value="Won"' + (lead.status === 'Won' ? ' selected' : '') + '>Won</option>' +
       '<option value="Completed"' + (lead.status === 'Completed' ? ' selected' : '') + '>Completed</option>' +
+      '<option value="Archived"' + ((lead.status === 'Archived' || lead.lifecycle === 'Archived') ? ' selected' : '') + '>Archived</option>' +
       '<option value="Lost"' + (lead.status === 'Lost' ? ' selected' : '') + '>Lost</option>' +
       '</select>' +
       '</div>' +
@@ -2019,6 +2068,11 @@
       };
       if (newStageVal === 'Completed' && !lead.completedAt) {
         data.completedAt = new Date().toISOString();
+      }
+      if (newStageVal === 'Archived') {
+        data.lifecycle = 'Archived';
+      } else if (lead.lifecycle === 'Archived') {
+        data.lifecycle = 'Active';
       }
 
       window.VerdeServices.Crm.updateLead(lead.id, data).then(function (res) {
@@ -2732,9 +2786,9 @@
     }
   });
 
-  ['verde:partners-updated', 'verde:leads-updated', 'verde:clients-updated', 'verde:proposals-updated', 'verde:meetings-updated'].forEach(function (ev) {
+  ['verde:partners-updated', 'verde:leads-updated', 'verde:clients-updated', 'verde:proposals-updated', 'verde:meetings-updated', 'verde:employees-updated', 'verde:projects-updated', 'verde:supabase-ready'].forEach(function (ev) {
     window.addEventListener(ev, function () {
-      initCRM();
+      if (document.getElementById('crm-pipeline-board') || document.getElementById('tab-leads')) initCRM();
     });
   });
 

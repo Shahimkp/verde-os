@@ -204,37 +204,43 @@
 
     async function loadCloudDatabases() {
       try {
-        // 1. Supabase Client Library (Local high-performance bundle)
+        // Phase 1: Load independent root libs (Supabase client, Supabase config, Firebase app) in parallel
+        var p1 = [];
         if (!window.supabase) {
-          await loadScript("../assets/js/supabase/supabase.js?v=116");
-          if (!window.supabase) {
-            await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", 6000);
-          }
+          p1.push(
+            loadScript("../assets/js/supabase/supabase.js?v=116", 6000).then(function() {
+              if (!window.supabase) return loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", 6000);
+            })
+          );
         }
-        // 2. Supabase Configuration
         if (!window.VERDE_SUPABASE_CONFIG) {
-          await loadScript("../assets/js/supabase/config.js?v=116");
+          p1.push(loadScript("../assets/js/supabase/config.js?v=116", 5000));
         }
-        // 3. Supabase Realtime Service (Primary PostgreSQL engine)
-        if (!window.verdeSupabase && !window.__VERDE_SUPABASE_SERVICE_LOADED__) {
-          await loadScript("../assets/js/supabase/service.js?v=138");
-        }
-
-        // 4. Firebase SDK (skip scripts already loaded synchronously by the page)
         if (!window.firebase) {
-          await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js", 6000);
+          p1.push(loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js", 6000));
+        }
+        if (p1.length) await Promise.all(p1);
+
+        // Phase 2: Load dependent engines (Supabase service + Firebase Auth & Firestore) in parallel
+        var p2 = [];
+        if (!window.verdeSupabase && !window.__VERDE_SUPABASE_SERVICE_LOADED__) {
+          p2.push(loadScript("../assets/js/supabase/service.js?v=151", 6000));
         }
         if (window.firebase && !window.firebase.auth) {
-          await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js", 6000);
+          p2.push(loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js", 6000));
         }
         if (window.firebase && !window.firebase.firestore) {
-          await loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js", 6000);
+          p2.push(loadScript("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js", 6000));
         }
+        if (p2.length) await Promise.all(p2);
+
+        // Phase 3: Firebase config
         if (!window.verdeAuth && !window.verdeFirestore) {
-          await loadScript("../assets/js/firebase/config.js?v=134");
+          await loadScript("../assets/js/firebase/config.js?v=134", 5000);
         }
+        // Phase 4: Firebase service
         if (!window.VerdeFirebaseService) {
-          await loadScript("../assets/js/firebase/service.js?v=134");
+          await loadScript("../assets/js/firebase/service.js?v=134", 5000);
         }
       } catch (e) {
         console.error("[VERDE OS] Failed to load Cloud Database foundation scripts", e);
@@ -681,8 +687,8 @@
   (function initUniversalPresence() {
     var PRESENCE_CHANNEL_NAME = 'verde_presence_channel';
     var STORAGE_KEY = 'verde_active_presence_registry';
-    var HEARTBEAT_INTERVAL_MS = 15000; // 15s local heartbeat
-    var CLOUD_HEARTBEAT_INTERVAL_MS = 120000; // 2 min cloud heartbeat
+    var HEARTBEAT_INTERVAL_MS = 30000; // 30s local heartbeat
+    var CLOUD_HEARTBEAT_INTERVAL_MS = 300000; // 5 min cloud heartbeat (only when tab is visible)
     var PRESENCE_TIMEOUT_MS = 360000; // 6 min grace window before considering offline
 
     var currentTabId = 'TAB-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 7);
@@ -860,13 +866,22 @@
       notifyPresenceChange();
     }
 
+    function hasLoggedSession() {
+      try {
+        var p = (window.location && window.location.pathname) ? window.location.pathname : '';
+        if (p.indexOf('/auth/') !== -1) return false;
+        return !!localStorage.getItem('verde_session');
+      } catch(e) { return false; }
+    }
+
     function sendCloudHeartbeat(status) {
-      if (!window.verdeFirestore) return;
+      if (!hasLoggedSession()) return;
       var myUser = getActiveUserIdentity();
       if (!myUser || !myUser.id) return;
 
       var now = Date.now();
       var isOffline = (status === 'offline');
+      if (!isOffline && document.hidden) return; // Never ping DB from background/idle tabs
       if (!isOffline && (now - lastCloudPing < CLOUD_HEARTBEAT_INTERVAL_MS)) {
         return;
       }
@@ -884,9 +899,11 @@
         updatedAt: new Date().toISOString()
       };
 
-      // Persist to Firestore (if available)
+      // Persist to Firestore only if loaded
       try {
-        window.verdeFirestore.collection('user_presence').doc(myUser.id).set(docPayload, { merge: true }).catch(function() {});
+        if (window.verdeFirestore) {
+          window.verdeFirestore.collection('user_presence').doc(myUser.id).set(docPayload, { merge: true }).catch(function() {});
+        }
       } catch(e) {}
 
       // Also persist to Supabase user_presence table (primary DB — no localStorage)
@@ -909,7 +926,7 @@
     }
 
     function attachFirestoreListener() {
-      if (firestoreListenerAttached || !window.verdeFirestore) return;
+      if (firestoreListenerAttached || !window.verdeFirestore || !hasLoggedSession()) return;
       firestoreListenerAttached = true;
       try {
         window.verdeFirestore.collection('user_presence').onSnapshot(function(snapshot) {
@@ -1103,13 +1120,16 @@
         window.VERDE_SESSION.init();
       }
 
-      // 3b. Initialize Smart WiFi & Network Attendance Engine
+      // 3b. Initialize Smart WiFi & Network Attendance Engine (skip on unauthenticated auth screen)
+      var isAuthPath = (window.location && window.location.pathname && window.location.pathname.indexOf('/auth/') !== -1);
+      var hasSess = false;
+      try { hasSess = !!localStorage.getItem('verde_session'); } catch(e) {}
       if (window.VERDE_WIFI_ATTENDANCE && typeof window.VERDE_WIFI_ATTENDANCE.init === 'function') {
         window.VERDE_WIFI_ATTENDANCE.init();
-      } else if (!document.getElementById('verde-wifi-script-dynamic')) {
+      } else if ((!isAuthPath || hasSess) && !document.getElementById('verde-wifi-script-dynamic')) {
         var wifiScript = document.createElement('script');
         wifiScript.id = 'verde-wifi-script-dynamic';
-        wifiScript.src = '../assets/js/wifi-attendance.js?v=123';
+        wifiScript.src = '../assets/js/wifi-attendance.js?v=124';
         wifiScript.onload = function () {
           if (window.VERDE_WIFI_ATTENDANCE && typeof window.VERDE_WIFI_ATTENDANCE.init === 'function') {
             window.VERDE_WIFI_ATTENDANCE.init();
@@ -1123,7 +1143,7 @@
 
       // 5. Register PWA Service Worker
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('../sw.js', { scope: '/app/' })
+        navigator.serviceWorker.register('../sw.js', { scope: '/app/', updateViaCache: 'none' })
           .then(function(registration) {
             console.log('[VERDE OS] Service Worker registered — scope:', registration.scope);
             if (typeof registration.update === 'function') {

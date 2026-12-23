@@ -11,10 +11,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="../assets/css/global.css?v=130" />
-  <link rel="stylesheet" href="../assets/css/layout.css?v=128" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=129" />
   <link rel="stylesheet" href="../assets/css/components.css?v=131" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <link rel="stylesheet" href="./style.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=7" />
   <meta name="theme-color" content="#00008A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -190,7 +190,7 @@
                   <span id="gs-cat-pill" class="datas-pill datas-pill-cat">General</span>
                   <span id="gs-lock-pill" class="datas-pill datas-pill-lock" style="display:none;">Vault Protected</span>
                 </div>
-                <div class="gs-status-line" id="gs-status-line">All changes saved to ERP cloud &amp; local storage</div>
+                <div class="gs-status-line" id="gs-status-line">All changes saved to Supabase cloud</div>
               </div>
             </div>
 
@@ -204,6 +204,19 @@
               <button type="button" class="btn btn-ghost btn-sm" id="gs-btn-info" style="border:1px solid var(--border);">Dept / Category</button>
               <button type="button" class="btn btn-primary btn-sm" id="gs-btn-export">Export .xlsx</button>
             </div>
+          </div>
+
+          <!-- 1b. Google Sheets Menu Bar -->
+          <div class="gs-menubar" id="gs-menubar">
+            <button type="button" class="gs-menubar-btn" data-menu="edit">Edit</button>
+            <button type="button" class="gs-menubar-btn" data-menu="view">View</button>
+            <button type="button" class="gs-menubar-btn" data-menu="insert">Insert</button>
+            <button type="button" class="gs-menubar-btn" data-menu="format">Format</button>
+            <button type="button" class="gs-menubar-btn" data-menu="data">Data</button>
+            <button type="button" class="gs-menubar-btn" data-menu="tools">Tools</button>
+            <button type="button" class="gs-menubar-btn" data-menu="help">Help</button>
+            <span class="gs-menubar-hint" id="gs-protect-badge" style="display:none;">&#128274; Protected</span>
+            <button type="button" class="gs-menubar-shortcut-btn" onclick="window.VERDE_GS_FEATURES && window.VERDE_GS_FEATURES.openMenuSearchPalette()" title="Search menus (Alt+/)">&#128269; Menus <kbd>Alt+/</kbd></button>
           </div>
 
           <!-- 2. Google Sheets Formatting & Quick-Box Ribbon Toolbar -->
@@ -299,6 +312,9 @@
             <input type="text" id="gs-fx-input" class="gs-fx-input" placeholder="Select a cell to view or edit value / formula (e.g. =SUM(B2:B10))" />
           </div>
 
+          <!-- 3b. Optional Slicer Bar -->
+          <div class="gs-slicer-bar" id="gs-slicer-bar" style="display:none;"></div>
+
           <!-- 4. Canvas: Authentic Google Sheets Grid OR Box View OR PIN Lock Gate -->
           <div class="gs-canvas-wrap" id="gs-canvas-wrap">
             <!-- Populated by JS -->
@@ -320,21 +336,22 @@
 
   <script src="../assets/js/models.js"></script>
   <script src="../assets/js/mock-data.js"></script>
-  <script src="../assets/js/state.js"></script>
+  <script src="../assets/js/state.js?v=2"></script>
   <script src="../assets/js/permissions.js?v=2"></script>
   <script src="../assets/js/toast.js"></script>
   <script src="../assets/js/modal.js?v=20"></script>
   <script src="../assets/js/supabase/supabase.js?v=131"></script>
   <script src="../assets/js/supabase/config.js?v=131"></script>
-  <script src="../assets/js/supabase/service.js?v=143"></script>
-  <script src="../assets/js/services.js?v=130"></script>
-  <script src="../assets/js/session.js?v=137"></script>
-  <script src="../assets/js/components.js?v=138"></script>
-  <script src="../assets/js/navigation.js?v=132"></script>
-  <script src="../assets/js/app.js?v=128"></script>
+  <script src="../assets/js/supabase/service.js?v=154"></script>
+  <script src="../assets/js/services.js?v=136"></script>
+  <script src="../assets/js/session.js?v=139"></script>
+  <script src="../assets/js/components.js?v=142"></script>
+  <script src="../assets/js/navigation.js?v=136"></script>
+  <script src="../assets/js/app.js?v=130"></script>
   <script async src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
   <script src="./seed-data.js?v=3"></script>
-  <script src="./script.js?v=3"></script>
+  <script src="./gs-features.js?v=2"></script>
+  <script src="./script.js?v=5"></script>
 </body>
 
 </html>

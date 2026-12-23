@@ -796,6 +796,25 @@
     renderStepper();
   }
 
+  function refreshWizardCloudOptions() {
+    if (!document.getElementById('stepper')) return;
+    if (window.VerdeServices && window.VerdeServices.Crm) {
+      window.VerdeServices.Crm.getClients().then(function (clients) {
+        allClients = clients || [];
+        renderClientOptions(null);
+      });
+    }
+    loadTeamMembers();
+  }
+
+  window.addEventListener('verde:supabase-ready', refreshWizardCloudOptions);
+  window.addEventListener('verde:employees-updated', function () {
+    if (document.getElementById('stepper')) loadTeamMembers();
+  });
+  window.addEventListener('verde:clients-updated', function () {
+    if (document.getElementById('stepper')) refreshWizardCloudOptions();
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initWizard);
   } else {

@@ -1864,8 +1864,9 @@ label: e.name, value: e.id}; }));
     }
     
     tbody.innerHTML = filtered.map(function(w) {
-      var d = new Date(w.createdDate);
-      var dateStr = d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      var rawDt = w.createdDate || w.createdAt || w.lastUpdated || '';
+      var d = rawDt ? new Date(rawDt) : null;
+      var dateStr = (d && !isNaN(d.getTime())) ? (d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})) : '—';
       var badge = w.status === 'Active' ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-warning">Inactive</span>';
       return '<tr style="border-bottom:1px solid var(--border);">' +
         '<td style="padding:12px 16px; font-size:13px; font-weight:500; color:var(--text-1);">' + esc((w.name && w.name !== 'undefined') ? w.name : (w.employeeName ? w.employeeName + ' Workspace' : 'Workspace')) + '</td>' +
@@ -1932,6 +1933,192 @@ label: e.name, value: e.id}; }));
     return el;
   }
 
+  function isWorkspaceAdminUser() {
+    var user = window.VERDE_SESSION && window.VERDE_SESSION.getUser ? window.VERDE_SESSION.getUser() : null;
+    var roleLower = user && user.role ? String(user.role).trim().toLowerCase() : '';
+    var emailLower = user && (user.email || user.userId) ? String(user.email || user.userId).trim().toLowerCase() : '';
+    if (['superadmin', 'admin', 'administrator', 'ceo', 'co-founder', 'owner'].indexOf(roleLower) > -1) return true;
+    if (emailLower.indexOf('shahim') > -1) return true;
+    if (window.VERDE_PERMISSIONS && typeof window.VERDE_PERMISSIONS.can === 'function' && window.VERDE_PERMISSIONS.can('workspace_perms')) return true;
+    return false;
+  }
+
+  function resolveWorkspacePermissionsSummary(w) {
+    var allPerms = {};
+    try {
+      var raw = localStorage.getItem('verde_permissions');
+      if (raw) allPerms = JSON.parse(raw);
+      if (allPerms && allPerms._data && typeof allPerms._data === 'object' && !Array.isArray(allPerms._data)) {
+        allPerms = Object.assign({}, allPerms._data, allPerms);
+      }
+    } catch (e) {}
+
+    var candidates = [w.userId, w.email, w.employeeId, w.id, w.employeeName, w.name].filter(Boolean);
+    var userPerms = null;
+    for (var k = 0; k < candidates.length; k++) {
+      if (allPerms[candidates[k]]) { userPerms = allPerms[candidates[k]]; break; }
+      var lc = String(candidates[k]).toLowerCase().trim();
+      if (allPerms[lc]) { userPerms = allPerms[lc]; break; }
+    }
+    if (!userPerms) {
+      var lcList = candidates.map(function (c) { return String(c).toLowerCase().trim(); });
+      for (var pk in allPerms) {
+        if (allPerms.hasOwnProperty(pk) && lcList.indexOf(String(pk).toLowerCase().trim()) > -1) {
+          userPerms = allPerms[pk];
+          break;
+        }
+      }
+    }
+    if (!userPerms || typeof userPerms !== 'object') return [];
+    var mods = userPerms.modules || userPerms;
+    var enabled = [];
+    PERM_MODULES.forEach(function (m) {
+      if (mods && mods[m.id]) enabled.push(m.name);
+    });
+    return enabled;
+  }
+
+  function copyWorkspaceText(text, label) {
+    if (!text) return;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(function () {
+        toast((label || 'Copied') + ' copied to clipboard', 'success');
+      }).catch(function () {
+        toast('Copy failed', 'error');
+      });
+    } else {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast((label || 'Copied') + ' copied to clipboard', 'success');
+      } catch (e) {
+        toast('Copy failed', 'error');
+      }
+    }
+  }
+
+  function openViewWorkspace(id) {
+    if (!isWorkspaceAdminUser()) {
+      toast('Access Denied. Admin privileges required.', 'error');
+      return;
+    }
+    var w = getEmpWorkspaces().find(function (x) { return x.id === id; });
+    if (!w) return;
+
+    var wsTitle = (w.name && w.name !== 'undefined') ? w.name : ((w.employeeName || 'Member') + ' Workspace');
+    var rawDt = w.createdDate || w.createdAt || '';
+    var createdObj = rawDt ? new Date(rawDt) : null;
+    var createdStr = (createdObj && !isNaN(createdObj.getTime())) ? createdObj.toLocaleString() : '—';
+    var updRaw = w.lastUpdated || w.updatedAt || '';
+    var updObj = updRaw ? new Date(updRaw) : null;
+    var updatedStr = (updObj && !isNaN(updObj.getTime())) ? updObj.toLocaleString() : '—';
+
+    var userIdVal = w.userId || w.email || '';
+    var passwordVal = w.password || '';
+    var modulesEnabled = resolveWorkspacePermissionsSummary(w);
+    var statusBadge = w.status === 'Active'
+      ? '<span class="badge badge-success">Active</span>'
+      : '<span class="badge badge-warning">' + esc(w.status || 'Inactive') + '</span>';
+
+    var modsHtml = modulesEnabled.length > 0
+      ? modulesEnabled.map(function (m) {
+          return '<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--bg-2);border:1px solid var(--border);color:var(--text-1);">' + esc(m) + '</span>';
+        }).join('')
+      : '<span style="font-size:12px;color:var(--text-3);">Default role access (custom module overrides not set)</span>';
+
+    var body =
+      '<div style="padding:14px 16px;background:var(--bg-2);border:1px solid var(--border);border-radius:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">' +
+        '<div>' +
+          '<div style="font-size:16px;font-weight:800;color:var(--text-1);">' + esc(wsTitle) + '</div>' +
+          '<div style="font-size:12px;color:var(--text-3);margin-top:3px;">ID: ' + esc(w.id) + (w.employeeId ? ' &bull; Emp: ' + esc(w.employeeId) : '') + '</div>' +
+        '</div>' +
+        '<div>' + statusBadge + '</div>' +
+      '</div>' +
+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+        '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;">' +
+          '<div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;">Member</div>' +
+          '<div style="font-size:13.5px;font-weight:700;color:var(--text-1);margin-top:3px;">' + esc(w.employeeName || '—') + '</div>' +
+        '</div>' +
+        '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;">' +
+          '<div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;">Department &amp; Role</div>' +
+          '<div style="font-size:13.5px;font-weight:700;color:var(--text-1);margin-top:3px;">' + esc((w.department || 'General') + ' • ' + (w.role || 'Member')) + '</div>' +
+        '</div>' +
+        '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;">' +
+          '<div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;">Login Access</div>' +
+          '<div style="font-size:13.5px;font-weight:700;color:var(--text-1);margin-top:3px;">' + (w.canLogin === 'Yes' ? 'Enabled (Yes)' : 'Disabled (No)') + '</div>' +
+        '</div>' +
+        '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;">' +
+          '<div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;">Created / Updated</div>' +
+          '<div style="font-size:12px;font-weight:600;color:var(--text-2);margin-top:3px;">' + esc(createdStr) + '</div>' +
+          (updatedStr !== '—' ? '<div style="font-size:11px;color:var(--text-3);margin-top:2px;">Updated: ' + esc(updatedStr) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+
+      '<div style="padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-1, #FAFAFC);display:flex;flex-direction:column;gap:12px;">' +
+        '<div style="font-size:12px;font-weight:800;color:var(--text-1);text-transform:uppercase;letter-spacing:0.04em;">Login Credentials (Admin Only)</div>' +
+        '<div>' +
+          '<div style="font-size:11.5px;font-weight:600;color:var(--text-3);margin-bottom:4px;">User ID / Email</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<input type="text" id="ws-view-userid" readonly value="' + esc(userIdVal || 'Not set') + '" class="form-control" style="flex:1;background:var(--surface);font-size:13px;font-weight:600;">' +
+            (userIdVal ? '<button type="button" id="ws-view-copy-id" class="btn btn-secondary btn-sm">Copy</button>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div style="font-size:11.5px;font-weight:600;color:var(--text-3);margin-bottom:4px;">Password</div>' +
+          (passwordVal
+            ? '<div style="display:flex;gap:8px;align-items:center;">' +
+                '<input type="password" id="ws-view-password" readonly value="' + esc(passwordVal) + '" class="form-control" style="flex:1;background:var(--surface);font-size:13px;font-family:monospace;">' +
+                '<button type="button" id="ws-view-pw-toggle" class="btn btn-secondary btn-sm">Show</button>' +
+                '<button type="button" id="ws-view-pw-copy" class="btn btn-secondary btn-sm">Copy</button>' +
+              '</div>'
+            : '<div style="padding:9px 12px;border-radius:8px;border:1px dashed var(--border);background:var(--surface);font-size:12.5px;color:var(--text-3);">No password saved in workspace record yet. Use <strong>Edit Workspace</strong> to set or update the password.</div>') +
+        '</div>' +
+      '</div>' +
+
+      '<div>' +
+        '<div style="font-size:11.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;margin-bottom:8px;">Module Permissions</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + modsHtml + '</div>' +
+      '</div>' +
+
+      (w.notes
+        ? '<div style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);">' +
+            '<div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;margin-bottom:4px;">Notes</div>' +
+            '<div style="font-size:12.5px;color:var(--text-2);white-space:pre-wrap;">' + esc(w.notes) + '</div>' +
+          '</div>'
+        : '');
+
+    var footer =
+      '<button type="button" class="btn btn-ghost" onclick="window._ws.closeModal(\'ws-m-view\')">Close</button>' +
+      '<button type="button" class="btn btn-secondary" onclick="window._ws.closeModal(\'ws-m-view\'); window._ws.openManagePermissions(\'' + esc(id) + '\')">Manage Permissions</button>' +
+      '<button type="button" class="btn btn-primary" onclick="window._ws.closeModal(\'ws-m-view\'); window._ws.openWorkspaceProvisioning(\'' + esc(id) + '\')">Edit Workspace</button>';
+
+    openModal('ws-m-view', 'View Workspace Details', body, footer, '580px');
+
+    var copyIdBtn = document.getElementById('ws-view-copy-id');
+    if (copyIdBtn) copyIdBtn.addEventListener('click', function () { copyWorkspaceText(userIdVal, 'User ID'); });
+
+    var pwInput = document.getElementById('ws-view-password');
+    var pwToggle = document.getElementById('ws-view-pw-toggle');
+    var pwCopy = document.getElementById('ws-view-pw-copy');
+    if (pwToggle && pwInput) {
+      pwToggle.addEventListener('click', function () {
+        var isHidden = pwInput.type === 'password';
+        pwInput.type = isHidden ? 'text' : 'password';
+        pwToggle.textContent = isHidden ? 'Hide' : 'Show';
+      });
+    }
+    if (pwCopy && passwordVal) {
+      pwCopy.addEventListener('click', function () { copyWorkspaceText(passwordVal, 'Password'); });
+    }
+  }
+
   function toggleEmpWorkspaceMenu(id, btn) {
     var portal = getEmpWsPortal();
     if (portal.dataset.activeId === id && portal.style.display === 'block') {
@@ -1944,10 +2131,12 @@ label: e.name, value: e.id}; }));
     if (!w) return;
 
     portal.innerHTML = '';
+    var isMgmt = isWorkspaceAdminUser();
+    if (isMgmt) {
+      portal.appendChild(wsMenuItem('View Workspace', 'var(--primary)', false, function () { portal.style.display = 'none'; window._ws.openViewWorkspace(id); }));
+    }
     portal.appendChild(wsMenuItem('Edit Workspace', 'var(--text-1)', false, function () { portal.style.display = 'none'; window._ws.openWorkspaceProvisioning(id); }));
-    
-    var user = window.VERDE_SESSION ? window.VERDE_SESSION.getUser() : null;
-    var isMgmt = user && ['SuperAdmin', 'Admin', 'CEO', 'Co-Founder'].indexOf(user.role) > -1;
+
     if (isMgmt) {
       portal.appendChild(wsMenuItem('Manage Permissions', 'var(--text-1)', false, function () { portal.style.display = 'none'; window._ws.openManagePermissions(id); }));
     }
@@ -2413,6 +2602,7 @@ label: e.name, value: e.id}; }));
     saveEmpWorkspace: saveEmpWorkspace,
     toggleEmpWorkspace: toggleEmpWorkspace,
     toggleEmpWorkspaceMenu: toggleEmpWorkspaceMenu,
+    openViewWorkspace: openViewWorkspace,
     handleLogoUpload: handleLogoUpload,
     openManagePermissions: openManagePermissions,
     saveManagePermissions: saveManagePermissions,

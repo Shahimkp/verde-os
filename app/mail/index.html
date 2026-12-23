@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta name="google" content="notranslate">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Mail — Verde Labs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=130" />
+  <link rel="stylesheet" href="../assets/css/layout.css?v=129" />
+  <link rel="stylesheet" href="../assets/css/components.css?v=131" />
+  <link rel="stylesheet" href="../assets/css/modules.css" />
+  <link rel="stylesheet" href="./style.css?v=5" />
+  <meta name="theme-color" content="#00008A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Verde Labs" />
+  <link rel="manifest" href="../manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32-v2.png?v=2" />
+  <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon-v2.png?v=2" />
+  <link rel="stylesheet" href="../assets/css/mobile.css" />
+</head>
+
+<body>
+  <div class="shell-container">
+    <div id="sidebar-container"></div>
+    <div class="shell-main">
+      <div id="topbar-container"></div>
+
+      <main class="app-content mail-main">
+      <div class="mail-shell">
+        <!-- Top Mail Toolbar -->
+        <header class="mail-topbar">
+          <div class="mail-topbar-left">
+            <h1 class="mail-title">Mail</h1>
+            <span class="mail-mailbox-pill" id="mail-mailbox-pill" title="Connected IMAP &amp; SMTP mailbox">
+              <span class="mail-dot" id="mail-status-dot"></span>
+              <span id="mail-mailbox-label">Connecting...</span>
+            </span>
+          </div>
+
+          <div class="mail-search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="mail-search-input" placeholder="Search emails, senders, companies, subjects..." />
+          </div>
+
+          <div class="mail-topbar-actions">
+            <span class="mail-sync-meta" id="mail-last-sync"></span>
+            <button type="button" class="btn btn-secondary btn-sm" id="mail-btn-sync">
+              <svg id="mail-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              <span>Sync Inbox</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="mail-btn-compose">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="14" height="14">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>Compose</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 3-Pane Workspace -->
+        <div class="mail-workspace" id="mail-workspace">
+          <!-- Pane 1: Folders -->
+          <aside class="mail-folders">
+            <button type="button" class="mail-folder-btn active" data-folder="inbox">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+                <span>Inbox</span>
+              </span>
+              <span class="mail-folder-badge" id="badge-inbox">0</span>
+            </button>
+
+            <button type="button" class="mail-folder-btn" data-folder="replies">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg>
+                <span>Client Replies</span>
+              </span>
+              <span class="mail-folder-badge" id="badge-replies">0</span>
+            </button>
+
+            <button type="button" class="mail-folder-btn" data-folder="sent">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                <span>Sent</span>
+              </span>
+              <span class="mail-folder-badge muted" id="badge-sent">0</span>
+            </button>
+
+            <button type="button" class="mail-folder-btn" data-folder="starred">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                <span>Starred</span>
+              </span>
+              <span class="mail-folder-badge muted" id="badge-starred">0</span>
+            </button>
+
+            <button type="button" class="mail-folder-btn" data-folder="reminders">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span>Reminders</span>
+              </span>
+              <span class="mail-folder-badge warn" id="badge-reminders">0</span>
+            </button>
+
+            <button type="button" class="mail-folder-btn" data-folder="bounces">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>Bounces</span>
+              </span>
+              <span class="mail-folder-badge muted" id="badge-bounces">0</span>
+            </button>
+
+            <div class="mail-folder-divider"></div>
+            <div class="mail-folder-section-label">Outreach</div>
+
+            <button type="button" class="mail-folder-btn" data-folder="cold-compose">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path></svg>
+                <span>Cold Mail</span>
+              </span>
+            </button>
+
+            <button type="button" class="mail-folder-btn" data-folder="templates">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                <span>Templates &amp; Niches</span>
+              </span>
+              <span class="mail-folder-badge muted" id="badge-templates">0</span>
+            </button>
+
+            <button type="button" class="mail-folder-btn" data-folder="logs">
+              <span class="mail-folder-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
+                <span>Delivery Logs</span>
+              </span>
+              <span class="mail-folder-badge muted" id="badge-logs">0</span>
+            </button>
+          </aside>
+
+          <!-- Pane 2: Message List -->
+          <section class="mail-list-pane">
+            <div class="mail-list-head">
+              <span class="mail-list-title" id="mail-list-title">Inbox</span>
+              <div class="mail-filter-chips">
+                <button type="button" class="mail-chip active" data-chip="all">All</button>
+                <button type="button" class="mail-chip" data-chip="unread">Unread</button>
+                <button type="button" class="mail-chip" data-chip="leads">Leads</button>
+              </div>
+            </div>
+            <div class="mail-list-body" id="mail-list-body">
+              <div class="mail-empty">Syncing inbox...</div>
+            </div>
+          </section>
+
+          <!-- Pane 3: Reading & Thread View -->
+          <section class="mail-reader-pane" id="mail-reader-pane">
+            <div class="mail-reader-empty" id="mail-reader-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="44" height="44">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <div style="font-size:15px;font-weight:700;color:var(--text-1);margin-top:10px;">Select an email to read</div>
+              <div style="font-size:12.5px;color:var(--text-3);max-width:300px;text-align:center;margin-top:4px;">Incoming replies from target clients are automatically stored, notified, reminded, and converted into CRM Leads.</div>
+            </div>
+
+            <div class="mail-reader-content" id="mail-reader-content" style="display:none;">
+              <div class="mail-reader-head">
+                <div style="min-width:0;flex:1;">
+                  <h2 class="mail-reader-subject" id="mail-reader-subject"></h2>
+                  <div class="mail-reader-badges" id="mail-reader-badges"></div>
+                </div>
+                <div class="mail-reader-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="mail-act-convert">Convert to Lead</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="mail-act-remind">Remind</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="mail-act-unread">Mark Unread</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="mail-act-star" title="Star">★</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="mail-act-delete" title="Delete">Delete</button>
+                </div>
+              </div>
+
+              <div class="mail-reminder-banner" id="mail-reminder-banner" style="display:none;"></div>
+
+              <div class="mail-thread-list" id="mail-thread-list"></div>
+
+              <form class="mail-reply-box" id="mail-reply-form">
+                <div class="mail-reply-head">
+                  <span>Reply to <strong id="mail-reply-to-label"></strong></span>
+                </div>
+                <textarea id="mail-reply-body" rows="4" class="form-textarea" placeholder="Write your reply..." required></textarea>
+                <div class="mail-reply-foot">
+                  <label class="mail-check-label">
+                    <input type="checkbox" id="mail-reply-branded" checked />
+                    <span>Branded Card</span>
+                  </label>
+                  <button type="submit" class="btn btn-primary btn-sm" id="mail-reply-send-btn">Send Reply</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- Sub-views: Cold Mail Composer, Templates & Niches, Delivery Logs -->
+          <section class="mail-subview-pane" id="mail-subview-pane" style="display:none;">
+            <!-- Sub-view 1: Cold Mail Composer & Live Preview -->
+            <div class="mail-subview-section" id="mail-subview-cold-compose">
+              <div class="cm-subhead">
+                <div>
+                  <h2 class="cm-subhead-title">Cold Mail Outreach</h2>
+                  <p class="cm-subhead-desc">Pick a contact from Datas, select a niche template, inspect spam risk, and send directly from Verde Labs.</p>
+                </div>
+                <div class="cm-subhead-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="cm-btn-goto-templates">Manage Templates &amp; Niches</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="cm-btn-goto-logs">View Delivery Logs</button>
+                </div>
+              </div>
+
+              <div class="cm-compose-grid">
+                <div class="cm-card">
+                  <div class="cm-card-head">
+                    <div>
+                      <div class="cm-card-title">Outreach Composer</div>
+                      <div class="cm-card-sub">Filter templates by target niche and personalize fields.</div>
+                    </div>
+                  </div>
+                  <form id="cm-send-form" class="cm-form">
+                    <div class="cm-datas-picker" id="cm-datas-picker">
+                      <div class="cm-datas-picker-head">
+                        <label class="form-label" for="cm-datas-search" style="margin:0;">Pick from Datas</label>
+                        <span class="cm-datas-count" id="cm-datas-count">0 contacts</span>
+                      </div>
+                      <div class="cm-datas-picker-row">
+                        <select id="cm-datas-workbook" class="form-select cm-datas-wb-select" aria-label="Filter by Datas sheet">
+                          <option value="all">All Datas Sheets</option>
+                        </select>
+                        <div class="cm-datas-search-wrap">
+                          <input type="text" id="cm-datas-search" class="form-input" placeholder="Search name, company, email or location from Datas..." autocomplete="off" />
+                          <div class="cm-datas-dropdown" id="cm-datas-dropdown"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="cm-row-2">
+                      <div class="form-group">
+                        <label class="form-label" for="cm-compose-niche">Target Niche *</label>
+                        <select id="cm-compose-niche" class="form-select" required></select>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="cm-compose-template">Email Template</label>
+                        <select id="cm-compose-template" class="form-select"></select>
+                      </div>
+                    </div>
+
+                    <div class="cm-row-2">
+                      <div class="form-group">
+                        <label class="form-label" for="cm-to-email">To (Recipient Email) *</label>
+                        <input type="email" id="cm-to-email" class="form-input" placeholder="founder@company.com" required />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="cm-to-name">Recipient Name</label>
+                        <input type="text" id="cm-to-name" class="form-input" placeholder="e.g. Rahul" />
+                      </div>
+                    </div>
+
+                    <div class="cm-row-3">
+                      <div class="form-group">
+                        <label class="form-label" for="cm-to-company">Company / Agency Name</label>
+                        <input type="text" id="cm-to-company" class="form-input" placeholder="e.g. Apex Properties" />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="cm-to-location">Location</label>
+                        <input type="text" id="cm-to-location" class="form-input" placeholder="e.g. Business Bay, Dubai" />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="cm-send-as">Send As / Member</label>
+                        <select id="cm-send-as" class="form-select"></select>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="cm-compose-subject">Subject Line *</label>
+                      <input type="text" id="cm-compose-subject" class="form-input" placeholder="Quick question about {{company}}" required />
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="cm-compose-body">Email Body (Tokens: {{name}}, {{company}}, {{location}}, {{niche}}, {{senderName}})</label>
+                      <textarea id="cm-compose-body" class="form-textarea" rows="9" placeholder="Write or choose a template above..." required></textarea>
+                    </div>
+
+                    <div class="cm-form-footer">
+                      <div class="cm-form-checks">
+                        <label class="cm-check-label">
+                          <input type="checkbox" id="cm-branded-card" checked />
+                          <span>Send with Verde Labs branded card layout</span>
+                        </label>
+                        <label class="cm-check-label">
+                          <input type="checkbox" id="cm-sync-crm" />
+                          <span>Also log prospect in CRM Leads</span>
+                        </label>
+                      </div>
+                      <div style="display:flex; gap:8px;">
+                        <button type="button" class="btn btn-secondary" id="cm-btn-clear">Clear</button>
+                        <button type="submit" class="btn btn-primary" id="cm-btn-send">Send Cold Mail</button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+
+                <div class="cm-card">
+                  <div class="cm-card-head">
+                    <div>
+                      <div class="cm-card-title">Live Email Preview</div>
+                      <div class="cm-card-sub">Exactly what the recipient receives.</div>
+                    </div>
+                    <span class="badge badge-primary" id="cm-preview-niche-badge">General</span>
+                  </div>
+                  <div class="cm-preview-meta">
+                    <div><span>To:</span> <strong id="cm-prev-to">—</strong></div>
+                    <div><span>Subject:</span> <strong id="cm-prev-subject">—</strong></div>
+                  </div>
+                  <div class="cm-spam-box" id="cm-spam-check"></div>
+                  <div class="cm-preview-body" id="cm-prev-body"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-view 2: Templates & Niches -->
+            <div class="mail-subview-section" id="mail-subview-templates">
+              <div class="cm-subhead">
+                <div>
+                  <h2 class="cm-subhead-title">Templates &amp; Target Niches</h2>
+                  <p class="cm-subhead-desc">Upload HTML/TXT outreach templates, organize by niche, and reuse them across Mail and Cold Mail.</p>
+                </div>
+                <div class="cm-subhead-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="cm-btn-back-compose">Back to Cold Mail</button>
+                </div>
+              </div>
+
+              <div class="cm-tpl-grid">
+                <div style="display:flex; flex-direction:column; gap:16px;">
+                  <div class="cm-card">
+                    <div class="cm-card-head">
+                      <div>
+                        <div class="cm-card-title" id="cm-tpl-form-title">Upload or Create Template</div>
+                        <div class="cm-card-sub">Import an HTML/TXT file or write a template and assign it to a niche.</div>
+                      </div>
+                    </div>
+                    <form id="cm-template-form" class="cm-form">
+                      <input type="hidden" id="cm-tpl-edit-id" value="" />
+                      <div class="cm-row-2">
+                        <div class="form-group">
+                          <label class="form-label" for="cm-tpl-niche">Target Niche *</label>
+                          <select id="cm-tpl-niche" class="form-select" required></select>
+                        </div>
+                        <div class="form-group">
+                          <label class="form-label" for="cm-tpl-name">Template Name *</label>
+                          <input type="text" id="cm-tpl-name" class="form-input" placeholder="e.g. Marble Showroom Intro" required />
+                        </div>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label" for="cm-tpl-file">Upload Template File (.html, .htm, .txt)</label>
+                        <input type="file" id="cm-tpl-file" class="form-input" accept=".html,.htm,.txt" />
+                        <div id="cm-tpl-filename-hint" style="font-size:11px; color:var(--text-3); margin-top:4px;"></div>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label" for="cm-tpl-subject">Default Subject Line *</label>
+                        <input type="text" id="cm-tpl-subject" class="form-input" placeholder="Quick idea for {{company}}" required />
+                      </div>
+
+                      <div class="form-group">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                          <label class="form-label" for="cm-tpl-body" style="margin:0;">Template Content *</label>
+                          <div class="cm-token-chips">
+                            <button type="button" class="cm-token-chip" data-token="{{name}}">+ {{name}}</button>
+                            <button type="button" class="cm-token-chip" data-token="{{company}}">+ {{company}}</button>
+                            <button type="button" class="cm-token-chip" data-token="{{location}}">+ {{location}}</button>
+                            <button type="button" class="cm-token-chip" data-token="{{niche}}">+ {{niche}}</button>
+                            <button type="button" class="cm-token-chip" data-token="{{senderName}}">+ {{senderName}}</button>
+                          </div>
+                        </div>
+                        <textarea id="cm-tpl-body" class="form-textarea" rows="7" placeholder="Write or paste HTML/plain-text email body..." required></textarea>
+                      </div>
+
+                      <div style="display:flex; justify-content:flex-end; gap:8px;">
+                        <button type="button" class="btn btn-secondary" id="cm-tpl-reset">Reset</button>
+                        <button type="submit" class="btn btn-primary" id="cm-tpl-save">Save Template</button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div class="cm-card">
+                    <div class="cm-card-head">
+                      <div>
+                        <div class="cm-card-title">Manage Target Niches</div>
+                        <div class="cm-card-sub">Create niches to group your uploaded templates cleanly.</div>
+                      </div>
+                    </div>
+                    <form id="cm-niche-form" style="display:flex; gap:8px; margin-bottom:12px;">
+                      <input type="text" id="cm-niche-input" class="form-input" placeholder="New niche name (e.g. Healthcare Clinics)..." required />
+                      <button type="submit" class="btn btn-primary" style="white-space:nowrap;">Add Niche</button>
+                    </form>
+                    <div id="cm-niches-list" class="cm-niches-list"></div>
+                  </div>
+                </div>
+
+                <div class="cm-card">
+                  <div class="cm-card-head" style="flex-wrap:wrap; gap:8px;">
+                    <div>
+                      <div class="cm-card-title">Uploaded Templates Library</div>
+                      <div class="cm-card-sub" id="cm-tpl-library-count">0 templates</div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                      <select id="cm-tpl-filter-niche" class="form-select" style="width:170px;">
+                        <option value="ALL">All Niches</option>
+                      </select>
+                      <input type="search" id="cm-tpl-search" class="form-input" placeholder="Search templates..." style="width:165px;" />
+                    </div>
+                  </div>
+                  <div id="cm-templates-list" class="cm-templates-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-view 3: Delivery Logs -->
+            <div class="mail-subview-section" id="mail-subview-logs">
+              <div class="cm-subhead">
+                <div>
+                  <h2 class="cm-subhead-title">Cold Mail Delivery Logs</h2>
+                  <p class="cm-subhead-desc">Track outreach sent from Verde Labs across every niche, template, and team member.</p>
+                </div>
+                <div class="cm-subhead-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="cm-logs-goto-compose">Compose Cold Mail</button>
+                </div>
+              </div>
+
+              <div class="cm-kpi-grid">
+                <div class="cm-kpi-card">
+                  <div class="cm-kpi-value" id="cm-kpi-sent">0</div>
+                  <div class="cm-kpi-label">Total Sent</div>
+                </div>
+                <div class="cm-kpi-card">
+                  <div class="cm-kpi-value" id="cm-kpi-today">0</div>
+                  <div class="cm-kpi-label">Sent Today</div>
+                </div>
+                <div class="cm-kpi-card">
+                  <div class="cm-kpi-value" id="cm-kpi-templates">0</div>
+                  <div class="cm-kpi-label">Templates</div>
+                </div>
+                <div class="cm-kpi-card">
+                  <div class="cm-kpi-value" id="cm-kpi-niches">0</div>
+                  <div class="cm-kpi-label">Active Niches</div>
+                </div>
+              </div>
+
+              <div class="cm-card">
+                <div class="cm-card-head" style="flex-wrap:wrap; gap:10px;">
+                  <div style="flex:0 0 auto;">
+                    <div class="cm-card-title">Sent History</div>
+                    <div class="cm-card-sub">All cold outreach sent from Verde OS.</div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; flex:1 1 420px; justify-content:flex-end;">
+                    <select id="cm-logs-filter-niche" class="form-select" style="width:155px; min-width:130px;">
+                      <option value="ALL">All Niches</option>
+                    </select>
+                    <select id="cm-logs-filter-status" class="form-select" style="width:125px; min-width:110px;">
+                      <option value="All">All Status</option>
+                      <option value="Sent">Sent</option>
+                      <option value="Failed">Failed</option>
+                    </select>
+                    <input type="search" id="cm-logs-search" class="form-input" placeholder="Search email, subject..." style="flex:1 1 160px; min-width:150px; max-width:210px;" />
+                    <button type="button" class="btn btn-sm btn-ghost" id="cm-btn-clear-logs" style="border:1px solid var(--border); color:var(--danger); font-weight:700;">Clear History</button>
+                  </div>
+                </div>
+                <div style="overflow-x:auto;">
+                  <table class="table-enterprise">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Recipient</th>
+                        <th>Company</th>
+                        <th>Niche</th>
+                        <th>Template</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cm-logs-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Compose Modal -->
+  <div class="modal-overlay" id="mail-compose-modal">
+    <div class="modal-content modal-lg mail-compose-modal-card">
+      <div class="mail-modal-head">
+        <div>
+          <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--text-1);">Compose Email</h3>
+          <div style="font-size:12px;color:var(--text-3);margin-top:2px;">Send direct email or outreach from Verde Labs mailbox</div>
+        </div>
+        <button type="button" class="modal-close-btn" id="mail-compose-close">&times;</button>
+      </div>
+
+      <form id="mail-compose-form" class="mail-compose-form">
+        <!-- Pick from Datas -->
+        <div class="mail-datas-picker" id="mail-datas-picker">
+          <div class="mail-datas-head">
+            <label class="form-label" for="mail-datas-search" style="margin:0;">Pick from Datas</label>
+            <span class="mail-datas-count" id="mail-datas-count">0 contacts</span>
+          </div>
+          <div class="mail-datas-row">
+            <select id="mail-datas-workbook" class="form-select">
+              <option value="all">All Datas Sheets</option>
+            </select>
+            <div class="mail-datas-search-wrap">
+              <input type="text" id="mail-datas-search" class="form-input" placeholder="Search name, company, email or location from Datas..." autocomplete="off" />
+              <div class="mail-datas-dropdown" id="mail-datas-dropdown"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mail-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="mail-cmp-niche">Niche (Optional)</label>
+            <select id="mail-cmp-niche" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mail-cmp-template">Email Template (Optional)</label>
+            <select id="mail-cmp-template" class="form-select"></select>
+          </div>
+        </div>
+
+        <div class="mail-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="mail-cmp-to">To Email Address *</label>
+            <input type="email" id="mail-cmp-to" class="form-input" placeholder="prospect@company.com" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mail-cmp-name">Recipient Name</label>
+            <input type="text" id="mail-cmp-name" class="form-input" placeholder="e.g. Rahul" />
+          </div>
+        </div>
+
+        <div class="mail-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="mail-cmp-company">Company / Agency</label>
+            <input type="text" id="mail-cmp-company" class="form-input" placeholder="e.g. Apex Properties" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mail-cmp-location">Location</label>
+            <input type="text" id="mail-cmp-location" class="form-input" placeholder="e.g. Business Bay, Dubai" />
+          </div>
+        </div>
+
+        <div class="mail-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="mail-cmp-sender">Send As / Member Name</label>
+            <select id="mail-cmp-sender" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mail-cmp-subject">Subject *</label>
+            <input type="text" id="mail-cmp-subject" class="form-input" placeholder="Subject line..." required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="mail-cmp-body">Message *</label>
+          <textarea id="mail-cmp-body" class="form-textarea" rows="7" placeholder="Write your email or choose a template..." required></textarea>
+        </div>
+
+        <div class="mail-compose-foot">
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+            <label class="mail-check-label">
+              <input type="checkbox" id="mail-cmp-branded" checked />
+              <span>Branded Card Layout</span>
+            </label>
+            <label class="mail-check-label">
+              <input type="checkbox" id="mail-cmp-crm" />
+              <span>Log prospect in CRM Leads</span>
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-secondary" id="mail-cmp-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="mail-cmp-send">Send Email</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reminder Modal -->
+  <div class="modal-overlay" id="mail-reminder-modal">
+    <div class="modal-content modal-sm">
+      <div class="mail-modal-head">
+        <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--text-1);">Set Follow-up Reminder</h3>
+        <button type="button" class="modal-close-btn" id="mail-rem-close">&times;</button>
+      </div>
+      <form id="mail-rem-form" style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="mail-rem-dt">Remind At *</label>
+          <input type="datetime-local" id="mail-rem-dt" class="form-input" required />
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="mail-rem-note">Reminder Note</label>
+          <input type="text" id="mail-rem-note" class="form-input" placeholder="e.g. Follow up with quote" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="mail-rem-clear">Clear Reminder</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Reminder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="statusbar-container"></div>
+  <div id="overlays-container"></div>
+
+  <script src="../assets/js/models.js"></script>
+  <script src="../assets/js/mock-data.js"></script>
+  <script src="../assets/js/state.js?v=2"></script>
+  <script src="../assets/js/permissions.js?v=2"></script>
+  <script src="../assets/js/toast.js"></script>
+  <script src="../assets/js/modal.js"></script>
+  <script src="../assets/js/supabase/supabase.js?v=134"></script>
+  <script src="../assets/js/supabase/config.js?v=134"></script>
+  <script src="../assets/js/supabase/service.js?v=154"></script>
+  <script src="../assets/js/services.js?v=136"></script>
+  <script src="../assets/js/session.js?v=139"></script>
+  <script src="../assets/js/components.js?v=142"></script>
+  <script src="../assets/js/navigation.js?v=136"></script>
+  <script src="../assets/js/app.js?v=130"></script>
+  <script src="../datas/seed-data.js"></script>
+  <script src="./script.js?v=11"></script>
+</body>
+
+</html>

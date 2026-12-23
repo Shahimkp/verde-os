@@ -176,12 +176,12 @@
         <span>CRM & Sales</span>
       </a>
 
-      <a href="../cold-mail/index.html" class="sidebar-item nav-item" data-page="cold-mail" title="Cold Mail">
+      <a href="../mail/index.html" class="sidebar-item nav-item" data-page="mail" title="Mail">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
           <polyline points="22,6 12,13 2,6"></polyline>
         </svg>
-        <span>Cold Mail</span>
+        <span>Mail</span>
       </a>
 
       <a href="../projects/index.html" class="sidebar-item nav-item" data-page="projects" title="Projects">
@@ -409,8 +409,6 @@
       <a href="../crm/index.html?tab=tab-meetings" class="top-nav-dd-item" data-page="crm" data-subtab="tab-meetings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line></svg><span>Meetings</span></a>
       <a href="../crm/index.html?tab=tab-proposals" class="top-nav-dd-item" data-page="crm" data-subtab="tab-proposals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><span>Proposals</span></a>
       <a href="../crm/index.html?tab=tab-activity" class="top-nav-dd-item" data-page="crm" data-subtab="tab-activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg><span>Activity Log</span></a>
-      <div class="top-nav-dd-divider"></div>
-      <a href="../cold-mail/index.html" class="top-nav-dd-item" data-page="cold-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg><span>Cold Mail</span></a>
     </div>
   </div>
 
@@ -507,6 +505,8 @@
 
   <a href="../datas/index.html" class="top-nav-item" data-page="datas">Datas</a>
 
+  <a href="../mail/index.html" class="top-nav-item" data-page="mail">Mail</a>
+
   <a href="../workspace/index.html" class="top-nav-item" data-page="workspace">Workspace</a>
 
   <a href="../reports/index.html" class="top-nav-item" data-page="reports">Reports</a>
@@ -563,6 +563,7 @@
         <a href="../team/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Team Directory & Roster</a>
         <a href="../finance/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg> Finance & Invoicing</a>
         <a href="../datas/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="3" x2="9" y2="21"></line></svg> Datas &amp; Sheets Hub</a>
+        <a href="../mail/index.html" class="dropdown-item" style="border-radius:6px;display:flex;align-items:center;gap:10px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg> Mail Workspace</a>
       </div>
     </div>
   </div>
@@ -733,7 +734,7 @@
       var p = window.VERDE_PERMISSIONS;
       if (!p || !p.modules) return;
 
-      var aliasMap = { 'cold-mail': 'crm', 'create-project': 'projects', 'team-chat': 'team', 'help': 'settings', 'shortcuts': 'settings' };
+      var aliasMap = { 'mail': 'crm', 'cold-mail': 'crm', 'create-project': 'projects', 'team-chat': 'team', 'help': 'settings', 'shortcuts': 'settings' };
       function isPagePermitted(page) {
         if (!page) return true;
         var mapped = aliasMap[page] || page;
@@ -905,17 +906,18 @@
           } catch (e) { }
         }
 
+        function setBadgeCount(el, count) {
+          if (!el) return;
+          var nextText = count > 0 ? (count > 99 ? '99+' : String(count)) : '';
+          var nextDisplay = count > 0 ? 'inline-flex' : 'none';
+          if (el.textContent !== nextText) el.textContent = nextText;
+          if (el.style.display !== nextDisplay) el.style.display = nextDisplay;
+        }
+
         // 1. Tasks Badge
         var topTaskBadge = document.getElementById('top-badge-tasks');
         [taskBadge, topTaskBadge].forEach(function (el) {
-          if (!el) return;
-          if (activeTasks.length > 0) {
-            el.textContent = activeTasks.length > 99 ? '99+' : activeTasks.length;
-            el.style.display = 'inline-flex';
-          } else {
-            el.textContent = '';
-            el.style.display = 'none';
-          }
+          setBadgeCount(el, activeTasks.length);
         });
 
         // 2. My Work Badge
@@ -955,14 +957,7 @@
           }
 
           [myWorkBadge, topMyWorkBadge].forEach(function (el) {
-            if (!el) return;
-            if (myTasks.length > 0) {
-              el.textContent = myTasks.length > 99 ? '99+' : myTasks.length;
-              el.style.display = 'inline-flex';
-            } else {
-              el.textContent = '';
-              el.style.display = 'none';
-            }
+            setBadgeCount(el, myTasks.length);
           });
         }
 
@@ -984,14 +979,7 @@
 
         var topProjBadge = document.getElementById('top-badge-projects');
         [projBadge, topProjBadge].forEach(function (el) {
-          if (!el) return;
-          if (activeProjects.length > 0) {
-            el.textContent = activeProjects.length > 99 ? '99+' : activeProjects.length;
-            el.style.display = 'inline-flex';
-          } else {
-            el.textContent = '';
-            el.style.display = 'none';
-          }
+          setBadgeCount(el, activeProjects.length);
         });
       } catch (e) {
         console.warn('Failed to sync navigation badges', e);
@@ -1051,12 +1039,22 @@
     }
   });
 
-  // Reactive periodic heartbeat to ensure badges always reflect real active tasks
+  // Sync badges cleanly after hydration or session changes (without mutating unchanged DOM)
+  ['verde:session-ready', 'verde:supabase-ready', 'verde:page-loaded'].forEach(function (evtName) {
+    window.addEventListener(evtName, function () {
+      if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
+        window.VERDE_COMPONENTS.syncBadges();
+      }
+    });
+  });
+
+  // Low-frequency fallback check (only updates DOM when a count actually changes)
   setInterval(function () {
+    if (document.hidden) return;
     if (window.VERDE_COMPONENTS && typeof window.VERDE_COMPONENTS.syncBadges === 'function') {
       window.VERDE_COMPONENTS.syncBadges();
     }
-  }, 1500);
+  }, 15000);
 
   // Universal Native Control Portal (prevents transparent/blank <select>, <input type="date">,
   // <input type="time">, and <input type="month"> native popups in Windows Chromium PWA)

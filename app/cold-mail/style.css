@@ -172,6 +172,145 @@
   gap: 12px;
 }
 
+/* Pick from Datas Bar */
+.cm-datas-picker {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-1, #FAFAFC);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cm-datas-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cm-datas-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.cm-datas-picker-row {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.cm-datas-wb-select {
+  font-size: 12px;
+}
+
+.cm-datas-search-wrap {
+  position: relative;
+}
+
+.cm-datas-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  max-height: 270px;
+  overflow-y: auto;
+  z-index: 60;
+  display: none;
+}
+
+.cm-datas-dropdown.open {
+  display: block;
+}
+
+.cm-datas-item {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.05));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: background 0.12s ease;
+}
+
+.cm-datas-item:last-child {
+  border-bottom: none;
+}
+
+.cm-datas-item:hover,
+.cm-datas-item.active {
+  background: rgba(0, 0, 138, 0.05);
+}
+
+.cm-datas-item-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.cm-datas-item-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-datas-item-sub {
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.cm-datas-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.cm-datas-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-2, #F1F5F9);
+  color: var(--text-2);
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-datas-badge.sent {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.cm-datas-empty {
+  padding: 14px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+@media (max-width: 640px) {
+  .cm-datas-picker-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .cm-row-3 {
   display: grid;
   grid-template-columns: 1.2fr 1fr 1fr;

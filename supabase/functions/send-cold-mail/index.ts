@@ -237,6 +237,8 @@ serve(async (req: Request) => {
     const plainTextOnly = Boolean(payload.plainTextOnly);
     const fromName = String(payload.fromName || defaultFromName).trim();
     const replyTo = String(payload.replyTo || "").trim();
+    const inReplyTo = String(payload.inReplyTo || "").trim();
+    const references = String(payload.references || "").trim();
 
     if (!toEmail || !isValidEmail(toEmail)) {
       return jsonResponse({ ok: false, error: "Valid recipient To email is required." }, 400);
@@ -259,6 +261,8 @@ serve(async (req: Request) => {
       date: new Date(),
       messageId: `<${crypto.randomUUID().replace(/-/g, "")}@${senderDomain || "gmail.com"}>`,
     };
+    if (inReplyTo) mailOptions.inReplyTo = inReplyTo;
+    if (references) mailOptions.references = references;
 
     if (replyTo && isValidEmail(replyTo) && replyTo.toLowerCase() !== smtpUser.toLowerCase()) {
       mailOptions.replyTo = replyTo;

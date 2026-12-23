@@ -232,6 +232,17 @@
         list = JSON.parse(JSON.stringify(seeds));
         persistWorkbooksLocally(list);
       }
+    } else if (list.length > 0 && Array.isArray(window.VERDE_DATAS_SEEDS)) {
+      var existingIds = {};
+      list.forEach(function (w) { if (w && w.id) existingIds[w.id] = true; });
+      var addedSeed = false;
+      window.VERDE_DATAS_SEEDS.forEach(function (s) {
+        if (s && s.id && !existingIds[s.id] && deleted.indexOf(s.id) === -1) {
+          list.push(JSON.parse(JSON.stringify(s)));
+          addedSeed = true;
+        }
+      });
+      if (addedSeed) persistWorkbooksLocally(list);
     }
 
     workbooks = list;
@@ -409,27 +420,12 @@
 
   /* ── Formulas Evaluator ── */
   function evaluateFormula(raw, rows) {
-    var s = String(raw || '').trim();
-    if (!s.startsWith('=')) return s;
-    var sumM = /^=SUM\(([A-Z]+\d+):([A-Z]+\d+)\)$/i.exec(s);
-    var avgM = /^=(AVERAGE|AVG)\(([A-Z]+\d+):([A-Z]+\d+)\)$/i.exec(s);
-    var cntM = /^=COUNT\(([A-Z]+\d+):([A-Z]+\d+)\)$/i.exec(s);
-    var m = sumM || avgM || cntM;
-    if (!m) return s;
-    var p1 = parseCellRef(sumM ? sumM[1] : (avgM ? avgM[2] : cntM[1]));
-    var p2 = parseCellRef(sumM ? sumM[2] : (avgM ? avgM[3] : cntM[2]));
-    if (!p1 || !p2) return s;
-    var nums = [];
-    for (var r = Math.min(p1.r, p2.r); r <= Math.max(p1.r, p2.r); r++) {
-      for (var c = Math.min(p1.c, p2.c); c <= Math.max(p1.c, p2.c); c++) {
-        var val = parseFloat(normalizeCell((rows[r] || [])[c]).v.replace(/[,₹$]/g, ''));
-        if (!isNaN(val)) nums.push(val);
-      }
+    var wb = getActiveWorkbook();
+    if (wb && wb.sheetPrefs && wb.sheetPrefs.formulaAuto === false) return String(raw || '');
+    if (typeof window.verdeEvalFormula === 'function') {
+      return window.verdeEvalFormula(raw, rows, wb, 0);
     }
-    if (cntM) return String(nums.length);
-    var total = nums.reduce(function (a, b) { return a + b; }, 0);
-    if (avgM) return nums.length ? (total / nums.length).toFixed(2) : '0';
-    return String(total);
+    return String(raw || '');
   }
 
   /* ── Undo / Redo Snapshot ── */
@@ -662,9 +658,15 @@
 
     var fmtGrp = document.getElementById('gs-format-group');
     var fxBar = document.getElementById('gs-formula-bar');
+    var menuBar = document.getElementById('gs-menubar');
+    var protBadge = document.getElementById('gs-protect-badge');
+    var sh = getActiveSheet(wb);
+    var prefs = wb.sheetPrefs || {};
     var isGrid = editorLayout === 'sheet' && canAccessWorkbook(wb) && isWorkbookUnlocked(wb);
     fmtGrp.style.display = isGrid ? 'flex' : 'none';
-    fxBar.style.display = isGrid ? 'flex' : 'none';
+    if (menuBar) menuBar.style.display = isGrid ? 'flex' : 'none';
+    fxBar.style.display = (isGrid && prefs.showFormulaBar !== false) ? 'flex' : 'none';
+    if (protBadge) protBadge.style.display = (sh && sh.protected) ? 'inline-block' : 'none';
   }
 
   function buildMergeLookup(merges) {
@@ -738,6 +740,38 @@
     var totalRows = Math.max(MIN_ROWS, rows.length + 12);
     var findQ = ((document.getElementById('gs-find-in-sheet') || {}).value || '').trim().toLowerCase();
     var mLookup = buildMergeLookup(merges);
+    var prefs = wb.sheetPrefs || {};
+    var colFilters = sh.colFilters || {};
+    var slicerBar = document.getElementById('gs-slicer-bar');
+
+    // Render Slicer bar if configured
+    if (slicerBar) {
+      if (sh.slicerCol !== null && sh.slicerCol !== undefined) {
+        var uniq = {};
+        for (var sr = 1; sr < rows.length; sr++) {
+          var sv = normalizeCell((rows[sr] || [])[sh.slicerCol]).v || '';
+          if (sv) uniq[sv] = true;
+        }
+        var curSl = colFilters[sh.slicerCol] || '';
+        slicerBar.style.display = 'flex';
+        slicerBar.innerHTML = '<strong>Filter ' + esc(colLetter(sh.slicerCol)) + ':</strong>' +
+          '<button type="button" class="gs-slicer-pill' + (!curSl ? ' active' : '') + '" data-sl-val="">All</button>' +
+          Object.keys(uniq).slice(0, 14).map(function (v) {
+            return '<button type="button" class="gs-slicer-pill' + (curSl === v ? ' active' : '') + '" data-sl-val="' + esc(v) + '">' + esc(v) + '</button>';
+          }).join('');
+        slicerBar.querySelectorAll('[data-sl-val]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            if (!sh.colFilters) sh.colFilters = {};
+            var nv = b.getAttribute('data-sl-val');
+            if (!nv) delete sh.colFilters[sh.slicerCol];
+            else sh.colFilters[sh.slicerCol] = nv;
+            renderGoogleSheetCanvas(wb, sh);
+          });
+        });
+      } else {
+        slicerBar.style.display = 'none';
+      }
+    }
 
     var rMin = Math.min(selStart.r, selEnd.r), rMax = Math.max(selStart.r, selEnd.r);
     var cMin = Math.min(selStart.c, selEnd.c), cMax = Math.max(selStart.c, selEnd.c);
@@ -751,14 +785,27 @@
     var thead = '<thead><tr><th class="gs-corner-hdr"></th>';
     for (var c2 = 0; c2 < totalCols; c2++) {
       var selColCls = (c2 >= cMin && c2 <= cMax) ? ' selected-col' : '';
-      thead += '<th class="gs-col-hdr' + selColCls + '" data-col-hdr="' + c2 + '">' + colLetter(c2) + '<div class="gs-col-resizer" data-resize-col="' + c2 + '"></div></th>';
+      var fBtn = sh.filterEnabled
+        ? '<button type="button" class="gs-col-filter-btn' + (colFilters[c2] ? ' filtered' : '') + '" data-filter-col="' + c2 + '" title="Filter column">&#9662;</button>'
+        : '';
+      thead += '<th class="gs-col-hdr' + selColCls + '" data-col-hdr="' + c2 + '">' + colLetter(c2) + fBtn + '<div class="gs-col-resizer" data-resize-col="' + c2 + '"></div></th>';
     }
     thead += '</tr></thead>';
 
+    var activeFilterCols = Object.keys(colFilters).filter(function (k) { return colFilters[k]; });
     var tbody = '<tbody>';
     for (var r = 0; r < totalRows; r++) {
+      if (r > 0 && activeFilterCols.length > 0 && r < rows.length) {
+        var rCheck = rows[r] || [];
+        var passFilter = activeFilterCols.every(function (fc) {
+          var fv = String(normalizeCell(rCheck[fc]).v || '').toLowerCase();
+          return fv.indexOf(String(colFilters[fc]).toLowerCase()) !== -1;
+        });
+        if (!passFilter) continue;
+      }
       var selRowCls = (r >= rMin && r <= rMax) ? ' selected-row' : '';
-      tbody += '<tr><th class="gs-row-hdr' + selRowCls + '">' + (r + 1) + '</th>';
+      var frzCls = (sh.freezeRows && r === 0) ? ' gs-frozen-row' : '';
+      tbody += '<tr class="' + frzCls + '"><th class="gs-row-hdr' + selRowCls + '">' + (r + 1) + '</th>';
       var rowArr = rows[r] || [];
       for (var col = 0; col < totalCols; col++) {
         var key = r + ':' + col;
@@ -766,14 +813,30 @@
         var span = mLookup.spans[key];
         var cell = normalizeCell(rowArr[col]);
         var dispVal = String(cell.v || '').startsWith('=') ? evaluateFormula(cell.v, rows) : cell.v;
+        if (cell.numFmt && typeof window.verdeFormatSheetNumber === 'function' && !String(cell.v || '').startsWith('=')) {
+          dispVal = window.verdeFormatSheetNumber(dispVal, cell.numFmt);
+        }
 
         var styles = [];
-        if (cell.bg) styles.push('background:' + cell.bg);
-        if (cell.color) styles.push('color:' + cell.color);
-        if (cell.bold) styles.push('font-weight:700');
+        var bgVal = cell.bg || (sh.alternatingColor && r > 0 && r % 2 === 0 && r < rows.length ? sh.alternatingColor : '');
+        var cf = (typeof window.verdeEvalCondFormat === 'function' && sh.condRules)
+          ? window.verdeEvalCondFormat(dispVal, sh.condRules, r, col)
+          : null;
+        if (cf && cf.bg) bgVal = cf.bg;
+        var fgVal = (cf && cf.color) ? cf.color : cell.color;
+
+        if (bgVal) styles.push('background:' + bgVal);
+        if (fgVal) styles.push('color:' + fgVal);
+        if (cell.bold || (cf && cf.bold)) styles.push('font-weight:700');
         if (cell.italic) styles.push('font-style:italic');
-        if (cell.underline) styles.push('text-decoration:underline');
+        var tDeco = [];
+        if (cell.underline) tDeco.push('underline');
+        if (cell.strike) tDeco.push('line-through');
+        if (tDeco.length) styles.push('text-decoration:' + tDeco.join(' '));
         if (cell.align) styles.push('text-align:' + cell.align);
+        if (cell.valign) styles.push('vertical-align:' + cell.valign);
+        if (cell.wrap === 'wrap') styles.push('white-space:normal;word-break:break-word');
+        else if (cell.wrap === 'clip') styles.push('overflow:hidden;text-overflow:clip;white-space:nowrap');
         if (cell.fontFamily) styles.push('font-family:' + cell.fontFamily);
         if (cell.fontSize) styles.push('font-size:' + cell.fontSize);
         if (cell.border === 'box' || cell.border === 'all') styles.push('border:1.5px solid #334155');
@@ -782,28 +845,50 @@
 
         var isAct = (r === selStart.r && col === selStart.c);
         var inRng = (r >= rMin && r <= rMax && col >= cMin && col <= cMax) && !(rMin === rMax && cMin === cMax);
-        var isHit = (highlightTarget && highlightTarget.r === r) || (findQ && dispVal.toLowerCase().indexOf(findQ) !== -1);
+        var isHit = (highlightTarget && highlightTarget.r === r) || (findQ && String(dispVal || '').toLowerCase().indexOf(findQ) !== -1);
         var cls = 'gs-cell' + (isAct ? ' active-cell' : '') + (inRng ? ' in-range' : '') + (isHit ? ' search-hit' : '');
 
         var contentHtml = esc(dispVal);
-        var linkTarget = cell.link || (/^https?:\/\/\S+$/i.test(dispVal.trim()) ? dispVal.trim() : '');
-        if (linkTarget) {
-          contentHtml = '<a href="' + esc(linkTarget) + '" target="_blank" rel="noopener" style="color:' + (cell.color || '#1a73e8') + '; text-decoration:underline;" onclick="if(!event.ctrlKey && !event.metaKey) return false;">' + esc(dispVal || linkTarget) + '</a>';
+        if (cell.rotate) {
+          contentHtml = '<span style="display:inline-block;transform:rotate(' + parseInt(cell.rotate, 10) + 'deg);">' + contentHtml + '</span>';
+        } else if (cell.type === 'checkbox') {
+          var isChk = String(cell.v).toUpperCase() === 'TRUE';
+          contentHtml = '<input type="checkbox" class="gs-cell-checkbox" data-chk-r="' + r + '" data-chk-c="' + col + '"' + (isChk ? ' checked' : '') + ' />';
+        } else if (cell.type === 'dropdown' && Array.isArray(cell.options) && cell.options.length > 0) {
+          contentHtml = '<select class="gs-cell-dd" data-dd-r="' + r + '" data-dd-c="' + col + '"><option value="">—</option>' +
+            cell.options.map(function (op) { return '<option value="' + esc(op) + '"' + (op === cell.v ? ' selected' : '') + '>' + esc(op) + '</option>'; }).join('') +
+            '</select>';
+        } else if (cell.image) {
+          contentHtml = '<img src="' + esc(cell.image) + '" style="max-height:42px;max-width:100%;object-fit:contain;border-radius:3px;" alt="cell image" />';
+        } else if (cell.chip) {
+          var chipCls = 'gs-chip gs-chip-' + cell.chip;
+          var chipIco = cell.chip === 'person' ? '👤 ' : (cell.chip === 'date' ? '📅 ' : '● ');
+          contentHtml = '<span class="' + chipCls + '">' + chipIco + esc(dispVal) + '</span>';
+        } else {
+          var autoLinkOn = prefs.autoLink !== false;
+          var linkTarget = cell.link || (autoLinkOn && /^https?:\/\/\S+$/i.test(String(dispVal || '').trim()) ? String(dispVal).trim() : '');
+          if (linkTarget) {
+            contentHtml = '<a href="' + esc(linkTarget) + '" target="_blank" rel="noopener" style="color:' + (fgVal || '#1a73e8') + '; text-decoration:underline;" onclick="if(!event.ctrlKey && !event.metaKey) return false;">' + esc(dispVal || linkTarget) + '</a>';
+          }
         }
 
+        var hasComments = Array.isArray(cell.comments) && cell.comments.length > 0;
         tbody += '<td class="' + cls + '" data-r="' + r + '" data-c="' + col + '"' +
           (span ? ' colspan="' + span.colspan + '" rowspan="' + span.rowspan + '"' : '') +
           (styles.length ? ' style="' + styles.join(';') + '"' : '') +
           (cell.comment ? ' title="' + esc(cell.comment) + '"' : '') + '>' +
           contentHtml +
           (cell.comment ? '<span class="datas-cell-note-dot"></span>' : '') +
+          (hasComments ? '<span class="datas-cell-comment-dot" title="' + cell.comments.length + ' comment(s)"></span>' : '') +
           '</td>';
       }
       tbody += '</tr>';
     }
     tbody += '</tbody>';
 
-    wrap.innerHTML = '<table class="gs-sheet-table">' + colgroup + thead + tbody + '</table>';
+    var tblCls = 'gs-sheet-table' + (prefs.gridlines === false ? ' no-gridlines' : '') + (prefs.accessibility ? ' gs-a11y' : '');
+    var zoomStyle = (prefs.zoom && prefs.zoom !== 100) ? ' style="zoom:' + (prefs.zoom / 100) + ';"' : '';
+    wrap.innerHTML = '<table class="' + tblCls + '"' + zoomStyle + '>' + colgroup + thead + tbody + '</table>';
     updateFormulaBar(wb, sh, mat);
     bindGridInteractions(wrap, wb, sh, mat);
   }
@@ -900,6 +985,7 @@
 
   function startInlineCellEdit(td, wb, sh, mat, r, c, initialChar) {
     if (!canPerm('datas_edit') && !canPerm('datas.write')) return;
+    if (sh && sh.protected) { toast('This sheet is protected. Unlock under Data menu to edit.', 'info'); return; }
     var existing = normalizeCell(((mat.rows || [])[r] || [])[c]);
     var startVal = initialChar !== undefined ? initialChar : (existing.v || '');
     td.innerHTML = '<input type="text" class="gs-inline-editor" value="' + esc(startVal) + '" />';
@@ -953,6 +1039,41 @@
         var r = parseInt(td.getAttribute('data-r'), 10);
         var c = parseInt(td.getAttribute('data-c'), 10);
         startInlineCellEdit(td, wb, sh, mat, r, c);
+      });
+    });
+
+    // Interactive Checkboxes inside cells
+    wrap.querySelectorAll('.gs-cell-checkbox').forEach(function (chk) {
+      chk.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+      chk.addEventListener('change', function () {
+        var r = parseInt(chk.getAttribute('data-chk-r'), 10);
+        var c = parseInt(chk.getAttribute('data-chk-c'), 10);
+        writeCellChange(wb, sh, mat, r, c, function (cell) { cell.v = chk.checked ? 'TRUE' : 'FALSE'; }, true);
+      });
+    });
+
+    // Interactive Dropdowns inside cells
+    wrap.querySelectorAll('.gs-cell-dd').forEach(function (sel) {
+      sel.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+      sel.addEventListener('change', function () {
+        var r = parseInt(sel.getAttribute('data-dd-r'), 10);
+        var c = parseInt(sel.getAttribute('data-dd-c'), 10);
+        writeCellChange(wb, sh, mat, r, c, function (cell) { cell.v = sel.value; }, true);
+      });
+    });
+
+    // Column filter button
+    wrap.querySelectorAll('[data-filter-col]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var fc = parseInt(btn.getAttribute('data-filter-col'), 10);
+        if (!sh.colFilters) sh.colFilters = {};
+        var cur = sh.colFilters[fc] || '';
+        var next = prompt('Filter column ' + colLetter(fc) + ' contains (leave blank to clear):', cur);
+        if (next === null) return;
+        if (!next.trim()) delete sh.colFilters[fc];
+        else sh.colFilters[fc] = next.trim();
+        renderGoogleSheetCanvas(wb, sh);
       });
     });
 
@@ -1812,17 +1933,43 @@
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') { ev.preventDefault(); performRedo(); return; }
 
       var sh = getActiveSheet(wb);
-      if (ev.key === 'ArrowDown') { ev.preventDefault(); selStart.r++; selEnd = { r: selStart.r, c: selStart.c }; renderGoogleSheetCanvas(wb, sh); }
-      else if (ev.key === 'ArrowUp') { ev.preventDefault(); selStart.r = Math.max(0, selStart.r - 1); selEnd = { r: selStart.r, c: selStart.c }; renderGoogleSheetCanvas(wb, sh); }
-      else if (ev.key === 'ArrowRight' || ev.key === 'Tab') { ev.preventDefault(); selStart.c++; selEnd = { r: selStart.r, c: selStart.c }; renderGoogleSheetCanvas(wb, sh); }
-      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); selStart.c = Math.max(0, selStart.c - 1); selEnd = { r: selStart.r, c: selStart.c }; renderGoogleSheetCanvas(wb, sh); }
-      else if (ev.key === 'Enter' || ev.key === 'F2') {
+      if (sh && sh.protected && (ev.key === 'Delete' || ev.key === 'Backspace' || ev.key === 'Enter' || ev.key === 'F2')) {
+        toast('This sheet is protected. Remove protection under Data menu to edit.', 'info');
+        return;
+      }
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        if (ev.shiftKey) selEnd.r++;
+        else { selStart.r++; selEnd = { r: selStart.r, c: selStart.c }; }
+        renderGoogleSheetCanvas(wb, sh);
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (ev.shiftKey) selEnd.r = Math.max(0, selEnd.r - 1);
+        else { selStart.r = Math.max(0, selStart.r - 1); selEnd = { r: selStart.r, c: selStart.c }; }
+        renderGoogleSheetCanvas(wb, sh);
+      } else if (ev.key === 'ArrowRight' || (ev.key === 'Tab' && !ev.shiftKey)) {
+        ev.preventDefault();
+        if (ev.shiftKey && ev.key === 'ArrowRight') selEnd.c++;
+        else { selStart.c++; selEnd = { r: selStart.r, c: selStart.c }; }
+        renderGoogleSheetCanvas(wb, sh);
+      } else if (ev.key === 'ArrowLeft' || (ev.key === 'Tab' && ev.shiftKey)) {
+        ev.preventDefault();
+        if (ev.shiftKey && ev.key === 'ArrowLeft') selEnd.c = Math.max(0, selEnd.c - 1);
+        else { selStart.c = Math.max(0, selStart.c - 1); selEnd = { r: selStart.r, c: selStart.c }; }
+        renderGoogleSheetCanvas(wb, sh);
+      } else if (ev.key === 'Enter' || ev.key === 'F2') {
         ev.preventDefault();
         var td = document.querySelector('.gs-cell.active-cell');
         if (td) startInlineCellEdit(td, wb, sh, buildSheetMatrix(wb, sh), selStart.r, selStart.c);
       } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
         ev.preventDefault();
         applyStyleToSelection(function (c) { c.v = ''; });
+      } else if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key.length === 1) {
+        var tdDirect = document.querySelector('.gs-cell.active-cell');
+        if (tdDirect) {
+          ev.preventDefault();
+          startInlineCellEdit(tdDirect, wb, sh, buildSheetMatrix(wb, sh), selStart.r, selStart.c, ev.key);
+        }
       }
     });
 
@@ -1831,6 +1978,35 @@
   }
 
   function init() {
+    window.__VERDE_GS_CTX__ = {
+      getActiveWorkbook: getActiveWorkbook,
+      getActiveSheet: getActiveSheet,
+      buildSheetMatrix: buildSheetMatrix,
+      ensureGridMaterialized: ensureGridMaterialized,
+      writeCellChange: writeCellChange,
+      applyStyleToSelection: applyStyleToSelection,
+      saveWorkbook: saveWorkbook,
+      pushUndoState: pushUndoState,
+      performUndo: performUndo,
+      performRedo: performRedo,
+      normalizeCell: normalizeCell,
+      colLetter: colLetter,
+      getUser: getUser,
+      toast: toast,
+      renderCurrentView: renderCurrentView,
+      setActiveSheetIdx: function (i) { activeSheetIdx = i; },
+      isEditorGridActive: function () {
+        var wb = getActiveWorkbook();
+        return !!(wb && editorLayout === 'sheet' && isWorkbookUnlocked(wb));
+      },
+      getSelection: function () { return { r1: selStart.r, c1: selStart.c, r2: selEnd.r, c2: selEnd.c }; },
+      setSelection: function (r, c) { selStart = { r: Math.max(0, r), c: Math.max(0, c) }; selEnd = { r: selStart.r, c: selStart.c }; },
+      setSelectionRange: function (r1, c1, r2, c2) {
+        selStart = { r: r1, c: c1 }; selEnd = { r: r2, c: c2 };
+        var wb = getActiveWorkbook();
+        if (wb) renderGoogleSheetCanvas(wb, getActiveSheet(wb));
+      }
+    };
     loadWorkbooks();
     bindEvents();
     renderCurrentView();

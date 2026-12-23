@@ -1225,6 +1225,89 @@
 
 var notifStorageKey = 'verde_admin_notifications';
 
+var DEFAULT_NOTIF_EVENTS = [
+  // Tasks
+  { name: "Task Created", category: "Tasks", enabled: true },
+  { name: "Task Assigned", category: "Tasks", enabled: true },
+  { name: "Task Edited / Updated", category: "Tasks", enabled: true },
+  { name: "Task Status Changed", category: "Tasks", enabled: true },
+  { name: "Task Priority Changed", category: "Tasks", enabled: true },
+  { name: "Task Completed", category: "Tasks", enabled: true },
+  { name: "Task Deleted", category: "Tasks", enabled: true },
+  { name: "Task Reminder", category: "Tasks", enabled: true },
+  { name: "Dependency Unblocked", category: "Tasks", enabled: true },
+  { name: "Subtask Added", category: "Tasks", enabled: true },
+  { name: "Subtask Completed / Reopened", category: "Tasks", enabled: true },
+  { name: "Task Comment Added", category: "Tasks", enabled: true },
+  { name: "Task Attachment Uploaded", category: "Tasks", enabled: true },
+
+  // CRM & Sales
+  { name: "New Lead", category: "CRM & Sales", enabled: true },
+  { name: "Lead Updated", category: "CRM & Sales", enabled: true },
+  { name: "Lead Converted to Client", category: "CRM & Sales", enabled: true },
+  { name: "Lead Deleted", category: "CRM & Sales", enabled: false },
+  { name: "Client Created", category: "CRM & Sales", enabled: true },
+  { name: "Partner Added", category: "CRM & Sales", enabled: true },
+  { name: "Partner Updated", category: "CRM & Sales", enabled: false },
+  { name: "Proposal Created", category: "CRM & Sales", enabled: true },
+  { name: "Meeting Scheduled", category: "CRM & Sales", enabled: true },
+  { name: "Meeting Updated", category: "CRM & Sales", enabled: true },
+  { name: "Meeting Cancelled", category: "CRM & Sales", enabled: true },
+
+  // Mail & Outreach
+  { name: "Mail Reply Received", category: "Mail & Outreach", enabled: true },
+  { name: "New Inbound Email", category: "Mail & Outreach", enabled: true },
+  { name: "Cold Mail Sent", category: "Mail & Outreach", enabled: false },
+  { name: "Mail Follow-up Reminder", category: "Mail & Outreach", enabled: true },
+
+  // Projects
+  { name: "Project Created", category: "Projects", enabled: true },
+  { name: "Project Updated", category: "Projects", enabled: true },
+  { name: "Project Status Updated", category: "Projects", enabled: true },
+  { name: "Project Removed", category: "Projects", enabled: true },
+  { name: "Milestone Completed", category: "Projects", enabled: true },
+  { name: "Milestone Updated", category: "Projects", enabled: true },
+  { name: "Milestone Removed", category: "Projects", enabled: true },
+  { name: "Project Note Added", category: "Projects", enabled: true },
+  { name: "Project File Uploaded", category: "Projects", enabled: true },
+
+  // Team, Attendance & Chat
+  { name: "Team Member Added", category: "Team & Attendance", enabled: true },
+  { name: "Team Member Updated", category: "Team & Attendance", enabled: true },
+  { name: "Team Member Invited", category: "Team & Attendance", enabled: true },
+  { name: "Team Member Removed", category: "Team & Attendance", enabled: true },
+  { name: "Attendance Recorded", category: "Team & Attendance", enabled: true },
+  { name: "Attendance Check-Out", category: "Team & Attendance", enabled: true },
+  { name: "Attendance Record Deleted", category: "Team & Attendance", enabled: false },
+  { name: "Leave Request", category: "Team & Attendance", enabled: true },
+  { name: "Leave Approved", category: "Team & Attendance", enabled: true },
+  { name: "Leave Rejected", category: "Team & Attendance", enabled: true },
+  { name: "Leave Cancelled", category: "Team & Attendance", enabled: true },
+  { name: "Leave Request Removed", category: "Team & Attendance", enabled: false },
+  { name: "Team Chat Message", category: "Team & Attendance", enabled: true },
+
+  // Finance
+  { name: "Invoice Paid / Payment Received", category: "Finance", enabled: true },
+  { name: "Expense Added", category: "Finance", enabled: true },
+  { name: "Transaction Removed", category: "Finance", enabled: true },
+  { name: "Payroll Generated", category: "Finance", enabled: true },
+
+  // Marketing, Reports & AI
+  { name: "Campaign Published", category: "Marketing & AI", enabled: true },
+  { name: "Report Generated", category: "Marketing & AI", enabled: true },
+  { name: "AI Workflow Finished", category: "Marketing & AI", enabled: true },
+  { name: "Datas Sheet Updated", category: "Marketing & AI", enabled: false },
+
+  // Admin & System
+  { name: "Member Signed In", category: "System & Admin", enabled: false },
+  { name: "Session Revoked", category: "System & Admin", enabled: true },
+  { name: "Login Permission Toggled", category: "System & Admin", enabled: true },
+  { name: "Settings Changed", category: "System & Admin", enabled: false },
+  { name: "Role Changed", category: "System & Admin", enabled: false },
+  { name: "Permission Changed", category: "System & Admin", enabled: false },
+  { name: "System Backup", category: "System & Admin", enabled: true }
+];
+
 var notifData = JSON.parse(localStorage.getItem(notifStorageKey));
 if (!notifData) {
   notifData = {
@@ -1239,22 +1322,7 @@ if (!notifData) {
       { name: "Push", enabled: false, isDefault: false },
       { name: "Webhook", enabled: false, isDefault: false }
     ],
-    events: [
-      { name: "New Lead", enabled: true },
-      { name: "Project Created", enabled: true },
-      { name: "Task Assigned", enabled: true },
-      { name: "Task Completed", enabled: false },
-      { name: "Leave Request", enabled: true },
-      { name: "Payroll Generated", enabled: true },
-      { name: "Invoice Paid", enabled: true },
-      { name: "Expense Added", enabled: true },
-      { name: "Campaign Published", enabled: true },
-      { name: "AI Workflow Finished", enabled: true },
-      { name: "Settings Changed", enabled: false },
-      { name: "Role Changed", enabled: false },
-      { name: "Permission Changed", enabled: false },
-      { name: "System Backup", enabled: true }
-    ],
+    events: DEFAULT_NOTIF_EVENTS.map(function (ev) { return { name: ev.name, category: ev.category, enabled: ev.enabled }; }),
     deliveryRule: "Instant",
     history: [
       { id: "NH-001", date: "2026-08-04", title: "System Backup Complete", recipient: "Admin User", channel: "Email", priority: "Low", status: "Sent" },
@@ -1262,6 +1330,45 @@ if (!notifData) {
       { id: "NH-003", date: "2026-08-02", title: "Failed Login Attempt", recipient: "Admin User", channel: "Email", priority: "Critical", status: "Pending" }
     ]
   };
+  localStorage.setItem(notifStorageKey, JSON.stringify(notifData));
+} else {
+  // Merge any newly added system events while preserving saved user preferences
+  var existingByName = {};
+  (notifData.events || []).forEach(function (ev) {
+    if (ev && ev.name) existingByName[ev.name.toLowerCase()] = ev;
+  });
+  var legacyAliasMap = {
+    'invoice paid': 'Invoice Paid / Payment Received',
+    'task updated': 'Task Edited / Updated',
+    'member updated': 'Team Member Updated',
+    'member removed': 'Team Member Removed',
+    'file uploaded': 'Project File Uploaded'
+  };
+  var mergedEvents = DEFAULT_NOTIF_EVENTS.map(function (defEv) {
+    var existing = existingByName[defEv.name.toLowerCase()];
+    if (!existing) {
+      for (var oldKey in legacyAliasMap) {
+        if (legacyAliasMap[oldKey] === defEv.name && existingByName[oldKey]) {
+          existing = existingByName[oldKey];
+          break;
+        }
+      }
+    }
+    return {
+      name: defEv.name,
+      category: defEv.category,
+      enabled: existing ? Boolean(existing.enabled) : defEv.enabled
+    };
+  });
+  // Preserve any custom user-added event names not in DEFAULT_NOTIF_EVENTS
+  var defaultNames = {};
+  DEFAULT_NOTIF_EVENTS.forEach(function (d) { defaultNames[d.name.toLowerCase()] = true; });
+  (notifData.events || []).forEach(function (ev) {
+    if (ev && ev.name && !defaultNames[ev.name.toLowerCase()] && !legacyAliasMap[ev.name.toLowerCase()]) {
+      mergedEvents.push({ name: ev.name, category: ev.category || 'Custom', enabled: Boolean(ev.enabled) });
+    }
+  });
+  notifData.events = mergedEvents;
   localStorage.setItem(notifStorageKey, JSON.stringify(notifData));
 }
 
@@ -1419,28 +1526,105 @@ window.updateChannel = function(idx, field, val) {
   if (window.VerdeToast) window.VerdeToast.show('Channel settings updated.', 'success');
 };
 
+var notifEventsSearchQuery = '';
+
+window.filterNotifEvents = function(val) {
+  notifEventsSearchQuery = String(val || '').trim().toLowerCase();
+  window.renderNotifEvents();
+};
+
+window.toggleAllNotifEvents = function(enabled) {
+  if (window.VERDE_PERMISSIONS && !window.VERDE_PERMISSIONS.can('settings_edit')) { if(window.VerdeToast) window.VerdeToast.error('Access Denied'); return; }
+  notifData.events.forEach(function (ev) { ev.enabled = Boolean(enabled); });
+  saveNotifData();
+  window.renderNotifEvents();
+  if (window.VerdeToast) window.VerdeToast.show((enabled ? 'Enabled' : 'Disabled') + ' all notification events.', 'success');
+};
+
+window.toggleNotifCategory = function(categoryName, enabled) {
+  if (window.VERDE_PERMISSIONS && !window.VERDE_PERMISSIONS.can('settings_edit')) { if(window.VerdeToast) window.VerdeToast.error('Access Denied'); return; }
+  notifData.events.forEach(function (ev) {
+    if ((ev.category || 'General') === categoryName) ev.enabled = Boolean(enabled);
+  });
+  saveNotifData();
+  window.renderNotifEvents();
+  if (window.VerdeToast) window.VerdeToast.show(categoryName + ' events ' + (enabled ? 'enabled.' : 'disabled.'), 'success');
+};
+
 window.renderNotifEvents = function() {
   const cont = document.getElementById('notif-events-body');
   if (!cont) return;
-  let html = `<div style="display:flex; flex-direction:column; gap:12px; max-height:400px; overflow-y:auto; padding-right:8px;">`;
-  notifData.events.forEach((e, idx) => {
-    html += `
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div style="font-size:13px; font-weight:600; color:var(--text-2);">${e.name}</div>
-        <label style="display:flex; align-items:center; cursor:pointer;">
-          <input type="checkbox" onchange="window.updateEvent(${idx}, this.checked)" ${e.enabled ? 'checked' : ''}>
-        </label>
-      </div>
-    `;
+  const enabledCount = notifData.events.filter(function (e) { return e.enabled; }).length;
+  const totalCount = notifData.events.length;
+  const q = notifEventsSearchQuery;
+
+  const grouped = {};
+  const categoryOrder = [];
+  notifData.events.forEach(function (e, idx) {
+    const cat = e.category || 'General';
+    if (q && e.name.toLowerCase().indexOf(q) === -1 && cat.toLowerCase().indexOf(q) === -1) return;
+    if (!grouped[cat]) {
+      grouped[cat] = [];
+      categoryOrder.push(cat);
+    }
+    grouped[cat].push({ ev: e, idx: idx });
   });
+
+  let html = `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <input type="search" id="notif-events-search" class="form-input" value="${notifEventsSearchQuery.replace(/"/g, '&quot;')}" oninput="window.filterNotifEvents(this.value)" placeholder="Search events (e.g. Task, Lead, Mail)..." style="flex:1 1 180px; min-width:150px; height:32px; font-size:12px; padding:4px 10px;" />
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span style="font-size:11px; font-weight:700; color:var(--text-3); margin-right:4px;">${enabledCount}/${totalCount} on</span>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="window.toggleAllNotifEvents(true)" style="padding:4px 9px; font-size:11px;">All On</button>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="window.toggleAllNotifEvents(false)" style="padding:4px 9px; font-size:11px; border:1px solid var(--border);">All Off</button>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:14px; max-height:420px; overflow-y:auto; padding-right:8px;">
+  `;
+
+  if (categoryOrder.length === 0) {
+    html += `<div style="padding:20px; text-align:center; font-size:12px; color:var(--text-3);">No matching events found.</div>`;
+  } else {
+    categoryOrder.forEach(function (cat) {
+      const rows = grouped[cat];
+      const allCatOn = rows.every(function (r) { return r.ev.enabled; });
+      const safeCatAttr = cat.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      html += `
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border-radius:6px; background:var(--bg-2); margin-bottom:8px;">
+            <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-2);">${cat} (${rows.length})</span>
+            <button type="button" onclick="window.toggleNotifCategory('${safeCatAttr}', ${!allCatOn})" style="border:none; background:transparent; color:var(--primary); font-size:11px; font-weight:700; cursor:pointer; padding:0;">${allCatOn ? 'Disable group' : 'Enable group'}</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px; padding:0 4px;">
+      `;
+      rows.forEach(function (item) {
+        const e = item.ev;
+        html += `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-size:13px; font-weight:600; color:var(--text-1);">${e.name}</div>
+            <label style="display:flex; align-items:center; cursor:pointer;">
+              <input type="checkbox" onchange="window.updateEvent(${item.idx}, this.checked)" ${e.enabled ? 'checked' : ''}>
+            </label>
+          </div>
+        `;
+      });
+      html += `</div></div>`;
+    });
+  }
+
   html += `</div>`;
   cont.innerHTML = html;
+  if (q) {
+    const inp = document.getElementById('notif-events-search');
+    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
 };
 
 window.updateEvent = function(idx, val) {
   if (window.VERDE_PERMISSIONS && !window.VERDE_PERMISSIONS.can('settings_edit')) { if(window.VerdeToast) window.VerdeToast.error('Access Denied'); return; }
   notifData.events[idx].enabled = val;
   saveNotifData();
+  window.renderNotifEvents();
   if (window.VerdeToast) window.VerdeToast.show('Event settings updated.', 'success');
 };
 

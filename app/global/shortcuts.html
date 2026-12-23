@@ -27,7 +27,7 @@
       <div class="set-h2">Keyboard Shortcuts</div>
       <div class="set-desc">Master Verde Labs without leaving your keyboard.</div>
     </div>
-    <div class="close-btn"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+    <button type="button" class="close-btn" id="shortcuts-close-btn" title="Go Back (Esc)" aria-label="Close and go back" style="border:none;background:transparent;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   </div>
   
   <div class="sg-grid">
@@ -46,6 +46,56 @@
       <div class="sg-item"><span class="sg-label">Go to Tasks</span><span class="cmd-shortcut"><span class="cmd-key">T</span></span></div>
     </div>
   </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--border);gap:12px;flex-wrap:wrap;">
+    <span style="font-size:12px;color:var(--text-3);">Press <strong>Esc</strong> or click Close to return</span>
+    <button type="button" id="shortcuts-back-btn" style="background:var(--primary,#00008A);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;">&larr; Back to Verde OS</button>
+  </div>
 </div>
+<script>
+  (function () {
+    function goBack() {
+      var fallback = '../dashboard/index.html';
+      var ref = document.referrer || '';
+      var hasSameOriginRef = false;
+      try {
+        if (ref) {
+          var u = new URL(ref);
+          hasSameOriginRef = (u.origin === window.location.origin) && !u.pathname.includes('shortcuts.html');
+        }
+      } catch (e) {}
+
+      if (hasSameOriginRef && window.history.length > 1) {
+        window.history.back();
+        setTimeout(function () {
+          if (window.location.pathname.includes('shortcuts.html')) {
+            window.location.replace(ref || fallback);
+          }
+        }, 250);
+      } else {
+        window.location.replace(hasSameOriginRef ? ref : fallback);
+      }
+    }
+
+    var closeBtn = document.getElementById('shortcuts-close-btn');
+    var backBtn = document.getElementById('shortcuts-back-btn');
+    var backdrop = document.querySelector('.backdrop');
+    if (closeBtn) closeBtn.addEventListener('click', goBack);
+    if (backBtn) backBtn.addEventListener('click', goBack);
+    if (backdrop) backdrop.addEventListener('click', goBack);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        goBack();
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        var k = String(e.key || '').toLowerCase();
+        if (k === 'p') window.location.href = '../projects/index.html';
+        else if (k === 'c') window.location.href = '../crm/index.html';
+        else if (k === 't') window.location.href = '../tasks/index.html';
+      }
+    });
+  })();
+</script>
 </body>
 </html>
