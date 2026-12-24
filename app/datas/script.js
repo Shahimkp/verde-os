@@ -776,9 +776,12 @@
     var rMin = Math.min(selStart.r, selEnd.r), rMax = Math.max(selStart.r, selEnd.r);
     var cMin = Math.min(selStart.c, selEnd.c), cMax = Math.max(selStart.c, selEnd.c);
 
-    var colgroup = '<colgroup><col style="width:46px;" />';
+    var colgroup = '<colgroup><col style="width:46px;min-width:46px;max-width:46px;" />';
+    var totalTableW = 46;
     for (var c = 0; c < totalCols; c++) {
-      colgroup += '<col style="width:' + (colWidths[c] || 132) + 'px;" />';
+      var cw = colWidths[c] || 132;
+      totalTableW += cw;
+      colgroup += '<col style="width:' + cw + 'px;min-width:' + cw + 'px;max-width:' + cw + 'px;" />';
     }
     colgroup += '</colgroup>';
 
@@ -788,7 +791,8 @@
       var fBtn = sh.filterEnabled
         ? '<button type="button" class="gs-col-filter-btn' + (colFilters[c2] ? ' filtered' : '') + '" data-filter-col="' + c2 + '" title="Filter column">&#9662;</button>'
         : '';
-      thead += '<th class="gs-col-hdr' + selColCls + '" data-col-hdr="' + c2 + '">' + colLetter(c2) + fBtn + '<div class="gs-col-resizer" data-resize-col="' + c2 + '"></div></th>';
+      var hw = colWidths[c2] || 132;
+      thead += '<th class="gs-col-hdr' + selColCls + '" data-col-hdr="' + c2 + '" style="width:' + hw + 'px;">' + colLetter(c2) + fBtn + '<div class="gs-col-resizer" data-resize-col="' + c2 + '" title="Drag to resize or double-click to auto-fit"></div></th>';
     }
     thead += '</tr></thead>';
 
@@ -866,9 +870,11 @@
           contentHtml = '<span class="' + chipCls + '">' + chipIco + esc(dispVal) + '</span>';
         } else {
           var autoLinkOn = prefs.autoLink !== false;
-          var linkTarget = cell.link || (autoLinkOn && /^https?:\/\/\S+$/i.test(String(dispVal || '').trim()) ? String(dispVal).trim() : '');
+          var rawDispStr = String(dispVal == null ? '' : dispVal).trim();
+          var cleanCellLink = (cell.link && !/^rewritten:\/\//i.test(cell.link)) ? cell.link : '';
+          var linkTarget = (rawDispStr !== '' && (cleanCellLink || (autoLinkOn && /^https?:\/\/\S+$/i.test(rawDispStr) ? rawDispStr : ''))) || '';
           if (linkTarget) {
-            contentHtml = '<a href="' + esc(linkTarget) + '" target="_blank" rel="noopener" style="color:' + (fgVal || '#1a73e8') + '; text-decoration:underline;" onclick="if(!event.ctrlKey && !event.metaKey) return false;">' + esc(dispVal || linkTarget) + '</a>';
+            contentHtml = '<a href="' + esc(linkTarget) + '" target="_blank" rel="noopener" style="color:' + (fgVal || '#1a73e8') + '; text-decoration:underline;" onclick="if(!event.ctrlKey && !event.metaKey) return false;">' + esc(dispVal) + '</a>';
           }
         }
 
@@ -887,8 +893,8 @@
     tbody += '</tbody>';
 
     var tblCls = 'gs-sheet-table' + (prefs.gridlines === false ? ' no-gridlines' : '') + (prefs.accessibility ? ' gs-a11y' : '');
-    var zoomStyle = (prefs.zoom && prefs.zoom !== 100) ? ' style="zoom:' + (prefs.zoom / 100) + ';"' : '';
-    wrap.innerHTML = '<table class="' + tblCls + '"' + zoomStyle + '>' + colgroup + thead + tbody + '</table>';
+    var zoomVal = (prefs.zoom && prefs.zoom !== 100) ? 'zoom:' + (prefs.zoom / 100) + ';' : '';
+    wrap.innerHTML = '<table class="' + tblCls + '" style="width:' + totalTableW + 'px;' + zoomVal + '">' + colgroup + thead + tbody + '</table>';
     updateFormulaBar(wb, sh, mat);
     bindGridInteractions(wrap, wb, sh, mat);
   }
@@ -1000,7 +1006,8 @@
       if (save) {
         writeCellChange(wb, sh, mat, r, c, function (cell) {
           cell.v = inp.value;
-          if (/^https?:\/\/\S+$/i.test(inp.value.trim())) cell.link = inp.value.trim();
+          if (!inp.value.trim()) cell.link = '';
+          else if (/^https?:\/\/\S+$/i.test(inp.value.trim())) cell.link = inp.value.trim();
         }, true);
       } else {
         renderGoogleSheetCanvas(wb, sh);
@@ -1077,28 +1084,60 @@
       });
     });
 
-    // Column Resize Dragging
+    // Column Resize Dragging & Double-Click Auto-Fit
     wrap.querySelectorAll('[data-resize-col]').forEach(function (handle) {
       handle.addEventListener('mousedown', function (ev) {
+        ev.preventDefault();
         ev.stopPropagation();
         var col = parseInt(handle.getAttribute('data-resize-col'), 10);
         var startX = ev.clientX;
+        var tableEl = wrap.querySelector('.gs-sheet-table');
         var cols = wrap.querySelectorAll('col');
         var targetCol = cols[col + 1];
-        var startW = targetCol ? parseInt(targetCol.style.width, 10) || 132 : 132;
+        var hdrEl = handle.parentElement;
+        var startW = targetCol ? (parseInt(targetCol.style.width, 10) || (hdrEl ? hdrEl.offsetWidth : 132)) : 132;
+        var startTableW = tableEl ? (parseInt(tableEl.style.width, 10) || tableEl.offsetWidth) : 0;
+        handle.classList.add('resizing');
+        document.body.style.cursor = 'col-resize';
+
         var onMove = function (mv) {
-          var nextW = Math.max(60, startW + (mv.clientX - startX));
-          if (targetCol) targetCol.style.width = nextW + 'px';
+          var nextW = Math.max(44, startW + (mv.clientX - startX));
+          if (targetCol) {
+            targetCol.style.width = nextW + 'px';
+            targetCol.style.minWidth = nextW + 'px';
+            targetCol.style.maxWidth = nextW + 'px';
+          }
+          if (hdrEl) hdrEl.style.width = nextW + 'px';
+          if (tableEl && startTableW) {
+            tableEl.style.width = Math.max(400, startTableW + (nextW - startW)) + 'px';
+          }
           if (!sh.colWidths) sh.colWidths = {};
           sh.colWidths[col] = nextW;
         };
         var onUp = function () {
+          handle.classList.remove('resizing');
+          document.body.style.cursor = '';
           document.removeEventListener('mousemove', onMove);
           document.removeEventListener('mouseup', onUp);
           saveWorkbook(wb, true);
         };
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
+      });
+
+      handle.addEventListener('dblclick', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var col = parseInt(handle.getAttribute('data-resize-col'), 10);
+        var maxLen = 4;
+        (mat.rows || []).forEach(function (rw) {
+          var txt = String(normalizeCell((rw || [])[col]).v || '');
+          if (txt.length > maxLen) maxLen = txt.length;
+        });
+        var fitW = Math.min(480, Math.max(72, Math.round(maxLen * 7.8 + 26)));
+        if (!sh.colWidths) sh.colWidths = {};
+        sh.colWidths[col] = fitW;
+        saveWorkbook(wb);
       });
     });
   }
@@ -1627,7 +1666,9 @@
                 var addr = colLetter(c) + String(ri + 2);
                 var xCell = ws[addr];
                 var obj = { v: String(r[c] == null ? '' : r[c]) };
-                if (xCell && xCell.l && xCell.l.Target) obj.link = xCell.l.Target;
+                if (obj.v.trim() !== '' && xCell && xCell.l && xCell.l.Target && !/^rewritten:\/\//i.test(xCell.l.Target)) {
+                  obj.link = xCell.l.Target;
+                }
                 if (xCell && xCell.c && xCell.c[0] && xCell.c[0].t) obj.comment = xCell.c[0].t;
                 out.push(obj);
               }
@@ -1679,26 +1720,105 @@
     else reader.readAsArrayBuffer(file);
   }
 
+  function runXlsxExport(wb) {
+    try {
+      var xWb = window.XLSX.utils.book_new();
+      var usedNames = {};
+      (wb.sheets || []).forEach(function (sh, idx) {
+        var mat = buildSheetMatrix(wb, sh);
+        var rows = mat.rows || [];
+        var aoa = rows.map(function (r) {
+          return (r || []).map(function (c) {
+            var v = normalizeCell(c).v;
+            return (typeof v === 'string' && v.startsWith('=')) ? evaluateFormula(v, rows) : v;
+          });
+        });
+        var ws = window.XLSX.utils.aoa_to_sheet(aoa);
+        if (Array.isArray(mat.merges) && mat.merges.length > 0) {
+          ws['!merges'] = mat.merges.map(function (m) { return { s: { r: m.r1, c: m.c1 }, e: { r: m.r2, c: m.c2 } }; });
+        }
+        var rawName = String(sh.name || ('Sheet' + (idx + 1))).replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31) || ('Sheet' + (idx + 1));
+        var safeName = rawName;
+        var suffix = 2;
+        while (usedNames[safeName.toLowerCase()]) {
+          safeName = rawName.slice(0, 27) + ' (' + suffix + ')';
+          suffix++;
+        }
+        usedNames[safeName.toLowerCase()] = true;
+        window.XLSX.utils.book_append_sheet(xWb, ws, safeName);
+      });
+      var fileName = (wb.title || 'verde-sheet').replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '') || 'verde-sheet';
+      if (!/\.xlsx$/i.test(fileName)) fileName += '.xlsx';
+      var wbOut = window.XLSX.write(xWb, { bookType: 'xlsx', type: 'array' });
+      var blob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      var url = URL.createObjectURL(blob);
+      var dlLink = document.createElement('a');
+      dlLink.style.display = 'none';
+      dlLink.href = url;
+      dlLink.download = fileName;
+      dlLink.setAttribute('download', fileName);
+      document.body.appendChild(dlLink);
+      dlLink.click();
+      setTimeout(function () {
+        if (dlLink.parentNode) dlLink.parentNode.removeChild(dlLink);
+        URL.revokeObjectURL(url);
+      }, 5000);
+      toast('Exported "' + fileName + '"!');
+    } catch (err) {
+      console.error('[Datas Export Error]', err);
+      toast('Export failed: ' + (err && err.message ? err.message : 'Unknown error'), 'error');
+    }
+  }
+
+  function exportCsvFallback(wb) {
+    try {
+      var sh = getActiveSheet(wb);
+      if (!sh) return;
+      var mat = buildSheetMatrix(wb, sh);
+      var rows = mat.rows || [];
+      var csv = rows.map(function (r) {
+        return (r || []).map(function (c) {
+          var v = String(normalizeCell(c).v == null ? '' : normalizeCell(c).v);
+          if (v.startsWith('=')) v = String(evaluateFormula(v, rows));
+          return '"' + v.replace(/"/g, '""') + '"';
+        }).join(',');
+      }).join('\r\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = (wb.title || 'verde-sheet').replace(/[^a-z0-9_-]+/gi, '_') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 5000);
+      toast('Excel library unavailable — exported active sheet as .csv instead.', 'info');
+    } catch (err) {
+      toast('Export failed: ' + (err && err.message ? err.message : 'Unknown error'), 'error');
+    }
+  }
+
   function exportActiveWorkbook() {
     var wb = getActiveWorkbook();
     if (!wb || !canAccessWorkbook(wb) || !isWorkbookUnlocked(wb)) {
       toast('Unlock sheet before exporting.', 'error');
       return;
     }
-    if (window.XLSX) {
-      var xWb = window.XLSX.utils.book_new();
-      (wb.sheets || []).forEach(function (sh) {
-        var mat = buildSheetMatrix(wb, sh);
-        var aoa = (mat.rows || []).map(function (r) { return (r || []).map(function (c) { return normalizeCell(c).v; }); });
-        var ws = window.XLSX.utils.aoa_to_sheet(aoa);
-        if (Array.isArray(mat.merges) && mat.merges.length > 0) {
-          ws['!merges'] = mat.merges.map(function (m) { return { s: { r: m.r1, c: m.c1 }, e: { r: m.r2, c: m.c2 } }; });
-        }
-        window.XLSX.utils.book_append_sheet(xWb, ws, String(sh.name || 'Sheet1').slice(0, 31));
-      });
-      window.XLSX.writeFile(xWb, (wb.title || 'verde-sheet').replace(/[^a-z0-9_-]+/gi, '_') + '.xlsx');
-      toast('Exported as Excel (.xlsx)!');
+    if (window.XLSX && window.XLSX.utils) {
+      runXlsxExport(wb);
+      return;
     }
+    toast('Loading Excel export library...', 'info');
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.onload = function () {
+      if (window.XLSX && window.XLSX.utils) runXlsxExport(wb);
+      else exportCsvFallback(wb);
+    };
+    s.onerror = function () { exportCsvFallback(wb); };
+    document.head.appendChild(s);
   }
 
   /* ── Bind All UI Events ── */

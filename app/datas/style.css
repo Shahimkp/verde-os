@@ -752,6 +752,8 @@ input.gs-fx-input {
 .gs-sheet-table {
   border-collapse: collapse;
   table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
   background: #ffffff;
   user-select: none;
 }
@@ -791,10 +793,17 @@ input.gs-fx-input {
 .gs-col-resizer {
   position: absolute;
   top: 0;
-  right: 0;
-  width: 5px;
+  right: -4px;
+  width: 9px;
   height: 100%;
   cursor: col-resize;
+  z-index: 7;
+  transition: background 0.12s ease;
+}
+
+.gs-col-resizer:hover,
+.gs-col-resizer.resizing {
+  background: rgba(26, 115, 232, 0.38);
 }
 
 .gs-row-hdr {

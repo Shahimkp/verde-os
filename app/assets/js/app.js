@@ -1232,6 +1232,95 @@
     }
   };
 
+  // ── GLOBAL ANTI-SAVE / DLP SECURITY GUARD ────────────────────────────────
+  // Stops browser "Save As (Ctrl+S)" everywhere and applies stricter
+  // View-Source / Print / Context-Menu deterrence for non-SuperAdmin users.
+  // Note: True data protection still depends on server-side RBAC & Supabase RLS.
+  (function installDlpGuard() {
+    if (window.__verdeDlpGuardInstalled) return;
+    window.__verdeDlpGuardInstalled = true;
+
+    function isSuperAdminUser() {
+      try {
+        var u = (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function')
+          ? window.VERDE_SESSION.getUser()
+          : JSON.parse(localStorage.getItem('verde_session') || 'null');
+        var role = String((u && u.role) || '').toLowerCase().replace(/\s+/g, '');
+        return role === 'superadmin' || role === 'managingdirector';
+      } catch (e) { return false; }
+    }
+
+    var lastToastTs = 0;
+    function notifyBlocked(msg) {
+      var now = Date.now();
+      if (now - lastToastTs < 1500) return;
+      lastToastTs = now;
+      if (window.VerdeToast && typeof window.VerdeToast.warning === 'function') {
+        window.VerdeToast.warning(msg);
+      } else if (window.VerdeToast && typeof window.VerdeToast.show === 'function') {
+        window.VerdeToast.show(msg, 'warning');
+      }
+    }
+
+    // Apply print shield CSS for non-SuperAdmin users
+    function syncPrintShield() {
+      if (isSuperAdminUser()) {
+        document.documentElement.removeAttribute('data-verde-print-blocked');
+      } else {
+        document.documentElement.setAttribute('data-verde-print-blocked', '1');
+      }
+    }
+    try {
+      var st = document.createElement('style');
+      st.id = 'verde-dlp-print-shield';
+      st.textContent = '@media print { html[data-verde-print-blocked="1"] body > * { display: none !important; } html[data-verde-print-blocked="1"] body::before { content: "Printing and saving ERP pages locally is restricted. Contact your administrator."; display: block; padding: 48px; font-family: Inter, sans-serif; font-size: 16px; font-weight: 700; color: #0f172a; text-align: center; } }';
+      (document.head || document.documentElement).appendChild(st);
+      syncPrintShield();
+      window.addEventListener('verde:session-updated', syncPrintShield);
+    } catch (e) {}
+
+    window.addEventListener('keydown', function (ev) {
+      var k = String(ev.key || '').toLowerCase();
+      var mod = ev.ctrlKey || ev.metaKey;
+      if (!mod) return;
+
+      // Block Ctrl+S / Cmd+S and Ctrl+Shift+S (Save Webpage) for EVERYONE
+      if (k === 's') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        notifyBlocked('Local page saving is disabled. Changes auto-save to the cloud.');
+        return false;
+      }
+
+      // Stricter guards for non-SuperAdmin users
+      if (!isSuperAdminUser()) {
+        // Block Ctrl+U (View Source)
+        if (k === 'u') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          notifyBlocked('Viewing page source is restricted.');
+          return false;
+        }
+        // Block Ctrl+P (Print / Save as PDF)
+        if (k === 'p') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          notifyBlocked('Printing and PDF saving are restricted for your role.');
+          return false;
+        }
+      }
+    }, true);
+
+    // Block right-click Save As / View Source menu outside editable fields for non-SuperAdmins
+    document.addEventListener('contextmenu', function (ev) {
+      if (isSuperAdminUser()) return;
+      var t = ev.target;
+      var tag = (t && t.tagName) ? t.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+      ev.preventDefault();
+    }, true);
+  })();
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       window.VERDE_APP.init();

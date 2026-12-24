@@ -712,7 +712,11 @@
         .catch((error) => {
           btn.classList.remove('loading');
           btn.disabled = false;
-          document.getElementById('login-error-text').textContent = error.message;
+          const code = (error && error.code) || '';
+          const msg = ['auth/invalid-email', 'auth/user-not-found', 'auth/wrong-password', 'auth/invalid-credential', 'auth/missing-password', 'auth/missing-email'].includes(code)
+            ? 'Wrong email or password entered'
+            : (error && error.message ? error.message : 'Wrong email or password entered');
+          document.getElementById('login-error-text').textContent = msg;
           document.getElementById('login-error').classList.add('show');
         });
     }
@@ -739,7 +743,11 @@
           .catch((error) => {
             btn.classList.remove('loading');
             btn.disabled = false;
-            document.getElementById('login-error-text').textContent = error.message;
+            const code = (error && error.code) || '';
+            const msg = ['auth/invalid-email', 'auth/user-not-found'].includes(code)
+              ? 'Wrong email or password entered'
+              : (error && error.message ? error.message : 'Wrong email or password entered');
+            document.getElementById('login-error-text').textContent = msg;
             document.getElementById('login-error').classList.add('show');
           });
       } else {
