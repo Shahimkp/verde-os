@@ -564,3 +564,31 @@
         z-index: 1500 !important;
       }
     }
+
+    /* Full-width responsive Settings layout (direct load & PJAX) */
+    .set-layout {
+      width: 100%;
+      max-width: 100% !important;
+    }
+
+    .set-tabs {
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .set-tab-content,
+    #roles-editor-view {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
+    .set-box {
+      width: 100%;
+    }
+
+    .set-tab-content .set-box > div[style*="padding:24px"] > *,
+    .set-tab-content .set-box > div[style*="padding:24px"] > div > input.input,
+    .set-tab-content .set-box > div[style*="padding:24px"] > div > select.input,
+    .set-tab-content .set-box > div[style*="padding:24px"] > div > textarea.input {
+      max-width: 100% !important;
+    }

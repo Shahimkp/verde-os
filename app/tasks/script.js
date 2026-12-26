@@ -4740,9 +4740,6 @@
       if (!card) return;
       card.addEventListener('click', function () {
         activeKpiFilter = (activeKpiFilter === filterKey) ? null : filterKey;
-        if (window.VerdeToast) {
-          window.VerdeToast.success(activeKpiFilter ? `Showing ${label} only` : 'Showing all tasks');
-        }
         renderTasks();
       });
     }

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../assets/css/layout.css?v=129" />
   <link rel="stylesheet" href="../assets/css/components.css?v=131" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <link rel="stylesheet" href="./style.css?v=8" />
+  <link rel="stylesheet" href="./style.css?v=11" />
   <meta name="theme-color" content="#00008A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -75,6 +75,13 @@
                 <div>
                   <div class="datas-tpl-title">Blank Sheet</div>
                   <div class="datas-tpl-sub">Google Sheets grid</div>
+                </div>
+              </button>
+              <button type="button" class="datas-tpl-card" data-tpl="default_template">
+                <span class="datas-tpl-icon" style="background:#eef2ff; color:#1f3864;">&#128196;</span>
+                <div>
+                  <div class="datas-tpl-title">Default Template</div>
+                  <div class="datas-tpl-sub">Empty leads &amp; notes</div>
                 </div>
               </button>
               <button type="button" class="datas-tpl-card" data-tpl="credentials">
@@ -227,6 +234,7 @@
               <button type="button" class="gs-action-pill" id="gs-act-add-data" title="Guided form to enter row/login without manual styling">+ Add Data</button>
               <button type="button" class="gs-action-pill" id="gs-act-add-col" title="Insert new column">+ Col</button>
               <button type="button" class="gs-action-pill" id="gs-act-add-row" title="Append blank row">+ Row</button>
+              <button type="button" class="gs-action-pill" id="gs-act-select-rows" title="Select multiple rows to clear or delete">&#9745; Select</button>
             </div>
 
             <div class="gs-tool-sep"></div>
@@ -312,8 +320,16 @@
             <input type="text" id="gs-fx-input" class="gs-fx-input" placeholder="Select a cell to view or edit value / formula (e.g. =SUM(B2:B10))" />
           </div>
 
-          <!-- 3b. Optional Slicer Bar -->
+          <!-- 3b. Optional Slicer & Multi-Select Row Bar -->
           <div class="gs-slicer-bar" id="gs-slicer-bar" style="display:none;"></div>
+          <div class="gs-bulk-row-bar" id="gs-bulk-row-bar" style="display:none;">
+            <span id="gs-bulk-row-count" style="font-weight:700;">0 rows selected</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" class="gs-action-pill" id="gs-bulk-clear-vals">Clear Values</button>
+              <button type="button" class="gs-action-pill" id="gs-bulk-del-rows" style="background:#dc2626; color:#fff; border-color:#dc2626;" disabled>Delete Rows</button>
+              <button type="button" class="gs-action-pill" id="gs-bulk-done">Done</button>
+            </div>
+          </div>
 
           <!-- 4. Canvas: Authentic Google Sheets Grid OR Box View OR PIN Lock Gate -->
           <div class="gs-canvas-wrap" id="gs-canvas-wrap">
@@ -350,8 +366,8 @@
   <script src="../assets/js/app.js?v=130"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="./seed-data.js?v=3"></script>
-  <script src="./gs-features.js?v=2"></script>
-  <script src="./script.js?v=9"></script>
+  <script src="./gs-features.js?v=4"></script>
+  <script src="./script.js?v=16"></script>
 </body>
 
 </html>

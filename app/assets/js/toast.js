@@ -269,7 +269,9 @@
 
       var meta = getIconAndBadge(options.type, title);
 
-      // Card element
+      var isDarkTheme = (document.documentElement.getAttribute('data-theme') === 'dark' || document.body.classList.contains('dark-mode'));
+
+      // Card element (Apple Liquid Glass Notification Bar)
       var card = document.createElement('div');
       card.className = 'verde-internal-notif-item';
       card.style.cssText = [
@@ -278,39 +280,52 @@
         'overflow: hidden',
         'display: flex',
         'gap: 12px',
-        'align-items: flex-start',
-        'background: rgba(15, 23, 42, 0.94)',
-        'backdrop-filter: blur(16px)',
-        '-webkit-backdrop-filter: blur(16px)',
-        'color: #ffffff',
-        'border: 1px solid rgba(255, 255, 255, 0.14)',
-        'border-radius: 14px',
-        'box-shadow: 0 18px 40px -6px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 138, 0.25)',
+        'align-items: center',
+        isDarkTheme
+          ? 'background: linear-gradient(145deg, rgba(30, 41, 59, 0.64), rgba(15, 23, 42, 0.52))'
+          : 'background: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(241, 245, 249, 0.68))',
+        'backdrop-filter: blur(32px) saturate(210%)',
+        '-webkit-backdrop-filter: blur(32px) saturate(210%)',
+        isDarkTheme ? 'color: #ffffff' : 'color: #0f172a',
+        isDarkTheme
+          ? 'border: 1px solid rgba(255, 255, 255, 0.24)'
+          : 'border: 1px solid rgba(255, 255, 255, 0.90)',
+        'border-radius: 22px',
+        isDarkTheme
+          ? 'box-shadow: 0 20px 44px -8px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.08)'
+          : 'box-shadow: 0 18px 42px -8px rgba(15, 23, 42, 0.20), 0 4px 14px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(15, 23, 42, 0.06)',
         'padding: 13px 15px',
         'cursor: pointer',
         'transform: translateY(-24px) scale(0.96)',
         'opacity: 0',
-        'transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease'
+        'transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease'
       ].join(';');
 
-      var iconHtml = '<div style="flex-shrink:0; width:36px; height:36px; border-radius:10px; background:' + meta.gradient + '; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.25); margin-top:2px;">' + meta.svg + '</div>';
+      var iconHtml = '<div style="flex-shrink:0; width:38px; height:38px; border-radius:11px; background:' + meta.gradient + '; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 14px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.40);">' + meta.svg + '</div>';
+
+      var catColor = isDarkTheme ? 'rgba(226, 232, 240, 0.78)' : '#475569';
+      var timeColor = isDarkTheme ? 'rgba(203, 213, 225, 0.85)' : '#64748b';
+      var titleColor = isDarkTheme ? '#ffffff' : '#0f172a';
+      var descColor = isDarkTheme ? 'rgba(241, 245, 249, 0.92)' : '#1e293b';
+      var closeBg = isDarkTheme ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.08)';
+      var closeColor = isDarkTheme ? '#f8fafc' : '#334155';
 
       var bodyHtml = [
         '<div style="flex:1; min-width:0;">',
-          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">',
-            '<span style="font-size:10px; font-weight:800; letter-spacing:0.06em; color:#94a3b8; text-transform:uppercase;">' + meta.category + '</span>',
-            '<div style="display:flex; align-items:center; gap:8px;">',
-              '<span style="font-size:10px; color:#64748b;">Just now</span>',
-              '<span class="verde-notif-close" style="font-size:16px; line-height:1; color:#94a3b8; cursor:pointer; padding:2px 4px; border-radius:4px; opacity:0.75; transition:opacity 0.15s;">&times;</span>',
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">',
+            '<span style="font-size:10.5px; font-weight:700; letter-spacing:0.05em; color:' + catColor + '; text-transform:uppercase;">' + meta.category + '</span>',
+            '<div style="display:flex; align-items:center; gap:6px;">',
+              '<span style="font-size:10.5px; font-weight:500; color:' + timeColor + ';">now</span>',
+              '<span class="verde-notif-close" style="width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; line-height:1; color:' + closeColor + '; background:' + closeBg + '; cursor:pointer; border-radius:999px; opacity:0.85; transition:opacity 0.15s;">&times;</span>',
             '</div>',
           '</div>',
-          '<div style="font-weight:600; font-size:13px; color:#f8fafc; line-height:1.3; margin-bottom:2px; word-break:break-word;">' + (title || 'Notification') + '</div>',
-          '<div style="font-size:11.5px; color:#cbd5e1; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-overflow:ellipsis; word-break:break-word;">' + (desc || '') + '</div>',
+          '<div style="font-weight:700; font-size:13.5px; color:' + titleColor + '; line-height:1.25; margin-bottom:2px; letter-spacing:-0.01em; word-break:break-word;">' + (title || 'Notification') + '</div>',
+          '<div style="font-size:12px; color:' + descColor + '; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-overflow:ellipsis; word-break:break-word;">' + (desc || '') + '</div>',
         '</div>'
       ].join('');
 
-      // Progress bar along bottom
-      var progressHtml = '<div class="verde-notif-progress" style="position:absolute; bottom:0; left:0; height:2.5px; background:' + meta.gradient + '; width:100%; transition:width ' + duration + 'ms linear;"></div>';
+      // Subtle glass progress bar along bottom
+      var progressHtml = '<div class="verde-notif-progress" style="position:absolute; bottom:0; left:0; height:2px; background:' + meta.gradient + '; opacity:0.7; width:100%; transition:width ' + duration + 'ms linear;"></div>';
 
       card.innerHTML = iconHtml + bodyHtml + progressHtml;
       parent.appendChild(card);
@@ -431,16 +446,55 @@
     }
 
     var container = createToastContainer();
+    var isDark = (document.documentElement.getAttribute('data-theme') === 'dark' || document.body.classList.contains('dark-mode'));
     var toast = document.createElement('div');
-    toast.className = 'alert alert-' + type;
-    toast.style.cssText = 'pointer-events:auto; margin:0; box-shadow:0 10px 24px -4px rgba(15,23,42,0.12); transform:translateY(10px); opacity:0; transition:all 220ms ease;';
+    toast.className = 'verde-apple-toast verde-apple-toast-' + type;
+    toast.style.cssText = [
+      'pointer-events: auto',
+      'margin: 0',
+      'display: flex',
+      'align-items: center',
+      'gap: 11px',
+      'padding: 11px 16px',
+      'min-width: 220px',
+      'max-width: 380px',
+      'font-size: 13px',
+      'font-weight: 600',
+      'line-height: 1.35',
+      isDark ? 'color: #ffffff' : 'color: #0f172a',
+      isDark
+        ? 'background: linear-gradient(145deg, rgba(30, 41, 59, 0.68), rgba(15, 23, 42, 0.56))'
+        : 'background: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(241, 245, 249, 0.70))',
+      'backdrop-filter: blur(32px) saturate(210%)',
+      '-webkit-backdrop-filter: blur(32px) saturate(210%)',
+      isDark
+        ? 'border: 1px solid rgba(255, 255, 255, 0.24)'
+        : 'border: 1px solid rgba(255, 255, 255, 0.90)',
+      'border-radius: 20px',
+      isDark
+        ? 'box-shadow: 0 20px 44px -8px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.26)'
+        : 'box-shadow: 0 18px 40px -8px rgba(15, 23, 42, 0.20), 0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.98)',
+      'transform: translateY(10px) scale(0.97)',
+      'opacity: 0',
+      'transition: all 280ms cubic-bezier(0.22, 1, 0.36, 1)'
+    ].join(';');
 
-    var iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+    var badgeGrad = 'linear-gradient(135deg, #3b82f6, #1d4ed8)';
+    var iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
     if (type === 'success') {
-      iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+      badgeGrad = 'linear-gradient(135deg, #10b981, #059669)';
+      iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    } else if (type === 'danger' || type === 'error') {
+      badgeGrad = 'linear-gradient(135deg, #f43f5e, #dc2626)';
+      iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+    } else if (type === 'warning') {
+      badgeGrad = 'linear-gradient(135deg, #f59e0b, #d97706)';
+      iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
     }
 
-    toast.innerHTML = iconSvg + '<span>' + message + '</span>';
+    toast.innerHTML =
+      '<span style="flex-shrink:0; width:28px; height:28px; border-radius:9px; background:' + badgeGrad + '; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.35);">' + iconSvg + '</span>' +
+      '<span style="flex:1; min-width:0; word-break:break-word;">' + message + '</span>';
     container.appendChild(toast);
 
     // Trigger animation

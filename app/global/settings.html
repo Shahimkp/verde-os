@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../assets/css/layout.css" />
   <link rel="stylesheet" href="../assets/css/components.css?v=130" />
   <link rel="stylesheet" href="../assets/css/modules.css" />
-  <link rel="stylesheet" href="./settings-style.css" />
+  <link rel="stylesheet" href="./settings-style.css?v=2" />
   <!-- PWA Progressive Web App -->
   <meta name="theme-color" content="#00008A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -51,7 +51,7 @@
             <button class="set-tab" onclick="window.switchSetTab('localization')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Localization</button>
             <button class="set-tab" onclick="window.switchSetTab('appearance')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Appearance</button>
             <button class="set-tab" onclick="window.switchSetTab('security')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Security</button>
-            <button class="set-tab" onclick="window.switchSetTab('wifi')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">WiFi & Attendance</button>
+            <button class="set-tab" onclick="window.switchSetTab('wifi')" data-set-tab="wifi" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Attendance &amp; WiFi</button>
             <button class="set-tab" onclick="window.switchSetTab('backup')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Backup</button>
             <button class="set-tab" onclick="window.switchSetTab('roles')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Roles & Permissions</button>
             <button class="set-tab" onclick="window.switchSetTab('notifications')" style="padding:12px 0; border-bottom:2px solid transparent; font-weight:600; color:var(--text-3); background:transparent; border-top:none; border-left:none; border-right:none; cursor:pointer; transition:color 0.2s;">Notifications</button>
@@ -449,16 +449,36 @@
                 </div>
 
                 <!-- Company Public IP Addresses -->
-                <div>
-                  <div style="display:flex; justify-content:space-between; align-items:center; max-width:600px; margin-bottom:8px;">
-                    <label style="font-size:13px; font-weight:700; color:var(--text-1);">Company Public IP Address(es)</label>
+                <div style="max-width:600px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <label style="font-size:13px; font-weight:700; color:var(--text-1);">Company Public IP Address(es)</label>
+                      <span id="gs-wifi-ip-count" style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(0,0,138,0.08); color:var(--primary);">0 IPs</span>
+                    </div>
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-detect-current-ip" onclick="window.detectAndAddCurrentIp()" style="font-size:11px; padding:4px 10px; height:28px;">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;"><path d="M12 2v20M2 12h20"/></svg>
-                      Detect & Add My Current IP
+                      Detect &amp; Add My Current IP
                     </button>
                   </div>
-                  <textarea id="gs-wifi-ips" class="input gs-inp" style="width:100%; max-width:600px; height:100px; font-family:monospace; font-size:13px;" placeholder="Enter company public IP addresses (one per line, e.g. 89.116.158.134)"></textarea>
-                  <span style="font-size:11px; color:var(--text-3); display:block; margin-top:4px;">Enter the public IP(s) of your office WiFi router. All devices on the office WiFi share this public IP. Enter one IP per line.</span>
+
+                  <div style="display:flex; gap:8px; margin-bottom:8px;">
+                    <input type="text" id="gs-wifi-new-ip" class="input gs-inp" placeholder="Add IP or CIDR (e.g. 223.181.11.126)" style="flex:1; font-family:monospace; font-size:13px;" onkeydown="if(event.key==='Enter'){event.preventDefault();window.addWifiIpFromInput();}">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="window.addWifiIpFromInput()" style="padding:0 14px; height:36px; font-weight:700;">+ Add IP</button>
+                  </div>
+
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 10px; background:var(--surface-2, #f8fafc); border:1px solid var(--border); border-bottom:none; border-radius:10px 10px 0 0;">
+                    <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; color:var(--text-2); cursor:pointer;">
+                      <input type="checkbox" id="gs-wifi-select-all" onchange="window.toggleAllWifiIps(this.checked)"> Select All
+                    </label>
+                    <div style="display:flex; gap:6px;">
+                      <button type="button" id="btn-remove-selected-ips" onclick="window.removeSelectedWifiIps()" class="btn btn-ghost btn-sm" style="font-size:11px; color:#dc2626; padding:2px 8px; height:24px; display:none;">Remove Selected</button>
+                      <button type="button" id="btn-remove-broad-ips" onclick="window.removeBroadWifiIps()" class="btn btn-ghost btn-sm" style="font-size:11px; color:#b45309; padding:2px 8px; height:24px;">Remove Broad ISP Ranges</button>
+                    </div>
+                  </div>
+
+                  <div id="gs-wifi-ip-list" style="border:1px solid var(--border); border-radius:0 0 10px 10px; max-height:220px; overflow-y:auto; background:var(--surface);"></div>
+                  <textarea id="gs-wifi-ips" style="display:none;"></textarea>
+                  <span style="font-size:11px; color:var(--text-3); display:block; margin-top:6px;">Select, add, or remove authorized Office WiFi IP(s), then click <strong>Save WiFi Settings</strong>. Broad ISP ranges (e.g. /12, /16, *) can allow mobile data as Office.</span>
                 </div>
 
                 <!-- Live Network Diagnostics Card -->
@@ -482,9 +502,76 @@
                   </div>
                 </div>
 
+                <!-- Attendance Rules & Automation -->
+                <div style="border:1.5px solid var(--border); border-radius:14px; padding:18px; max-width:600px; background:var(--surface); display:flex; flex-direction:column; gap:14px;">
+                  <div>
+                    <div style="font-size:13px; font-weight:800; color:var(--text-1); text-transform:uppercase; letter-spacing:0.04em;">Attendance Rules &amp; Automation</div>
+                    <div style="font-size:11.5px; color:var(--text-3); margin-top:2px;">Customize office timings, auto-absent grace period, closed-ERP auto-checkout, onsite exemptions, and remote status behavior.</div>
+                  </div>
+
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div>
+                      <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">Office Start Time</label>
+                      <input type="time" id="gs-att-start" class="input gs-inp" value="10:00" style="width:100%;">
+                    </div>
+                    <div>
+                      <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">Office End Time</label>
+                      <input type="time" id="gs-att-end" class="input gs-inp" value="18:00" style="width:100%;">
+                    </div>
+                    <div>
+                      <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">Early Check-In Snap (mins)</label>
+                      <input type="number" min="0" max="60" id="gs-att-early-snap" class="input gs-inp" value="5" style="width:100%;">
+                    </div>
+                    <div>
+                      <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">Grace Before Auto-Absent (mins)</label>
+                      <input type="number" min="0" max="240" id="gs-att-absent-grace" class="input gs-inp" value="60" style="width:100%;">
+                    </div>
+                    <div>
+                      <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">ERP Closed Grace (mins)</label>
+                      <input type="number" min="1" max="240" id="gs-att-offline-grace" class="input gs-inp" value="15" style="width:100%;">
+                    </div>
+                    <div>
+                      <label style="font-size:12px; font-weight:700; color:var(--text-2); display:block; margin-bottom:4px;">No-Engagement / Idle Grace (mins)</label>
+                      <input type="number" min="5" max="240" id="gs-att-idle-grace" class="input gs-inp" value="30" style="width:100%;">
+                    </div>
+                  </div>
+
+                  <label style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; cursor:pointer;">
+                    <div>
+                      <div style="font-size:12.5px; font-weight:700; color:var(--text-1);">Auto-Checkout when ERP Closed / No Engagement</div>
+                      <div style="font-size:11px; color:var(--text-3);">Marks members checked out after the offline/idle grace period above.</div>
+                    </div>
+                    <input type="checkbox" id="gs-att-autocheckout-close" checked style="width:17px; height:17px; accent-color:var(--primary);">
+                  </label>
+
+                  <label style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; cursor:pointer;">
+                    <div>
+                      <div style="font-size:12.5px; font-weight:700; color:var(--text-1);">Keep Assigned Onsite Members Checked In</div>
+                      <div style="font-size:11px; color:var(--text-3);">Members with active Onsite Work Today entries stay checked in even when ERP is closed.</div>
+                    </div>
+                    <input type="checkbox" id="gs-att-onsite-exempt" checked style="width:17px; height:17px; accent-color:var(--primary);">
+                  </label>
+
+                  <label style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; cursor:pointer;">
+                    <div>
+                      <div style="font-size:12.5px; font-weight:700; color:var(--text-1);">Treat Remote Network as Absent (Red Badge &amp; KPI)</div>
+                      <div style="font-size:11px; color:var(--text-3);">Shows red Absent badge next to Remote and counts Remote under Absent Today.</div>
+                    </div>
+                    <input type="checkbox" id="gs-att-remote-absent" checked style="width:17px; height:17px; accent-color:var(--primary);">
+                  </label>
+
+                  <label style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; cursor:pointer;">
+                    <div>
+                      <div style="font-size:12.5px; font-weight:700; color:var(--text-1);">Lock Office WiFi IP Changes to SuperAdmin Only</div>
+                      <div style="font-size:11px; color:var(--text-3);">Prevents other roles from changing Office WiFi IPs even if they have Settings access.</div>
+                    </div>
+                    <input type="checkbox" id="gs-att-superadmin-wifi" checked style="width:17px; height:17px; accent-color:var(--primary);">
+                  </label>
+                </div>
+
                 <!-- Save Action -->
                 <div style="padding-top:16px; border-top:1px solid var(--border); max-width:600px; display:flex; justify-content:flex-end; gap:12px;">
-                  <button type="button" class="btn btn-primary" onclick="window.saveWifiSettings()">Save WiFi Settings</button>
+                  <button type="button" class="btn btn-primary" onclick="window.saveWifiSettings()">Save Attendance &amp; WiFi Settings</button>
                 </div>
               </div>
             </div>
@@ -595,6 +682,38 @@
                     <!-- Dynamic -->
                   </tbody>
                 </table>
+              </div>
+            </div>
+
+            <!-- SECTION 3: MEMBER PERMISSIONS (Synced 2-Way with Workspace) -->
+            <div class="set-box" id="member-perms-section" style="margin-bottom:32px;">
+              <div class="set-box-header" style="flex-wrap:wrap; gap:12px;">
+                <div>
+                  <div class="set-box-title">Member Permissions (All ERP Options)</div>
+                  <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Control exact Module Access and Action Permissions per member — synced live with Workspace.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <select id="mp-member-select" class="input" style="font-size:13px; min-width:240px; font-weight:600;" onchange="window.renderMemberPermsPanel(this.value)"></select>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="window.toggleAllMemberPerms(true)">Select All</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="window.toggleAllMemberPerms(false)">Clear All</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="window.saveMemberPermsFromSettings()">Save Permissions</button>
+                </div>
+              </div>
+              <div id="mp-member-summary" style="padding:14px 24px; background:var(--bg-2); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <span style="font-size:13px; color:var(--text-3);">Loading members...</span>
+              </div>
+              <div style="padding:24px; display:grid; grid-template-columns:minmax(260px, 1fr) minmax(320px, 1.5fr); gap:32px; align-items:start;">
+                <div>
+                  <div style="font-size:12px; font-weight:800; color:var(--text-2); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:14px;">Module Access</div>
+                  <div id="mp-modules-col" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+                <div>
+                  <div style="font-size:12px; font-weight:800; color:var(--text-2); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:14px;">Action Permissions</div>
+                  <div id="mp-actions-col" style="display:flex; flex-direction:column; gap:6px;"></div>
+                </div>
+              </div>
+              <div style="padding:14px 24px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-primary" onclick="window.saveMemberPermsFromSettings()">Save Permissions</button>
               </div>
             </div>
 
@@ -935,9 +1054,9 @@
   <script src="../assets/js/session.js?v=139"></script>
   <script src="../assets/js/components.js?v=142"></script>
   <script src="../assets/js/navigation.js?v=136"></script>
-  <script src="../assets/js/wifi-attendance.js?v=124"></script>
-  <script src="../assets/js/app.js?v=130"></script>
-  <script src="./settings.js?v=123"></script>
+  <script src="../assets/js/wifi-attendance.js?v=127"></script>
+  <script src="../assets/js/app.js?v=131"></script>
+  <script src="./settings.js?v=129"></script>
 
 </body>
 </html>

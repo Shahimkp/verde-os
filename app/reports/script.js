@@ -1411,7 +1411,6 @@
           renderKPIs();
           renderCharts();
           renderLibraryTable();
-          if (window.VerdeToast) window.VerdeToast.info('Filtered by ' + this.textContent);
         });
       });
     }
@@ -1445,7 +1444,6 @@
         sortAsc = !sortAsc;
         sortField = sortField === 'name' ? 'date' : 'name';
         renderLibraryTable();
-        if (window.VerdeToast) window.VerdeToast.info('Sorted by ' + (sortField === 'name' ? 'Report Name' : 'Date'));
       });
     }
 
@@ -1467,7 +1465,6 @@
         renderKPIs();
         renderCharts();
         renderLibraryTable();
-        if (window.VerdeToast) window.VerdeToast.info('Filter set to: ' + currentCategory.toUpperCase());
       });
     }
 

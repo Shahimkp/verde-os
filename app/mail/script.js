@@ -17,6 +17,8 @@
   let currentChip = 'all';     // all | unread | leads
   let currentQuery = '';
   let selectedId = null;
+  let selectMode = false;
+  let selectedIds = new Set();
   let reminderTargetId = null;
   let isSyncing = false;
   let activeSenderDomain = 'verdelabs.in';
@@ -268,11 +270,11 @@
           </td>
         </tr>
         <tr>
-          <td style="padding:26px 40px;background-color:#004493;background-image:linear-gradient(135deg,#001D4A 0%,#004493 52%,#006FEE 100%);color:#FFFFFF;text-align:left;">
-            <p style="margin:0 0 10px 0;font-size:13.5px;line-height:1.55;color:#FFFFFF;">
+          <td style="padding:24px 40px;background-color:#004493;color:#FFFFFF;text-align:left;">
+            <p style="margin:0 0 8px 0;font-size:13.5px;line-height:1.55;color:#FFFFFF;">
               To talk to us, drop an email to <a href="mailto:${esc(emailAddr)}" style="color:#FFFFFF;text-decoration:underline;font-weight:600;">${esc(emailAddr)}</a>
             </p>
-            <p style="margin:0;font-size:12px;line-height:1.5;color:rgba(255,255,255,0.86);">
+            <p style="margin:0;font-size:12px;line-height:1.5;color:rgba(255,255,255,0.88);">
               &copy; ${new Date().getFullYear()} Verde Labs &middot; <a href="${domainUrl}" style="color:#FFFFFF;text-decoration:none;font-weight:600;">verdelabs.in</a> &middot; All rights reserved.
             </p>
           </td>
@@ -409,6 +411,61 @@
     return cols;
   }
 
+  function normalizeRegionLocation(raw) {
+    const s = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    const low = s.toLowerCase();
+
+    // UAE Emirates -> "<Emirate>, UAE"
+    const uaeEmirates = [
+      ['abu dhabi', 'Abu Dhabi'],
+      ['abudhabi', 'Abu Dhabi'],
+      ['dubai', 'Dubai'],
+      ['sharjah', 'Sharjah'],
+      ['ajman', 'Ajman'],
+      ['umm al quwain', 'Umm Al Quwain'],
+      ['ras al khaimah', 'Ras Al Khaimah'],
+      ['fujairah', 'Fujairah'],
+      ['al ain', 'Al Ain']
+    ];
+    for (let i = 0; i < uaeEmirates.length; i++) {
+      if (low.includes(uaeEmirates[i][0])) return uaeEmirates[i][1] + ', UAE';
+    }
+    if (/\b(uae|united arab emirates)\b/i.test(s)) return 'UAE';
+
+    // GCC & major regions
+    const regionMap = [
+      [/\briyadh\b/i, 'Riyadh, Saudi Arabia'],
+      [/\bjeddah\b/i, 'Jeddah, Saudi Arabia'],
+      [/\bdammam\b/i, 'Dammam, Saudi Arabia'],
+      [/\b(saudi arabia|ksa)\b/i, 'Saudi Arabia'],
+      [/\bdoha\b/i, 'Doha, Qatar'],
+      [/\bqatar\b/i, 'Qatar'],
+      [/\bmuscat\b/i, 'Muscat, Oman'],
+      [/\boman\b/i, 'Oman'],
+      [/\bmanama\b/i, 'Manama, Bahrain'],
+      [/\bbahrain\b/i, 'Bahrain'],
+      [/\bkuwait\b/i, 'Kuwait']
+    ];
+    for (let i = 0; i < regionMap.length; i++) {
+      if (regionMap[i][0].test(s)) return regionMap[i][1];
+    }
+
+    // Indian States
+    const inStates = ['Kerala','Karnataka','Maharashtra','Tamil Nadu','Telangana','Andhra Pradesh','Delhi','Gujarat','Rajasthan','Uttar Pradesh','West Bengal','Punjab','Haryana','Goa'];
+    for (let i = 0; i < inStates.length; i++) {
+      if (new RegExp('\\b' + inStates[i] + '\\b', 'i').test(s)) return inStates[i] + ', India';
+    }
+
+    // Generic multi-part address: strip street/building/floor/unit/digits and keep last 2 region parts (State, Country)
+    const detailRe = /\b(st|street|road|rd|ave|avenue|tower|floor|office|suite|unit|shop|mall|building|bldg|zone|block|plot|sector|near|opp|opposite|behind|p\.?o\.?\s*box|ground|level|flat|room|apt)\b|\d+/i;
+    const parts = s.split(/\s*(?:,|\s-\s)\s*/).map(p => p.trim()).filter(Boolean);
+    const cleanParts = parts.filter(p => !detailRe.test(p) && p.length <= 36);
+    if (cleanParts.length >= 2) return cleanParts.slice(-2).join(', ');
+    if (cleanParts.length === 1) return cleanParts[0];
+    return parts.slice(-2).join(', ');
+  }
+
   function extractDatasContacts(workbookId) {
     const workbooks = loadDatasWorkbooks();
     const contacts = [];
@@ -453,7 +510,8 @@
 
           let company = cols.company !== -1 ? datasCellText(row[cols.company]) : '';
           let name = cols.name !== -1 ? datasCellText(row[cols.name]) : '';
-          const location = cols.location !== -1 ? datasCellText(row[cols.location]) : '';
+          const rawLocation = cols.location !== -1 ? datasCellText(row[cols.location]) : '';
+          const location = normalizeRegionLocation(rawLocation);
           const category = cols.category !== -1 ? datasCellText(row[cols.category]) : '';
           const doneBy = cols.doneBy !== -1 ? datasCellText(row[cols.doneBy]) : '';
           if (!company && !name) {
@@ -1104,6 +1162,27 @@
     if (titleEl) titleEl.textContent = folderLabels[currentFolder] || 'Inbox';
 
     const items = getFilteredMessages();
+    const bulkBar = document.getElementById('mail-bulk-bar');
+    const selectModeBtn = document.getElementById('mail-btn-select-mode');
+    const selectAllChk = document.getElementById('mail-bulk-select-all');
+    const bulkCountEl = document.getElementById('mail-bulk-count');
+    const bulkDelBtn = document.getElementById('mail-btn-bulk-delete');
+    if (selectModeBtn) selectModeBtn.classList.toggle('active', selectMode);
+    if (bulkBar) bulkBar.style.display = selectMode ? 'flex' : 'none';
+    if (selectMode) {
+      const visibleIds = new Set(items.map(x => x.id));
+      Array.from(selectedIds).forEach(sid => { if (!visibleIds.has(sid)) selectedIds.delete(sid); });
+      if (bulkCountEl) bulkCountEl.textContent = `${selectedIds.size} selected`;
+      if (bulkDelBtn) {
+        bulkDelBtn.disabled = selectedIds.size === 0;
+        bulkDelBtn.textContent = selectedIds.size > 0 ? `Delete (${selectedIds.size})` : 'Delete';
+      }
+      if (selectAllChk) {
+        selectAllChk.checked = items.length > 0 && selectedIds.size === items.length;
+        selectAllChk.indeterminate = selectedIds.size > 0 && selectedIds.size < items.length;
+      }
+    }
+
     if (items.length === 0) {
       body.innerHTML = `<div class="mail-empty">No messages in ${esc(folderLabels[currentFolder] || 'this folder')}.</div>`;
       return;
@@ -1119,24 +1198,34 @@
       if (m.convertedLeadId) tags.push(`<span class="mail-tag lead">Lead ${esc(m.convertedLeadId)}</span>`);
       if (m.reminderAt) tags.push('<span class="mail-tag reminder">Reminder</span>');
       if (m.isStarred) tags.push('<span style="color:#F59E0B;font-size:12px;">★</span>');
+      const isChecked = selectedIds.has(m.id);
 
-      return `<div class="mail-item${m.isRead ? '' : ' unread'}${m.id === selectedId ? ' active' : ''}" data-id="${esc(m.id)}">
-        <div class="mail-item-top">
-          <div class="mail-item-sender">
-            ${m.isRead ? '' : '<span class="mail-unread-dot"></span>'}
-            <span>${esc(sender)}</span>
+      return `<div class="mail-item${m.isRead ? '' : ' unread'}${m.id === selectedId ? ' active' : ''}${selectMode ? ' select-mode' : ''}" data-id="${esc(m.id)}">
+        ${selectMode ? `<input type="checkbox" class="mail-item-check" data-chk-id="${esc(m.id)}"${isChecked ? ' checked' : ''} />` : ''}
+        <div class="mail-item-content">
+          <div class="mail-item-top">
+            <div class="mail-item-sender">
+              ${m.isRead ? '' : '<span class="mail-unread-dot"></span>'}
+              <span>${esc(sender)}</span>
+            </div>
+            <span class="mail-item-time">${esc(formatShortDate(m.date))}</span>
           </div>
-          <span class="mail-item-time">${esc(formatShortDate(m.date))}</span>
+          <div class="mail-item-subject">${esc(m.subject)}</div>
+          <div class="mail-item-snippet">${esc(m.snippet || '')}</div>
+          ${tags.length ? `<div class="mail-item-tags">${tags.join('')}</div>` : ''}
         </div>
-        <div class="mail-item-subject">${esc(m.subject)}</div>
-        <div class="mail-item-snippet">${esc(m.snippet || '')}</div>
-        ${tags.length ? `<div class="mail-item-tags">${tags.join('')}</div>` : ''}
       </div>`;
     }).join('');
 
     body.querySelectorAll('.mail-item').forEach(el => {
-      el.addEventListener('click', () => {
+      el.addEventListener('click', ev => {
         const id = el.getAttribute('data-id');
+        if (selectMode) {
+          if (selectedIds.has(id)) selectedIds.delete(id);
+          else selectedIds.add(id);
+          renderMessageList();
+          return;
+        }
         selectMessage(id);
       });
     });
@@ -1261,9 +1350,12 @@
     const bodyText = renderPlainTextBody(resolvedBodyRaw);
 
     const { url, anonKey } = getSupabaseConfig();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
     return fetch(`${url}/functions/v1/send-cold-mail`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+      signal: ctrl ? ctrl.signal : undefined,
       body: JSON.stringify({
         toEmail,
         toName,
@@ -1277,7 +1369,12 @@
         references: references || ''
       })
     })
-      .then(r => r.json())
+      .then(r => { if (timer) clearTimeout(timer); return r.json(); })
+      .catch(err => {
+        if (timer) clearTimeout(timer);
+        if (err && err.name === 'AbortError') throw new Error('Mail server timed out (20s). Please retry.');
+        throw err;
+      })
       .then(res => {
         const now = new Date().toISOString();
         const logs = readArr(LOGS_KEY);
@@ -1920,6 +2017,13 @@
     if (countEl) {
       countEl.textContent = selectedCount === 1 ? '1 contact' : `${selectedCount} contacts`;
     }
+    const sendAllBtn = document.getElementById('cm-btn-send-all');
+    const sendAllTopBtn = document.getElementById('cm-btn-send-all-top');
+    [sendAllBtn, sendAllTopBtn].forEach(b => {
+      if (!b) return;
+      b.textContent = selectedCount > 0 ? `Send to All in Sheet (${selectedCount})` : 'Send to All in Sheet';
+      b.disabled = selectedCount === 0;
+    });
   }
 
   function applyColdDatasContact(contact) {
@@ -1939,7 +2043,6 @@
     if (ddEl) ddEl.classList.remove('open');
 
     updateColdPreview();
-    if (window.VerdeToast) window.VerdeToast.info(`Loaded ${contact.company || contact.name || contact.email} from ${contact.workbookName}`);
   }
 
   function renderColdDatasDropdown(queryStr, forceOpen) {
@@ -2109,6 +2212,230 @@
           }
         });
     });
+
+    // Bulk 1-Click Send to All Leads in Selected Sheet (with Warnings, Double Confirm, 5s Undo, & Cancel)
+    const sendAllBtn = document.getElementById('cm-btn-send-all');
+    const sendAllTopBtn = document.getElementById('cm-btn-send-all-top');
+    let bulkSendCancelled = false;
+
+    const triggerBulkSendAll = () => {
+        const wbSel = document.getElementById('cm-datas-workbook');
+        const wbId = wbSel ? wbSel.value : 'all';
+        const wbName = (wbSel && wbSel.selectedOptions[0]) ? wbSel.selectedOptions[0].textContent : 'All Sheets';
+        const allContacts = extractDatasContacts(wbId);
+        if (!allContacts.length) {
+          if (window.VerdeToast) window.VerdeToast.error('No valid email contacts found in the selected sheet.');
+          return;
+        }
+        const rawSubject = (document.getElementById('cm-compose-subject') ? document.getElementById('cm-compose-subject').value : '').trim();
+        const rawBody = (document.getElementById('cm-compose-body') ? document.getElementById('cm-compose-body').value : '').trim();
+        if (!rawSubject || !rawBody) {
+          if (window.VerdeToast) window.VerdeToast.error('Please enter Subject Line and Email Body before bulk sending.');
+          return;
+        }
+
+        const nicheSel = document.getElementById('cm-compose-niche');
+        const nicheName = (nicheSel && nicheSel.selectedOptions[0]) ? nicheSel.selectedOptions[0].textContent : 'General';
+        const senderName = getColdComposerSenderName();
+        const isBrandedCard = document.getElementById('cm-branded-card') ? document.getElementById('cm-branded-card').checked : true;
+        const sentSet = new Set(getLogs().filter(l => l.status === 'Sent' && l.toEmail).map(l => String(l.toEmail).toLowerCase()));
+        const alreadySentCount = allContacts.filter(c => sentSet.has(c.email.toLowerCase())).length;
+        const freshCount = allContacts.length - alreadySentCount;
+        const defaultLoc = normalizeRegionLocation((document.getElementById('cm-to-location') ? document.getElementById('cm-to-location').value : '').trim()) || 'UAE';
+
+        // Audit missing fields across contacts
+        const missingNameCount = allContacts.filter(c => !c.name && !c.company).length;
+        const missingLocCount = allContacts.filter(c => !normalizeRegionLocation(c.location)).length;
+
+        // Audit spam / deliverability using a sample contact
+        const sampleC = allContacts[0] || {};
+        const sampleCtx = {
+          name: sampleC.name || sampleC.company || 'there',
+          company: sampleC.company || sampleC.name || 'your company',
+          location: normalizeRegionLocation(sampleC.location) || defaultLoc,
+          niche: nicheName === 'All Niches' ? 'your industry' : nicheName,
+          senderName
+        };
+        const spamWarnings = analyzeDeliverability(applyTokens(rawSubject, sampleCtx), applyTokens(rawBody, sampleCtx), !isBrandedCard);
+
+        const runBulkSend = async (skipSent, fallbackLoc) => {
+          const queue = skipSent ? allContacts.filter(c => !sentSet.has(c.email.toLowerCase())) : allContacts.slice();
+          if (!queue.length) {
+            if (window.VerdeToast) window.VerdeToast.info('All contacts in this sheet have already been emailed.');
+            return;
+          }
+          bulkSendCancelled = false;
+          const progEl = document.getElementById('cm-bulk-progress');
+          const singleBtn = document.getElementById('cm-btn-send');
+          if (sendAllBtn) sendAllBtn.disabled = true;
+          if (sendAllTopBtn) sendAllTopBtn.disabled = true;
+          if (singleBtn) singleBtn.disabled = true;
+
+          const renderProg = (text, canCancel, isUndo) => {
+            if (!progEl) return;
+            progEl.style.display = 'flex';
+            progEl.style.alignItems = 'center';
+            progEl.style.justifyContent = 'space-between';
+            progEl.style.gap = '10px';
+            progEl.style.flexWrap = 'wrap';
+            progEl.innerHTML =
+              `<span>${esc(text)}</span>` +
+              (canCancel
+                ? `<button type="button" id="cm-bulk-cancel-btn" class="btn btn-sm" style="background:#dc2626; color:#fff; border:none; padding:5px 12px; font-weight:700; border-radius:6px; cursor:pointer;">${isUndo ? 'Undo / Cancel' : 'Cancel Sending'}</button>`
+                : '');
+            const cBtn = document.getElementById('cm-bulk-cancel-btn');
+            if (cBtn) {
+              cBtn.addEventListener('click', () => {
+                bulkSendCancelled = true;
+                cBtn.disabled = true;
+                cBtn.textContent = isUndo ? 'Undoing...' : 'Stopping...';
+              });
+            }
+          };
+
+          if (progEl) progEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+          // 5-second Undo grace countdown before first email leaves SMTP
+          for (let sec = 5; sec > 0; sec--) {
+            if (bulkSendCancelled) break;
+            renderProg(`Starting bulk send to ${queue.length} contact(s) in ${sec}s...`, true, true);
+            await new Promise(r => setTimeout(r, 1000));
+          }
+
+          if (bulkSendCancelled) {
+            if (sendAllBtn) sendAllBtn.disabled = false;
+            if (sendAllTopBtn) sendAllTopBtn.disabled = false;
+            if (singleBtn) singleBtn.disabled = false;
+            renderProg('Bulk send undone — 0 emails were sent.', false, false);
+            if (window.VerdeToast) window.VerdeToast.info('Bulk send undone before any email was sent.');
+            return;
+          }
+
+          const tplSel = document.getElementById('cm-compose-template');
+          const nicheId = nicheSel ? nicheSel.value : '';
+          const tplObj = getTemplates().find(t => t.id === (tplSel ? tplSel.value : ''));
+          const syncCrm = document.getElementById('cm-sync-crm') ? document.getElementById('cm-sync-crm').checked : false;
+
+          let sent = 0, failed = 0, completed = 0;
+          const BATCH_SIZE = 4;
+          for (let i = 0; i < queue.length; i += BATCH_SIZE) {
+            if (bulkSendCancelled) break;
+            const batch = queue.slice(i, i + BATCH_SIZE);
+            const batchEnd = Math.min(i + batch.length, queue.length);
+            renderProg(`Sending ${i + 1}-${batchEnd} / ${queue.length} (${batch.map(b => b.email).slice(0, 2).join(', ')}${batch.length > 2 ? '...' : ''}) — Sent: ${sent}, Failed: ${failed}`, true, false);
+            await Promise.allSettled(batch.map(async (c) => {
+              try {
+                await sendEmailPayload({
+                  toEmail: c.email,
+                  toName: c.name || c.company || 'there',
+                  company: c.company || c.name || 'your company',
+                  location: normalizeRegionLocation(c.location) || fallbackLoc,
+                  subject: rawSubject,
+                  bodyRaw: rawBody,
+                  brandedCard: isBrandedCard,
+                  syncCrm,
+                  nicheId,
+                  nicheName,
+                  templateId: tplObj ? tplObj.id : '',
+                  templateName: tplObj ? tplObj.name : 'Custom',
+                  senderNameOverride: senderName
+                });
+                sent++;
+              } catch (err) {
+                failed++;
+              } finally {
+                completed++;
+                if (!bulkSendCancelled) {
+                  renderProg(`Sending ${completed} / ${queue.length} — Sent: ${sent}, Failed: ${failed}`, true, false);
+                }
+              }
+            }));
+            if (bulkSendCancelled) break;
+            if (batchEnd < queue.length) await new Promise(r => setTimeout(r, 150));
+          }
+
+          if (sendAllBtn) sendAllBtn.disabled = false;
+          if (sendAllTopBtn) sendAllTopBtn.disabled = false;
+          if (singleBtn) singleBtn.disabled = false;
+          const skipped = allContacts.length - queue.length;
+          const remaining = Math.max(0, queue.length - (sent + failed));
+          const summary = bulkSendCancelled
+            ? `Bulk send cancelled: ${sent} sent, ${remaining} stopped/unsent, ${failed} failed.`
+            : `Bulk send complete: ${sent} sent, ${skipped} skipped, ${failed} failed.`;
+          renderProg(summary, false, false);
+          if (window.VerdeToast) {
+            if (bulkSendCancelled) window.VerdeToast.warning(summary);
+            else window.VerdeToast.success(summary);
+          }
+        };
+
+        const warningsHtml = spamWarnings.length
+          ? `<div style="padding:8px 10px; border-radius:8px; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; font-size:12px;">` +
+              `<strong>Spam / Deliverability Warnings (${spamWarnings.length}):</strong>` +
+              `<ul style="margin:4px 0 0 16px; padding:0;">${spamWarnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` +
+            `</div>`
+          : `<div style="padding:8px 10px; border-radius:8px; background:#dcfce7; border:1px solid #86efac; color:#166534; font-size:12px; font-weight:600;">Inbox Check: Clean — No common spam triggers or cold links detected.</div>`;
+
+        const missingItems = [];
+        if (missingNameCount > 0) missingItems.push(`${missingNameCount} contact(s) missing Name/Company (will use "there" / "your company")`);
+        if (missingLocCount > 0) missingItems.push(`${missingLocCount} contact(s) missing Location (will use fallback region)`);
+        const missingHtml = missingItems.length
+          ? `<div style="padding:8px 10px; border-radius:8px; background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; font-size:12px;">` +
+              `<strong>Missing Fields Detected:</strong>` +
+              `<ul style="margin:4px 0 0 16px; padding:0;">${missingItems.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` +
+            `</div>`
+          : `<div style="padding:6px 10px; border-radius:8px; background:var(--bg-2); border:1px solid var(--border); font-size:12px; color:#166534;">All contacts have Name/Company &amp; Region populated.</div>`;
+
+        if (window.VerdeModal && typeof window.VerdeModal.confirm === 'function') {
+          window.VerdeModal.confirm({
+            title: 'Pre-Send Check & Bulk Confirmation (Step 1 of 2)',
+            body:
+              `<div style="display:grid; gap:10px; font-size:13px;">` +
+                `<div>Sheet: <strong>${esc(wbName)}</strong> &nbsp;|&nbsp; Send As: <strong>${esc(senderName)}</strong></div>` +
+                `<div style="padding:8px 10px; background:var(--bg-2); border-radius:8px; border:1px solid var(--border);">` +
+                  `Total valid contacts: <strong>${allContacts.length}</strong> &nbsp;|&nbsp; Already contacted: <strong>${alreadySentCount}</strong> &nbsp;|&nbsp; New: <strong>${freshCount}</strong>` +
+                `</div>` +
+                warningsHtml +
+                missingHtml +
+                `<label style="display:flex; align-items:center; gap:8px; cursor:pointer;">` +
+                  `<input type="checkbox" id="cm-bulk-skip-sent" checked />` +
+                  `<span>Skip already-contacted emails (${alreadySentCount})</span>` +
+                `</label>` +
+                `<div><label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Fallback Region (if a row has no Location)</label>` +
+                  `<input id="cm-bulk-fallback-loc" class="modal-table-input" style="padding:7px 10px;" value="${esc(defaultLoc)}" />` +
+                `</div>` +
+              `</div>`,
+            confirmText: 'Continue to Final Confirm',
+            onConfirm: () => {
+              const skip = document.getElementById('cm-bulk-skip-sent') ? document.getElementById('cm-bulk-skip-sent').checked : true;
+              const fbLoc = normalizeRegionLocation((document.getElementById('cm-bulk-fallback-loc') ? document.getElementById('cm-bulk-fallback-loc').value : '').trim()) || defaultLoc;
+              const targetCount = skip ? freshCount : allContacts.length;
+              if (targetCount === 0) {
+                if (window.VerdeToast) window.VerdeToast.info('All contacts in this sheet have already been emailed.');
+                return;
+              }
+              // Second confirmation before starting
+              setTimeout(() => {
+                window.VerdeModal.confirm({
+                  title: 'Final Confirmation (Step 2 of 2)',
+                  body:
+                    `<div style="font-size:13px; line-height:1.5;">` +
+                      `You are about to send <strong>${targetCount}</strong> personalized email(s) from <strong>${esc(senderName)}</strong>.` +
+                      (spamWarnings.length ? `<div style="margin-top:8px; color:#b45309; font-weight:600;">Note: ${spamWarnings.length} spam/deliverability warning(s) were detected above.</div>` : '') +
+                      `<div style="margin-top:8px; color:var(--text-3); font-size:12px;">A 5-second Undo countdown will run before the first email is sent, and you can click Cancel Sending at any time.</div>` +
+                    `</div>`,
+                  confirmText: `Confirm & Send ${targetCount} Emails`,
+                  onConfirm: () => runBulkSend(skip, fbLoc)
+                });
+              }, 120);
+            }
+          });
+        } else {
+          runBulkSend(true, defaultLoc);
+        }
+    };
+    if (sendAllBtn) sendAllBtn.addEventListener('click', triggerBulkSendAll);
+    if (sendAllTopBtn) sendAllTopBtn.addEventListener('click', triggerBulkSendAll);
 
     // Clear Sent History
     const clearLogsBtn = document.getElementById('cm-btn-clear-logs');
@@ -2408,12 +2735,85 @@
       });
     }
 
+    function deleteMessagesByIds(ids) {
+      if (!ids || !ids.length) return;
+      const logIdsToDelete = [];
+      ids.forEach(id => {
+        if (String(id).startsWith('SENT-')) {
+          logIdsToDelete.push(String(id).slice(5));
+        } else {
+          updateMailMessage(id, { isDeleted: true });
+        }
+      });
+      if (logIdsToDelete.length) {
+        const logs = readArr(LOGS_KEY);
+        const delSet = new Set(logIdsToDelete);
+        const remaining = logs.filter(l => l && !delSet.has(l.id));
+        writeArr(LOGS_KEY, remaining);
+        try {
+          const tSet = readTombstones();
+          logIdsToDelete.forEach(lid => tSet.add(lid));
+          localStorage.setItem(TOMBSTONE_KEY, JSON.stringify(Array.from(tSet)));
+        } catch (e) {}
+        if (typeof window.verdeDeleteRecord === 'function') {
+          logIdsToDelete.forEach(lid => window.verdeDeleteRecord('cold_mail_logs', lid, LOGS_KEY));
+        }
+      }
+      if (selectedId && ids.includes(selectedId)) selectedId = null;
+    }
+
+    const selectModeBtn = document.getElementById('mail-btn-select-mode');
+    const selectCancelBtn = document.getElementById('mail-btn-select-cancel');
+    const selectAllChk = document.getElementById('mail-bulk-select-all');
+    const bulkDelBtn = document.getElementById('mail-btn-bulk-delete');
+
+    if (selectModeBtn) {
+      selectModeBtn.addEventListener('click', () => {
+        selectMode = !selectMode;
+        if (!selectMode) selectedIds.clear();
+        renderMessageList();
+      });
+    }
+    if (selectCancelBtn) {
+      selectCancelBtn.addEventListener('click', () => {
+        selectMode = false;
+        selectedIds.clear();
+        renderMessageList();
+      });
+    }
+    if (selectAllChk) {
+      selectAllChk.addEventListener('change', () => {
+        const items = getFilteredMessages();
+        selectedIds.clear();
+        if (selectAllChk.checked) items.forEach(m => selectedIds.add(m.id));
+        renderMessageList();
+      });
+    }
+    if (bulkDelBtn) {
+      bulkDelBtn.addEventListener('click', () => {
+        const ids = Array.from(selectedIds);
+        if (!ids.length) return;
+        const doBulkDelete = () => {
+          deleteMessagesByIds(ids);
+          selectedIds.clear();
+          selectMode = false;
+          renderAll();
+          if (window.VerdeToast) window.VerdeToast.success(`Deleted ${ids.length} message(s)`);
+        };
+        if (window.VerdeModal && typeof window.VerdeModal.delete === 'function') {
+          window.VerdeModal.delete('Delete Selected Chats', `Delete <strong>${ids.length}</strong> selected email(s)?`, doBulkDelete);
+        } else if (!window.confirm || window.confirm(`Delete ${ids.length} selected email(s)?`)) {
+          doBulkDelete();
+        }
+      });
+    }
+
     const actDel = document.getElementById('mail-act-delete');
     if (actDel) {
       actDel.addEventListener('click', () => {
         const msg = getAllMessages().find(m => m.id === selectedId);
         if (!msg) return;
-        updateMailMessage(msg.id, { isDeleted: true });
+        deleteMessagesByIds([msg.id]);
         selectedId = null;
         renderAll();
         if (window.VerdeToast) window.VerdeToast.success('Message deleted');

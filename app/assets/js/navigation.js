@@ -238,20 +238,35 @@
       'migration': 'Data Migration'
     };
 
-    let activePageKey = '';
-    if (currentPath.includes('settings')) activePageKey = 'settings';
-    else if (currentPath.includes('profile')) activePageKey = 'profile';
-    else if (currentPath.includes('notifications')) activePageKey = 'notifications';
-    else if (currentPath.includes('shortcuts')) activePageKey = 'shortcuts';
-    else if (currentPath.includes('help')) activePageKey = 'help';
-    else if (currentPath.includes('migration')) activePageKey = 'migration';
-    else {
+    function resolvePageKey(p) {
+      const pathStr = String(p || window.location.pathname || '').toLowerCase();
+      if (pathStr.includes('settings')) return 'settings';
+      if (pathStr.includes('profile')) return 'profile';
+      if (pathStr.includes('notifications')) return 'notifications';
+      if (pathStr.includes('shortcuts')) return 'shortcuts';
+      if (pathStr.includes('help')) return 'help';
+      if (pathStr.includes('migration')) return 'migration';
+      if (pathStr.includes('/team-chat/')) return 'team-chat';
+      if (pathStr.includes('/cold-mail/')) return 'cold-mail';
+      if (pathStr.includes('/create-project/')) return 'create-project';
+      if (pathStr.includes('/my-work/')) return 'my-work';
+      if (pathStr.includes('/ai-hub/')) return 'ai-hub';
+      let found = '';
       Object.keys(pageTitlesMap).forEach(key => {
-        if (currentPath.includes(key)) {
-          activePageKey = key;
+        if (pathStr.includes('/' + key + '/') || pathStr.includes(key)) {
+          if (key === 'team' && pathStr.includes('team-chat')) return;
+          found = key;
         }
       });
+      if (!found && (pathStr.includes('dashboard') || pathStr.endsWith('/') || pathStr.endsWith('/index.html'))) {
+        found = 'dashboard';
+      }
+      return found;
     }
+    window.__verdeGetCurrentPageKey = resolvePageKey;
+
+    let activePageKey = resolvePageKey(currentPath);
+    window.__verdeActivePageKey = activePageKey;
 
     if (!activePageKey && (currentPath.includes('dashboard') || currentPath.endsWith('/') || currentPath.endsWith('/index.html'))) {
       activePageKey = 'dashboard';
@@ -401,10 +416,11 @@
         const params = new URLSearchParams(window.location.search);
         const subtab = params.get('tab');
         if (!subtab) return;
+        const liveKey = resolvePageKey(window.location.pathname);
         let attempts = 0;
         const tryApply = function () {
           attempts++;
-          if (activateModuleSubTab(activePageKey, subtab) || attempts >= 15) return;
+          if (activateModuleSubTab(liveKey, subtab) || attempts >= 15) return;
           setTimeout(tryApply, 60);
         };
         tryApply();
@@ -634,7 +650,9 @@
         const targetPage = target.getAttribute('data-page');
         document.querySelectorAll('.verde-top-nav-group.open').forEach(g => g.classList.remove('open'));
 
-        if (subtab && targetPage && targetPage === activePageKey && typeof window.__verdeActivateSubTab === 'function') {
+        const livePageKey = window.__verdeGetCurrentPageKey ? window.__verdeGetCurrentPageKey(window.location.pathname) : window.__verdeActivePageKey;
+        const isSameHtmlPage = target.pathname === window.location.pathname;
+        if (subtab && targetPage && targetPage === livePageKey && isSameHtmlPage && typeof window.__verdeActivateSubTab === 'function') {
           e.preventDefault();
           history.replaceState(null, '', href);
           window.__verdeActivateSubTab(targetPage, subtab);
@@ -646,7 +664,7 @@
       });
 
       window.addEventListener('popstate', function () {
-        navigateTo(location.pathname, true);
+        navigateTo(location.pathname + location.search, true);
       });
 
       function navigateTo(url, isPopState = false) {

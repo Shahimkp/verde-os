@@ -158,6 +158,17 @@
                 <button type="button" class="mail-chip active" data-chip="all">All</button>
                 <button type="button" class="mail-chip" data-chip="unread">Unread</button>
                 <button type="button" class="mail-chip" data-chip="leads">Leads</button>
+                <button type="button" class="mail-chip" id="mail-btn-select-mode" title="Select multiple chats to delete">Select</button>
+              </div>
+            </div>
+            <div class="mail-bulk-bar" id="mail-bulk-bar" style="display:none;">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; font-weight:700;">
+                <input type="checkbox" id="mail-bulk-select-all" />
+                <span id="mail-bulk-count">0 selected</span>
+              </label>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" class="btn btn-sm" id="mail-btn-bulk-delete" style="background:#dc2626; color:#fff; border:none; padding:4px 10px; font-size:11.5px; font-weight:700; border-radius:6px; cursor:pointer;" disabled>Delete</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="mail-btn-select-cancel" style="padding:4px 8px; font-size:11.5px;">Done</button>
               </div>
             </div>
             <div class="mail-list-body" id="mail-list-body">
@@ -238,7 +249,10 @@
                     <div class="cm-datas-picker" id="cm-datas-picker">
                       <div class="cm-datas-picker-head">
                         <label class="form-label" for="cm-datas-search" style="margin:0;">Pick from Datas</label>
-                        <span class="cm-datas-count" id="cm-datas-count">0 contacts</span>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                          <span class="cm-datas-count" id="cm-datas-count">0 contacts</span>
+                          <button type="button" class="btn btn-primary btn-sm" id="cm-btn-send-all-top" style="padding:4px 10px; font-size:11.5px; border-radius:6px;">Send to All</button>
+                        </div>
                       </div>
                       <div class="cm-datas-picker-row">
                         <select id="cm-datas-workbook" class="form-select cm-datas-wb-select" aria-label="Filter by Datas sheet">
@@ -309,11 +323,13 @@
                           <span>Also log prospect in CRM Leads</span>
                         </label>
                       </div>
-                      <div style="display:flex; gap:8px;">
+                      <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button type="button" class="btn btn-secondary" id="cm-btn-clear">Clear</button>
+                        <button type="button" class="btn btn-secondary" id="cm-btn-send-all" style="border-color:var(--primary); color:var(--primary); font-weight:700;">Send to All in Sheet</button>
                         <button type="submit" class="btn btn-primary" id="cm-btn-send">Send Cold Mail</button>
                       </div>
                     </div>
+                    <div id="cm-bulk-progress" style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; background:var(--bg-2); border:1px solid var(--border); font-size:12.5px; font-weight:600; color:var(--text-1);"></div>
                   </form>
                 </div>
 
@@ -649,7 +665,7 @@
   <script src="../assets/js/navigation.js?v=136"></script>
   <script src="../assets/js/app.js?v=130"></script>
   <script src="../datas/seed-data.js"></script>
-  <script src="./script.js?v=11"></script>
+  <script src="./script.js?v=18"></script>
 </body>
 
 </html>

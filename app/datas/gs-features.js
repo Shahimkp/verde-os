@@ -1835,6 +1835,85 @@
     popup.style.left = Math.min(rect.left, window.innerWidth - 260) + 'px';
   }
 
+  function openRowActionMenu(r, anchorEl) {
+    var a = getActive();
+    if (!a) return;
+    closeMenus();
+    var b = getRangeBounds(a.sel);
+    var count = b.r2 - b.r1 + 1;
+    var rangeLbl = count > 1 ? ('rows ' + (b.r1 + 1) + '–' + (b.r2 + 1) + ' (' + count + ')') : ('row ' + (r + 1));
+    var items = [
+      { label: 'Insert 1 row above', run: function () { insertRows('above'); } },
+      { label: 'Insert 1 row below', run: function () { insertRows('below'); } },
+      { sep: true },
+      { label: 'Move row up', run: function () { moveRowOrCol('up'); } },
+      { label: 'Move row down', run: function () { moveRowOrCol('down'); } },
+      { sep: true },
+      { label: count > 1 ? ('Clear values (' + rangeLbl + ')') : 'Clear row values', run: function () { a.c.applyStyleToSelection(function (cl) { cl.v = ''; delete cl.dupWarn; }); } },
+      { label: 'Delete ' + rangeLbl, danger: true, run: deleteSelectedRows }
+    ];
+    showContextPopup(items, anchorEl, 'right');
+  }
+
+  function openCellContextMenu(clientX, clientY) {
+    var a = getActive();
+    if (!a) return;
+    closeMenus();
+    var b = getRangeBounds(a.sel);
+    var rowCount = b.r2 - b.r1 + 1;
+    var items = [
+      { label: 'Cut', run: function () { copyOrCutSelection(true); } },
+      { label: 'Copy', run: function () { copyOrCutSelection(false); } },
+      { label: 'Paste', run: function () { pasteSpecial('all'); } },
+      { sep: true },
+      { label: 'Clear selected values', run: function () { a.c.applyStyleToSelection(function (cl) { cl.v = ''; delete cl.dupWarn; }); } },
+      { label: rowCount > 1 ? ('Delete ' + rowCount + ' selected rows') : ('Delete row ' + (b.r1 + 1)), danger: true, run: deleteSelectedRows }
+    ];
+    var fakeAnchor = { getBoundingClientRect: function () { return { top: clientY, bottom: clientY, left: clientX, right: clientX }; } };
+    showContextPopup(items, fakeAnchor, 'below');
+  }
+
+  function openColActionMenu(c, anchorEl) {
+    var a = getActive();
+    if (!a) return;
+    closeMenus();
+    var items = [
+      { label: 'Insert 1 column left', run: function () { insertCols('left'); } },
+      { label: 'Insert 1 column right', run: function () { insertCols('right'); } },
+      { sep: true },
+      { label: 'Move column left', run: function () { moveRowOrCol('left'); } },
+      { label: 'Move column right', run: function () { moveRowOrCol('right'); } },
+      { sep: true },
+      { label: 'Sort sheet A → Z', run: function () { sortRows(true, false); } },
+      { label: 'Sort sheet Z → A', run: function () { sortRows(false, false); } },
+      { sep: true },
+      { label: 'Delete column ' + colLetter(c), danger: true, run: deleteSelectedCols }
+    ];
+    showContextPopup(items, anchorEl, 'below');
+  }
+
+  function showContextPopup(items, anchorEl, placement) {
+    var popup = document.createElement('div');
+    popup.className = 'gs-menu-popup';
+    popup.id = 'gs-active-menu-popup';
+    items.forEach(function (it) {
+      if (it.sep) {
+        var sep = document.createElement('div'); sep.className = 'gs-menu-sep'; popup.appendChild(sep); return;
+      }
+      var row = document.createElement('div');
+      row.className = 'gs-menu-item' + (it.danger ? ' gs-menu-danger' : '');
+      row.innerHTML = '<span class="gs-menu-left">' + getMenuIcon(it.label.replace(/\s+\d+$/, '').replace(/\s+[A-Z]+$/, '')) + '<span>' + esc(it.label) + '</span></span>';
+      row.addEventListener('click', function (ev) { ev.stopPropagation(); closeMenus(); if (it.run) it.run(); });
+      popup.appendChild(row);
+    });
+    document.body.appendChild(popup);
+    var rect = anchorEl.getBoundingClientRect();
+    var top = placement === 'right' ? Math.min(rect.top, window.innerHeight - popup.offsetHeight - 12) : (rect.bottom + 2);
+    var left = placement === 'right' ? (rect.right + 4) : Math.min(rect.left, window.innerWidth - 240);
+    popup.style.top = Math.max(8, top) + 'px';
+    popup.style.left = Math.max(8, left) + 'px';
+  }
+
   function closeMenus() {
     openMenuName = null;
     var old = document.getElementById('gs-active-menu-popup');
@@ -1926,6 +2005,9 @@
     openCondFormatModal: openCondFormatModal,
     copyOrCutSelection: copyOrCutSelection,
     pasteSpecial: pasteSpecial,
+    openRowActionMenu: openRowActionMenu,
+    openColActionMenu: openColActionMenu,
+    openCellContextMenu: openCellContextMenu,
     getPrefs: getPrefs
   };
 

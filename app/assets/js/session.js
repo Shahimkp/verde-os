@@ -647,7 +647,8 @@
           ? empOrRef.trim().toLowerCase()
           : (empOrRef && String(empOrRef.id || empOrRef.employeeId || empOrRef.email || empOrRef.name || '').trim().toLowerCase());
         if (!ref) return '';
-        const emps = JSON.parse(localStorage.getItem('verde_os_team_employees') || '[]');
+        const rawEmps = (window._verdeMemoryStorage && window._verdeMemoryStorage['verde_os_team_employees']) || localStorage.getItem('verde_os_team_employees') || '[]';
+        const emps = JSON.parse(rawEmps);
         if (Array.isArray(emps)) {
           const match = emps.find(e => e && !e.isDeleted && (
             String(e.id || '').trim().toLowerCase() === ref ||
@@ -660,7 +661,9 @@
             if (mNotes) return mNotes;
           }
         }
-        const cur = JSON.parse(localStorage.getItem('verde_session') || 'null');
+        const cur = (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function')
+          ? window.VERDE_SESSION.getUser()
+          : JSON.parse(localStorage.getItem('verde_session') || 'null');
         if (cur && cur.avatarUrl) {
           const curRefs = [cur.employeeId, cur.id, cur.email, cur.name].filter(Boolean).map(x => String(x).trim().toLowerCase());
           if (curRefs.includes(ref)) return cur.avatarUrl;

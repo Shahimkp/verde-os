@@ -144,7 +144,70 @@
   };
 
   // ── TAB SWITCHING ── //
+  var SETTINGS_TAB_PERM_MAP = {
+    general: 'Settings: General',
+    company: 'Settings: Company',
+    localization: 'Settings: Localization',
+    appearance: 'Settings: Appearance',
+    security: 'Settings: Security',
+    wifi: 'Settings: Attendance & WiFi',
+    backup: 'Settings: Backup',
+    roles: 'Settings: Roles & Permissions',
+    notifications: 'Settings: Notifications'
+  };
+
+  window.canAccessSettingsTab = function (tabId, action) {
+    if (isSuperAdminSettings()) return true;
+    var act = action || 'View';
+    var permKey = SETTINGS_TAB_PERM_MAP[tabId];
+    if (!permKey) return true;
+    try {
+      var u = (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') ? window.VERDE_SESSION.getUser() : null;
+      if (!u) return false;
+      var actionKey = 'settings_' + tabId + '_' + (act === 'View' ? 'view' : 'edit');
+      // 1. Check Workspace Manage Permissions (explicit per-member action flags)
+      if (window.VERDE_PERMISSIONS && window.VERDE_PERMISSIONS.actions && typeof window.VERDE_PERMISSIONS.actions[actionKey] === 'boolean') {
+        return window.VERDE_PERMISSIONS.actions[actionKey];
+      }
+      var myId = String(u.employeeId || u.id || '').toUpperCase();
+      var myEmail = String(u.email || '').toLowerCase();
+      var myRolesList = Array.isArray(userRoles) ? userRoles : [];
+      var assigned = myRolesList.find(function (ur) {
+        return (myId && String(ur.empId || ur.employeeId || '').toUpperCase() === myId) || (myEmail && String(ur.email || '').toLowerCase() === myEmail);
+      });
+      var matchedRole = assigned ? (Array.isArray(roles) ? roles.find(function (r) { return r.id === assigned.roleId || r.name === assigned.roleName; }) : null) : null;
+      if (!matchedRole && Array.isArray(roles)) {
+        matchedRole = roles.find(function (r) { return String(r.name || '').toLowerCase() === String(u.role || '').toLowerCase(); });
+      }
+      if (matchedRole && matchedRole.matrix && matchedRole.matrix[permKey]) {
+        return Boolean(matchedRole.matrix[permKey][act] || (act === 'Edit' && matchedRole.matrix[permKey].Manage));
+      }
+      if (matchedRole && matchedRole.matrix && matchedRole.matrix.Settings) {
+        return Boolean(matchedRole.matrix.Settings[act] || matchedRole.matrix.Settings.Manage);
+      }
+    } catch (e) { }
+    // Default for non-SuperAdmin: allow Appearance & Notifications viewing only; restrict sensitive tabs
+    if (act === 'View' && (tabId === 'appearance' || tabId === 'general')) return true;
+    return false;
+  };
+
+  function applySettingsTabVisibility() {
+    document.querySelectorAll('.set-tab').forEach(function (t) {
+      var oc = t.getAttribute('onclick') || '';
+      var m = oc.match(/switchSetTab\(['"]([^'"]+)['"]\)/);
+      if (!m) return;
+      var tid = m[1];
+      t.style.display = window.canAccessSettingsTab(tid, 'View') ? '' : 'none';
+    });
+  }
+
   window.switchSetTab = function (tabId) {
+    if (tabId === 'attendance') tabId = 'wifi';
+    applySettingsTabVisibility();
+    if (!window.canAccessSettingsTab(tabId, 'View')) {
+      if (window.VerdeToast) window.VerdeToast.error('You do not have permission to access this Settings section.');
+      return;
+    }
     document.querySelectorAll('.set-tab').forEach(function (t) {
       t.classList.remove('active');
       t.style.borderBottomColor = 'transparent';
@@ -170,6 +233,7 @@
     if (tabId === 'roles') {
       if (typeof window.renderRolesTable === 'function') window.renderRolesTable();
       if (typeof window.renderUserRolesTable === 'function') window.renderUserRolesTable();
+      if (typeof window.renderMemberPermsPanel === 'function') window.renderMemberPermsPanel();
     } else if (tabId === 'notifications') {
       if (typeof window.renderNotifTemplates === 'function') window.renderNotifTemplates();
       if (typeof window.renderNotifChannels === 'function') window.renderNotifChannels();
@@ -590,6 +654,171 @@
   });
 
   // ── WIFI ATTENDANCE SETTINGS CONTROLLER ── //
+  function isSuperAdminSettings() {
+    var u = null;
+    try {
+      if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+        u = window.VERDE_SESSION.getUser();
+      } else if (window.VerdeSession && typeof window.VerdeSession.getCurrentUser === 'function') {
+        u = window.VerdeSession.getCurrentUser();
+      } else {
+        var rawSess = localStorage.getItem('verde_session') || localStorage.getItem('verde_os_session');
+        if (rawSess) u = JSON.parse(rawSess);
+      }
+    } catch (e) { }
+    if (!u) return false;
+    var role = String(u.role || '').trim();
+    var email = String(u.email || '').trim().toLowerCase();
+    var empId = String(u.employeeId || u.id || '').trim().toUpperCase();
+    return role === 'SuperAdmin' || email.indexOf('shahim') !== -1 || empId === 'EMP-001';
+  }
+
+  function isBroadIspPattern(ip) {
+    var s = String(ip || '').trim();
+    if (!s) return false;
+    if (s.indexOf('*') !== -1) return true;
+    var m = s.match(/\/(\d+)$/);
+    if (m && parseInt(m[1], 10) <= 20) return true;
+    return false;
+  }
+
+  function getUiIpList() {
+    var ipsEl = document.getElementById('gs-wifi-ips');
+    var raw = ipsEl ? ipsEl.value : '';
+    return raw.split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  function setUiIpList(list) {
+    var ipsEl = document.getElementById('gs-wifi-ips');
+    var unique = [];
+    (list || []).forEach(function (item) {
+      var s = String(item || '').trim();
+      if (s && unique.indexOf(s) === -1) unique.push(s);
+    });
+    if (ipsEl) ipsEl.value = unique.join('\n');
+    renderWifiIpList();
+  }
+
+  function renderWifiIpList() {
+    var listEl = document.getElementById('gs-wifi-ip-list');
+    var countEl = document.getElementById('gs-wifi-ip-count');
+    var selectAllEl = document.getElementById('gs-wifi-select-all');
+    var remSelBtn = document.getElementById('btn-remove-selected-ips');
+    var remBroadBtn = document.getElementById('btn-remove-broad-ips');
+    var ips = getUiIpList();
+    var activeIp = window._detectedCurrentOfficeIp || (window.VERDE_WIFI_ATTENDANCE ? (window.VERDE_WIFI_ATTENDANCE.getConfig().activeOfficeIp || '') : '');
+
+    if (countEl) countEl.textContent = ips.length + ' IP' + (ips.length === 1 ? '' : 's');
+    if (selectAllEl) selectAllEl.checked = false;
+    if (remSelBtn) remSelBtn.style.display = 'none';
+    if (remBroadBtn) {
+      var hasBroad = ips.some(isBroadIspPattern);
+      remBroadBtn.style.display = hasBroad ? 'inline-flex' : 'none';
+    }
+    if (!listEl) return;
+    if (!ips.length) {
+      listEl.innerHTML = '<div style="padding:16px; text-align:center; font-size:12px; color:var(--text-3);">No Office WiFi IPs configured. Add your office IP above.</div>';
+      return;
+    }
+
+    listEl.innerHTML = ips.map(function (ip, idx) {
+      var isActive = activeIp && ip.toLowerCase() === String(activeIp).trim().toLowerCase();
+      var isBroad = isBroadIspPattern(ip);
+      var escIp = ip.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-bottom:1px solid var(--border); font-size:12.5px;">' +
+        '<div style="display:flex; align-items:center; gap:8px; min-width:0;">' +
+          '<input type="checkbox" class="gs-wifi-ip-chk" data-ip="' + escIp + '" onchange="window.onWifiIpSelectionChange()">' +
+          '<code style="font-weight:700; color:var(--text-1); font-size:12.5px;">' + escIp + '</code>' +
+          (isActive ? '<span style="font-size:10px; font-weight:700; padding:1px 6px; border-radius:999px; background:rgba(16,185,129,0.12); color:#059669;">Active Office IP</span>' : '') +
+          (isBroad ? '<span style="font-size:10px; font-weight:700; padding:1px 6px; border-radius:999px; background:#fef3c7; color:#b45309;">Broad ISP Range</span>' : '') +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">' +
+          (!isActive && !isBroad ? '<button type="button" onclick="window.setActiveOfficeIp(\'' + escIp + '\')" class="btn btn-ghost btn-sm" style="font-size:10.5px; padding:2px 7px; height:22px; color:var(--primary);">Set Active</button>' : '') +
+          '<button type="button" onclick="window.removeWifiIp(' + idx + ')" title="Remove IP" style="border:none; background:rgba(220,38,38,0.08); color:#dc2626; width:22px; height:22px; border-radius:6px; cursor:pointer; font-weight:700; line-height:1;">&times;</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  window.onWifiIpSelectionChange = function () {
+    var checked = document.querySelectorAll('.gs-wifi-ip-chk:checked');
+    var remSelBtn = document.getElementById('btn-remove-selected-ips');
+    if (remSelBtn) {
+      remSelBtn.style.display = checked.length > 0 ? 'inline-flex' : 'none';
+      remSelBtn.textContent = 'Remove Selected (' + checked.length + ')';
+    }
+  };
+
+  window.toggleAllWifiIps = function (checked) {
+    document.querySelectorAll('.gs-wifi-ip-chk').forEach(function (chk) { chk.checked = !!checked; });
+    window.onWifiIpSelectionChange();
+  };
+
+  window.addWifiIpFromInput = function () {
+    if (!isSuperAdminSettings()) {
+      if (window.VerdeToast) window.VerdeToast.error('Only SuperAdmin can modify Office WiFi network settings.');
+      return;
+    }
+    var inp = document.getElementById('gs-wifi-new-ip');
+    var val = inp ? inp.value.trim() : '';
+    if (!val) return;
+    var list = getUiIpList();
+    if (list.indexOf(val) !== -1) {
+      if (window.VerdeToast) window.VerdeToast.info(val + ' is already in the list.');
+      return;
+    }
+    list.push(val);
+    setUiIpList(list);
+    if (inp) inp.value = '';
+    if (window.VerdeToast) window.VerdeToast.success('Added ' + val + ' — click Save WiFi Settings to apply.');
+  };
+
+  window.removeWifiIp = function (idx) {
+    if (!isSuperAdminSettings()) {
+      if (window.VerdeToast) window.VerdeToast.error('Only SuperAdmin can modify Office WiFi network settings.');
+      return;
+    }
+    var list = getUiIpList();
+    var removed = list.splice(idx, 1)[0];
+    setUiIpList(list);
+    if (removed && window.VerdeToast) window.VerdeToast.info('Removed ' + removed + ' — click Save WiFi Settings to apply.');
+  };
+
+  window.removeSelectedWifiIps = function () {
+    if (!isSuperAdminSettings()) {
+      if (window.VerdeToast) window.VerdeToast.error('Only SuperAdmin can modify Office WiFi network settings.');
+      return;
+    }
+    var toRemove = {};
+    document.querySelectorAll('.gs-wifi-ip-chk:checked').forEach(function (c) {
+      toRemove[c.getAttribute('data-ip')] = true;
+    });
+    var list = getUiIpList().filter(function (ip) { return !toRemove[ip]; });
+    setUiIpList(list);
+    if (window.VerdeToast) window.VerdeToast.info('Selected IPs removed — click Save WiFi Settings to apply.');
+  };
+
+  window.removeBroadWifiIps = function () {
+    if (!isSuperAdminSettings()) {
+      if (window.VerdeToast) window.VerdeToast.error('Only SuperAdmin can modify Office WiFi network settings.');
+      return;
+    }
+    var before = getUiIpList();
+    var after = before.filter(function (ip) { return !isBroadIspPattern(ip); });
+    setUiIpList(after);
+    if (window.VerdeToast) window.VerdeToast.success('Removed ' + (before.length - after.length) + ' broad ISP range(s) — click Save WiFi Settings to apply.');
+  };
+
+  window.setActiveOfficeIp = function (ip) {
+    if (!isSuperAdminSettings()) {
+      if (window.VerdeToast) window.VerdeToast.error('Only SuperAdmin can modify Office WiFi network settings.');
+      return;
+    }
+    window._detectedCurrentOfficeIp = ip;
+    renderWifiIpList();
+    if (window.VerdeToast) window.VerdeToast.success('Selected ' + ip + ' as Active Office IP — click Save WiFi Settings to apply.');
+  };
+
   function populateWifiUI() {
     if (!window.VERDE_WIFI_ATTENDANCE) return;
     var wCfg = window.VERDE_WIFI_ATTENDANCE.getConfig();
@@ -602,6 +831,24 @@
     if (autoEl) autoEl.checked = (wCfg.autoCheckIn !== false);
     if (ssidEl) ssidEl.value = wCfg.wifiSsid || 'Verde Studios Office WiFi';
     if (ipsEl) ipsEl.value = Array.isArray(wCfg.allowedIps) ? wCfg.allowedIps.join('\n') : '';
+    if (wCfg.activeOfficeIp && !window._detectedCurrentOfficeIp) {
+      window._detectedCurrentOfficeIp = wCfg.activeOfficeIp;
+    }
+
+    var setVal = function (id, val) { var el = document.getElementById(id); if (el) el.value = val; };
+    var setChk = function (id, val) { var el = document.getElementById(id); if (el) el.checked = val; };
+    setVal('gs-att-start', wCfg.officeStartTime || '10:00');
+    setVal('gs-att-end', wCfg.officeEndTime || '18:00');
+    setVal('gs-att-early-snap', wCfg.earlySnapMins != null ? wCfg.earlySnapMins : 5);
+    setVal('gs-att-absent-grace', wCfg.absentGraceMins != null ? wCfg.absentGraceMins : 60);
+    setVal('gs-att-offline-grace', wCfg.offlineGraceMins != null ? wCfg.offlineGraceMins : 15);
+    setVal('gs-att-idle-grace', wCfg.idleGraceMins != null ? wCfg.idleGraceMins : 30);
+    setChk('gs-att-autocheckout-close', wCfg.autoCheckoutOnCloseEnabled !== false);
+    setChk('gs-att-onsite-exempt', wCfg.onsiteExemptEnabled !== false);
+    setChk('gs-att-remote-absent', wCfg.treatRemoteAsAbsent !== false);
+    setChk('gs-att-superadmin-wifi', wCfg.superAdminOnlyWifi !== false);
+
+    renderWifiIpList();
 
     runWifiDiagnostics();
   }
@@ -646,6 +893,13 @@
 
   window.saveWifiSettings = function () {
     if (!window.VERDE_WIFI_ATTENDANCE) return;
+    var curCfg = window.VERDE_WIFI_ATTENDANCE.getConfig() || {};
+    var isSuper = isSuperAdminSettings();
+    var canManageWifi = isSuper || (!curCfg.superAdminOnlyWifi && window.canAccessSettingsTab && window.canAccessSettingsTab('wifi', 'Edit'));
+    if (!canManageWifi) {
+      if (window.VerdeToast) window.VerdeToast.error('Only SuperAdmin (or authorized role) can modify Attendance & WiFi settings.');
+      return;
+    }
     var enabledEl = document.getElementById('gs-wifi-enabled');
     var autoEl = document.getElementById('gs-wifi-autocheckin');
     var ssidEl = document.getElementById('gs-wifi-ssid');
@@ -653,12 +907,25 @@
 
     var rawIps = ipsEl ? ipsEl.value : '';
     var ipList = rawIps.split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var getVal = function (id, fb) { var el = document.getElementById(id); return el && el.value !== '' ? el.value : fb; };
+    var getChk = function (id, fb) { var el = document.getElementById(id); return el ? el.checked : fb; };
 
     var newConfig = {
       enabled: enabledEl ? enabledEl.checked : true,
       autoCheckIn: autoEl ? autoEl.checked : true,
       wifiSsid: ssidEl ? (ssidEl.value.trim() || 'Verde Studios Office WiFi') : 'Verde Studios Office WiFi',
-      allowedIps: ipList
+      allowedIps: ipList,
+      officeStartTime: getVal('gs-att-start', '10:00'),
+      officeEndTime: getVal('gs-att-end', '18:00'),
+      autoCheckoutTime: getVal('gs-att-end', '18:00'),
+      earlySnapMins: Math.max(0, parseInt(getVal('gs-att-early-snap', '5'), 10) || 0),
+      absentGraceMins: Math.max(0, parseInt(getVal('gs-att-absent-grace', '60'), 10) || 0),
+      offlineGraceMins: Math.max(1, parseInt(getVal('gs-att-offline-grace', '15'), 10) || 15),
+      idleGraceMins: Math.max(5, parseInt(getVal('gs-att-idle-grace', '30'), 10) || 30),
+      autoCheckoutOnCloseEnabled: getChk('gs-att-autocheckout-close', true),
+      onsiteExemptEnabled: getChk('gs-att-onsite-exempt', true),
+      treatRemoteAsAbsent: getChk('gs-att-remote-absent', true),
+      superAdminOnlyWifi: isSuper ? getChk('gs-att-superadmin-wifi', true) : (curCfg.superAdminOnlyWifi !== false)
     };
     if (window._detectedCurrentOfficeIp) {
       newConfig.activeOfficeIp = window._detectedCurrentOfficeIp;
@@ -668,7 +935,7 @@
     runWifiDiagnostics();
 
     if (window.VerdeToast) {
-      window.VerdeToast.success('Company WiFi settings saved and synchronized!');
+      window.VerdeToast.success('Attendance & WiFi settings saved and synced across devices!');
     }
   };
 
@@ -687,12 +954,13 @@
       window._detectedCurrentOfficeIp = ip;
 
       if (ipsEl) {
-        var existing = ipsEl.value.split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var existing = getUiIpList();
         if (existing.indexOf(ip) === -1) {
           existing.push(ip);
-          ipsEl.value = existing.join('\n');
+          setUiIpList(existing);
           if (window.VerdeToast) window.VerdeToast.success('Added current IP (' + ip + ') to authorized list!');
         } else {
+          renderWifiIpList();
           if (window.VerdeToast) window.VerdeToast.info('Current IP (' + ip + ') is already in the list.');
         }
       }
@@ -722,7 +990,9 @@
   var USER_ROLES_KEY = 'verde_admin_user_roles';
 
   var modulesList = [
-    'Dashboard', 'CRM & Sales', 'Projects', 'Tasks', 'Team', 'Finance', 'Marketing', 'AI Hub', 'Workspace', 'Reports', 'Settings'
+    'Dashboard', 'CRM & Sales', 'Projects', 'Tasks', 'Team', 'Finance', 'Marketing', 'AI Hub', 'Workspace', 'Reports', 'Settings',
+    'Settings: General', 'Settings: Company', 'Settings: Localization', 'Settings: Appearance',
+    'Settings: Security', 'Settings: Attendance & WiFi', 'Settings: Backup', 'Settings: Roles & Permissions', 'Settings: Notifications'
   ];
 
   var permsList = ['View', 'Create', 'Edit', 'Delete', 'Export', 'Manage'];
@@ -739,12 +1009,149 @@
     return Math.random().toString(36).substr(2, 9);
   }
 
+  function parseFsVal(v) {
+    if (!v) return null;
+    if (v.stringValue !== undefined) return v.stringValue;
+    if (v.booleanValue !== undefined) return v.booleanValue;
+    if (v.integerValue !== undefined) return Number(v.integerValue);
+    if (v.doubleValue !== undefined) return Number(v.doubleValue);
+    if (v.arrayValue && Array.isArray(v.arrayValue.values)) {
+      return v.arrayValue.values.map(parseFsVal);
+    }
+    if (v.mapValue && v.mapValue.fields) {
+      var obj = {};
+      Object.keys(v.mapValue.fields).forEach(function (k) { obj[k] = parseFsVal(v.mapValue.fields[k]); });
+      return obj;
+    }
+    return null;
+  }
+
+  function buildDefaultMatrixForRole(roleName) {
+    var rn = String(roleName || '').toLowerCase();
+    var m = {};
+    var isTop = rn === 'administrator' || rn === 'superadmin' || rn === 'ceo';
+    var isCoFounder = rn === 'co-founder' || rn === 'admin';
+    var isMgr = rn === 'manager' || rn === 'team lead';
+    modulesList.forEach(function (mod) {
+      if (isTop) {
+        m[mod] = { View: true, Create: true, Edit: true, Delete: true, Export: true, Manage: true };
+      } else if (isCoFounder) {
+        if (mod.indexOf('Settings: ') === 0) {
+          var safeSub = (mod === 'Settings: Appearance' || mod === 'Settings: General' || mod === 'Settings: Notifications');
+          m[mod] = { View: safeSub, Create: false, Edit: safeSub, Delete: false, Export: false, Manage: false };
+        } else {
+          m[mod] = { View: true, Create: true, Edit: true, Delete: mod !== 'Settings', Export: true, Manage: mod !== 'Settings' };
+        }
+      } else if (isMgr) {
+        var isSet = mod === 'Settings' || mod.indexOf('Settings: ') === 0;
+        m[mod] = { View: !isSet || mod === 'Settings: Appearance', Create: !isSet, Edit: !isSet, Delete: false, Export: !isSet, Manage: false };
+      } else {
+        var isEmpCore = ['Dashboard', 'Tasks', 'Projects', 'Team', 'Workspace', 'Settings: Appearance'].indexOf(mod) !== -1;
+        m[mod] = { View: isEmpCore, Create: mod === 'Tasks', Edit: mod === 'Tasks', Delete: false, Export: false, Manage: false };
+      }
+    });
+    return m;
+  }
+
+  function mergeWorkspaceRolesAndAssignments(wsList) {
+    var changedRoles = false;
+    var changedUR = false;
+
+    // 1. Ensure all Workspace roles exist in `roles`
+    var wsRoleNames = ['CEO', 'Co-Founder', 'Administrator', 'Manager', 'Team Lead', 'Employee', 'Intern', 'Guest'];
+    try {
+      var wsStoredRoles = JSON.parse(localStorage.getItem('verde_settings_roles') || '[]');
+      if (Array.isArray(wsStoredRoles)) {
+        wsStoredRoles.forEach(function (wr) { if (wr && wr.name && wsRoleNames.indexOf(wr.name) === -1 && wr.name !== 'Owner') wsRoleNames.push(wr.name); });
+      }
+    } catch (e) { }
+    if (Array.isArray(wsList)) {
+      wsList.forEach(function (w) { if (w && w.role && wsRoleNames.indexOf(w.role) === -1) wsRoleNames.push(w.role); });
+    }
+
+    wsRoleNames.forEach(function (rName) {
+      var found = roles.find(function (r) { return r && String(r.name || '').toLowerCase() === String(rName).toLowerCase(); });
+      if (!found) {
+        roles.push({
+          id: 'ROL-' + rName.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 6) + '-' + Math.floor(100 + Math.random() * 899),
+          name: rName,
+          desc: (rName === 'Administrator' || rName === 'CEO') ? 'Full system access' : ('Synced Workspace role — ' + rName),
+          status: 'Active',
+          matrix: buildDefaultMatrixForRole(rName),
+          source: 'workspace'
+        });
+        changedRoles = true;
+      } else {
+        // Backfill missing Settings sub-option rows without overwriting customized flags
+        if (!found.matrix) { found.matrix = buildDefaultMatrixForRole(found.name); changedRoles = true; }
+        else {
+          var defM = buildDefaultMatrixForRole(found.name);
+          modulesList.forEach(function (mod) {
+            if (!found.matrix[mod]) { found.matrix[mod] = defM[mod]; changedRoles = true; }
+          });
+        }
+      }
+    });
+
+    // Mirror back to Workspace's `verde_settings_roles` key
+    try {
+      var wsRolesOut = roles.map(function (r) {
+        return { id: r.id, name: r.name, description: r.desc || 'System Role', status: r.status || 'Active', permissions: r.permissions || [] };
+      });
+      localStorage.setItem('verde_settings_roles', JSON.stringify(wsRolesOut));
+    } catch (e) { }
+
+    // 2. Sync Workspace member role assignments into `userRoles`
+    if (Array.isArray(wsList)) {
+      wsList.forEach(function (w) {
+        if (!w || !w.employeeId) return;
+        var matchedRole = roles.find(function (r) { return r && String(r.name || '').toLowerCase() === String(w.role || 'Employee').toLowerCase(); }) || roles[0];
+        if (!matchedRole) return;
+        var empId = String(w.employeeId);
+        var existingUr = userRoles.find(function (ur) { return ur && String(ur.empId || '').toUpperCase() === empId.toUpperCase(); });
+        var assignedDate = w.createdDate || (w.lastUpdated ? new Date(w.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Synced');
+        if (!existingUr) {
+          userRoles.push({
+            id: 'UR-WS-' + empId,
+            empId: empId,
+            empName: w.employeeName || w.name || empId,
+            email: w.email || '',
+            department: w.department || '',
+            roleId: matchedRole.id,
+            roleName: matchedRole.name,
+            assignedDate: assignedDate,
+            status: w.status || 'Active',
+            source: 'workspace'
+          });
+          changedUR = true;
+        } else {
+          if (!existingUr.empName && (w.employeeName || w.name)) { existingUr.empName = w.employeeName || w.name; changedUR = true; }
+          if (!existingUr.email && w.email) { existingUr.email = w.email; changedUR = true; }
+          if (existingUr.source === 'workspace' && existingUr.roleId !== matchedRole.id) {
+            existingUr.roleId = matchedRole.id;
+            existingUr.roleName = matchedRole.name;
+            changedUR = true;
+          }
+          if (existingUr.source === 'workspace' && w.status && existingUr.status !== w.status) {
+            existingUr.status = w.status;
+            changedUR = true;
+          }
+        }
+      });
+    }
+
+    if (changedRoles) saveRoles();
+    if (changedUR) saveUserRoles();
+    if (window.renderRolesTable) window.renderRolesTable();
+    if (window.renderUserRolesTable) window.renderUserRolesTable();
+  }
+
   function loadRoles() {
     var r = localStorage.getItem(ROLES_KEY);
     if (r) {
-      roles = JSON.parse(r);
-    } else {
-      // Default Admin role
+      try { roles = JSON.parse(r) || []; } catch (e) { roles = []; }
+    }
+    if (!Array.isArray(roles) || roles.length === 0) {
       roles = [{
         id: 'ROL-001',
         name: 'Administrator',
@@ -752,42 +1159,57 @@
         status: 'Active',
         matrix: defaultAdminMatrix
       }];
-      saveRoles();
     }
 
     var ur = localStorage.getItem(USER_ROLES_KEY);
     if (ur) {
-      userRoles = JSON.parse(ur);
+      try { userRoles = JSON.parse(ur) || []; } catch (e) { userRoles = []; }
     } else {
       userRoles = [];
-      saveUserRoles();
     }
 
-    if (window.verdeFirestore) {
-      window.verdeFirestore.collection('settings').doc('admin_roles').get().then(function(doc) {
-        if (doc.exists) {
-          var d = doc.data();
-          var val = (d && d._data !== undefined) ? d._data : (d.data || d);
-          if (Array.isArray(val) && val.length > 0) {
-            roles = val;
-            localStorage.setItem(ROLES_KEY, JSON.stringify(roles));
-            if (window.renderRolesTable) window.renderRolesTable();
-          }
-        }
-      }).catch(function(){});
+    // Immediate local merge with Workspace cache
+    var localWs = [];
+    try { localWs = JSON.parse(localStorage.getItem('verde_emp_workspaces') || '[]') || []; } catch (e) { localWs = []; }
+    mergeWorkspaceRolesAndAssignments(localWs);
 
-      window.verdeFirestore.collection('settings').doc('admin_user_roles').get().then(function(doc) {
-        if (doc.exists) {
-          var d = doc.data();
-          var val = (d && d._data !== undefined) ? d._data : (d.data || d);
-          if (Array.isArray(val)) {
-            userRoles = val;
-            localStorage.setItem(USER_ROLES_KEY, JSON.stringify(userRoles));
-            if (window.renderRolesTable) window.renderRolesTable();
-          }
+    // Fetch live from Firestore REST (works even when Firestore SDK isn't loaded)
+    var fsBase = 'https://firestore.googleapis.com/v1/projects/verde-os/databases/(default)/documents/settings/';
+    var pRoles = fetch(fsBase + 'admin_roles').then(function (res) { return res.ok ? res.json() : null; }).then(function (d) {
+      if (d && d.fields) {
+        var val = parseFsVal(d.fields._data || d.fields.data);
+        if (Array.isArray(val) && val.length > 0) {
+          roles = val;
+          localStorage.setItem(ROLES_KEY, JSON.stringify(roles));
         }
-      }).catch(function(){});
-    }
+      }
+    }).catch(function () {});
+
+    var pUr = fetch(fsBase + 'admin_user_roles').then(function (res) { return res.ok ? res.json() : null; }).then(function (d) {
+      if (d && d.fields) {
+        var val = parseFsVal(d.fields._data || d.fields.data);
+        if (Array.isArray(val)) {
+          userRoles = val;
+          localStorage.setItem(USER_ROLES_KEY, JSON.stringify(userRoles));
+        }
+      }
+    }).catch(function () {});
+
+    var pWs = fetch(fsBase + 'emp_workspaces').then(function (res) { return res.ok ? res.json() : null; }).then(function (d) {
+      if (d && d.fields) {
+        var val = parseFsVal(d.fields._data || d.fields.data);
+        if (Array.isArray(val)) {
+          localStorage.setItem('verde_emp_workspaces', JSON.stringify(val));
+          return val;
+        }
+      }
+      return localWs;
+    }).catch(function () { return localWs; });
+
+    Promise.all([pRoles, pUr, pWs]).then(function (res) {
+      mergeWorkspaceRolesAndAssignments(res[2] || localWs);
+      applySettingsTabVisibility();
+    });
   }
 
   function saveRoles() {
@@ -866,49 +1288,57 @@
     var roleFilterEl = document.getElementById('user-role-filter');
     if (!tbody) return;
 
-    // Populate role filter dropdown once if empty (except "All")
-    if (roleFilterEl && roleFilterEl.options.length <= 1) {
+    // Always keep role filter dropdown in sync with live roles
+    if (roleFilterEl) {
+      var prevFilterVal = roleFilterEl.value || 'All';
+      roleFilterEl.innerHTML = '<option value="All">All Roles</option>';
       roles.forEach(function(r) {
         var opt = document.createElement('option');
         opt.value = r.id;
         opt.textContent = r.name;
         roleFilterEl.appendChild(opt);
       });
+      roleFilterEl.value = prevFilterVal;
     }
 
-    var search = (document.getElementById('user-role-search').value || '').toLowerCase();
+    var search = ((document.getElementById('user-role-search') && document.getElementById('user-role-search').value) || '').toLowerCase();
     var filter = roleFilterEl ? roleFilterEl.value : 'All';
 
     var liveEmployees = getLiveTeamEmployeesList();
     var html = '';
     userRoles.forEach(function(ur) {
-      // Find employee details from live team roster
-      var emp = liveEmployees.find(function(e) { return e && e.id === ur.empId; }) || null;
-      var empName = emp ? emp.name : 'Unknown User';
-      var initials = emp ? emp.initials : 'UU';
-      
-      var role = roles.find(r => r.id === ur.roleId);
-      var roleName = role ? role.name : 'Deleted Role';
+      var emp = liveEmployees.find(function(e) { return e && String(e.id || '').toUpperCase() === String(ur.empId || '').toUpperCase(); }) || null;
+      var empName = (emp && emp.name) || ur.empName || ur.empId || 'Unknown User';
+      var initials = (emp && emp.initials) || String(empName).split(' ').map(function(p) { return p[0]; }).join('').slice(0, 2).toUpperCase();
+      var avUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? window.VERDE_SESSION.getEmployeeAvatarUrl(emp || { id: ur.empId, email: ur.email, name: empName }) : '';
+      var avHtml = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(avUrl, initials) : initials;
 
-      if (search && !empName.toLowerCase().includes(search)) return;
+      var role = roles.find(r => r.id === ur.roleId) || roles.find(r => ur.roleName && String(r.name || '').toLowerCase() === String(ur.roleName).toLowerCase());
+      var roleName = role ? role.name : (ur.roleName || 'Deleted Role');
+
+      if (search && !empName.toLowerCase().includes(search) && !roleName.toLowerCase().includes(search)) return;
       if (filter !== 'All' && ur.roleId !== filter) return;
 
       var statusBadge = ur.status === 'Active' 
         ? '<span class="badge badge-success">Active</span>' 
-        : '<span class="badge badge-warning">Suspended</span>';
+        : '<span class="badge badge-warning">' + (ur.status || 'Suspended') + '</span>';
 
       html += `
         <tr style="border-bottom:1px solid var(--border); transition:background 0.2s;" onmouseover="this.style.background='var(--bg-2)'" onmouseout="this.style.background='transparent'">
           <td style="padding:16px;">
             <div style="display:flex; align-items:center; gap:12px;">
-              <div style="width:32px; height:32px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">${initials}</div>
-              <div style="font-size:14px; font-weight:600; color:var(--text-1);">${empName}</div>
+              <div style="width:32px; height:32px; border-radius:50%; overflow:hidden; background:${avUrl ? 'transparent' : 'var(--primary)'}; color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">${avHtml}</div>
+              <div>
+                <div style="font-size:14px; font-weight:600; color:var(--text-1);">${empName}</div>
+                <div style="font-size:11px; color:var(--text-3);">${ur.empId || ''}${ur.department ? ' · ' + ur.department : ''}</div>
+              </div>
             </div>
           </td>
           <td style="padding:16px; font-size:13px; font-weight:600; color:var(--text-2);">${roleName}</td>
-          <td style="padding:16px; font-size:13px; color:var(--text-3);">${ur.assignedDate}</td>
+          <td style="padding:16px; font-size:13px; color:var(--text-3);">${ur.assignedDate || '—'}</td>
           <td style="padding:16px;">${statusBadge}</td>
-          <td style="padding:16px; text-align:right;">
+          <td style="padding:16px; text-align:right; white-space:nowrap;">
+            <button class="btn btn-ghost btn-sm" onclick="window.focusMemberPermissions('${ur.empId || ''}')" style="padding:4px 8px; font-size:12px; font-weight:600; color:var(--primary); margin-right:4px;">Permissions</button>
             <button class="btn btn-ghost btn-sm" onclick="window.openAssignModal('${ur.id}')" style="padding:4px; color:var(--text-3);">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
@@ -953,11 +1383,13 @@
       var exp = role && role.matrix && role.matrix[m] && role.matrix[m].Export ? 'checked' : '';
       var manage = role && role.matrix && role.matrix[m] && role.matrix[m].Manage ? 'checked' : '';
 
-      var bg = idx % 2 === 0 ? 'transparent' : 'var(--bg-2)';
+      var isSubOpt = m.indexOf('Settings: ') === 0;
+      var bg = isSubOpt ? 'rgba(0,0,138,0.025)' : (idx % 2 === 0 ? 'transparent' : 'var(--bg-2)');
+      var lblStyle = isSubOpt ? 'padding:9px 16px 9px 32px; text-align:left; font-size:12.5px; font-weight:600; color:var(--text-2);' : 'padding:12px 16px; text-align:left; font-size:13px; font-weight:600; color:var(--text-1);';
 
       mHtml += `
         <tr style="background:${bg}; border-bottom:1px solid var(--border-light);">
-          <td style="padding:12px 16px; text-align:left; font-size:13px; font-weight:600; color:var(--text-1);">${m}</td>
+          <td style="${lblStyle}">${isSubOpt ? '↳ ' + m.replace('Settings: ', '') : m}</td>
           <td><input type="checkbox" class="cb-view" data-mod="${m}" ${view}></td>
           <td><input type="checkbox" class="cb-create" data-mod="${m}" ${create}></td>
           <td><input type="checkbox" class="cb-edit" data-mod="${m}" ${edit}></td>
@@ -1138,6 +1570,26 @@
     }
 
     saveUserRoles();
+    // Mirror role change back to Workspace `verde_emp_workspaces` & Firestore
+    try {
+      var assignedRoleObj = roles.find(function (r) { return r.id === roleId; });
+      if (assignedRoleObj) {
+        var wsList = JSON.parse(localStorage.getItem('verde_emp_workspaces') || '[]') || [];
+        var wsIdx = wsList.findIndex(function (w) { return w && String(w.employeeId || '').toUpperCase() === String(empId || '').toUpperCase(); });
+        if (wsIdx >= 0) {
+          wsList[wsIdx].role = assignedRoleObj.name;
+          wsList[wsIdx].status = status;
+          localStorage.setItem('verde_emp_workspaces', JSON.stringify(wsList));
+          if (window.verdeFirestore) {
+            window.verdeFirestore.collection('settings').doc('emp_workspaces').set({
+              _data: wsList,
+              data: wsList,
+              updatedAt: new Date().toISOString()
+            }).catch(function () {});
+          }
+        }
+      }
+    } catch (e) { }
     window.renderUserRolesTable();
     document.getElementById('assign-modal').style.display = 'none';
     if (window.VerdeToast) window.VerdeToast.show('Assignment Saved', 'success');
@@ -1759,10 +2211,370 @@ window.deleteNotifHistory = function(id) {
     });
   }
 
+  // ── MEMBER PERMISSIONS PANEL (Synced 2-Way with Workspace `settings/permissions`) ── //
+  var MP_MODULES = [
+    { id: 'dashboard', name: 'Mission Control' },
+    { id: 'my-work', name: 'My Work' },
+    { id: 'crm', name: 'CRM & Sales' },
+    { id: 'projects', name: 'Projects' },
+    { id: 'tasks', name: 'Tasks' },
+    { id: 'team', name: 'Team' },
+    { id: 'finance', name: 'Finance' },
+    { id: 'marketing', name: 'Marketing' },
+    { id: 'ai-hub', name: 'AI Hub' },
+    { id: 'datas', name: 'Datas' },
+    { id: 'workspace', name: 'Workspace' },
+    { id: 'reports', name: 'Reports' },
+    { id: 'settings', name: 'Settings' }
+  ];
+
+  var MP_ACTIONS = [
+    { id: 'projects_view', name: 'View Projects', group: 'Projects' },
+    { id: 'projects_create', name: 'Create Projects', group: 'Projects' },
+    { id: 'projects_edit', name: 'Edit Projects', group: 'Projects' },
+    { id: 'projects_delete', name: 'Delete Projects', group: 'Projects' },
+
+    { id: 'tasks_view', name: 'View Tasks Module', group: 'Tasks' },
+    { id: 'tasks_view_own', name: 'Only See Own Tasks (Hide Others)', group: 'Tasks' },
+    { id: 'tasks_view_all', name: 'View All Tasks (Entire Team)', group: 'Tasks' },
+    { id: 'tasks_create', name: 'Create Tasks', group: 'Tasks' },
+    { id: 'tasks_edit', name: 'Edit Tasks', group: 'Tasks' },
+    { id: 'tasks_delete', name: 'Delete Tasks', group: 'Tasks' },
+    { id: 'tasks_assign', name: 'Assign Tasks', group: 'Tasks' },
+
+    { id: 'crm_view', name: 'View Leads', group: 'CRM' },
+    { id: 'crm_create', name: 'Create Leads', group: 'CRM' },
+    { id: 'crm_edit', name: 'Edit Leads', group: 'CRM' },
+    { id: 'crm_delete', name: 'Delete Leads', group: 'CRM' },
+
+    { id: 'finance_view', name: 'View Finance', group: 'Finance' },
+    { id: 'finance_create', name: 'Create Transactions', group: 'Finance' },
+    { id: 'finance_edit', name: 'Edit Transactions', group: 'Finance' },
+    { id: 'finance_delete', name: 'Delete Transactions', group: 'Finance' },
+
+    { id: 'team_view', name: 'View Team', group: 'Team' },
+    { id: 'team_add', name: 'Add Employees', group: 'Team' },
+    { id: 'team_edit', name: 'Edit Employees', group: 'Team' },
+    { id: 'team_remove', name: 'Remove Employees', group: 'Team' },
+
+    { id: 'workspace_view', name: 'View Workspace', group: 'Workspace' },
+    { id: 'workspace_create', name: 'Create Workspace', group: 'Workspace' },
+    { id: 'workspace_edit', name: 'Edit Workspace', group: 'Workspace' },
+    { id: 'workspace_dept', name: 'Manage Departments', group: 'Workspace' },
+    { id: 'workspace_perms', name: 'Manage Permissions', group: 'Workspace' },
+
+    { id: 'reports_view', name: 'View Reports', group: 'Reports' },
+    { id: 'reports_export', name: 'Export Reports', group: 'Reports' },
+
+    { id: 'datas_view', name: 'View Datas & Sheets', group: 'Datas' },
+    { id: 'datas_create', name: 'Create Sheets & Data', group: 'Datas' },
+    { id: 'datas_edit', name: 'Edit Sheets & Styles', group: 'Datas' },
+    { id: 'datas_delete', name: 'Delete Sheets & Rows', group: 'Datas' },
+
+    { id: 'settings_view', name: 'View Settings', group: 'Settings' },
+    { id: 'settings_edit', name: 'Modify Settings', group: 'Settings' },
+    { id: 'settings_general_view', name: 'View General Settings', group: 'Settings' },
+    { id: 'settings_general_edit', name: 'Modify General Settings', group: 'Settings' },
+    { id: 'settings_company_view', name: 'View Company Settings', group: 'Settings' },
+    { id: 'settings_company_edit', name: 'Modify Company Settings', group: 'Settings' },
+    { id: 'settings_localization_view', name: 'View Localization Settings', group: 'Settings' },
+    { id: 'settings_localization_edit', name: 'Modify Localization Settings', group: 'Settings' },
+    { id: 'settings_appearance_view', name: 'View Appearance Settings', group: 'Settings' },
+    { id: 'settings_appearance_edit', name: 'Modify Appearance Settings', group: 'Settings' },
+    { id: 'settings_security_view', name: 'View Security Settings', group: 'Settings' },
+    { id: 'settings_security_edit', name: 'Modify Security Settings', group: 'Settings' },
+    { id: 'settings_wifi_view', name: 'View Attendance & WiFi Settings', group: 'Settings' },
+    { id: 'settings_wifi_edit', name: 'Modify Attendance & WiFi Settings', group: 'Settings' },
+    { id: 'settings_backup_view', name: 'View Backup Settings', group: 'Settings' },
+    { id: 'settings_backup_edit', name: 'Modify Backup Settings', group: 'Settings' },
+    { id: 'settings_roles_view', name: 'View Roles & Permissions', group: 'Settings' },
+    { id: 'settings_roles_edit', name: 'Modify Roles & Permissions', group: 'Settings' },
+    { id: 'settings_notifications_view', name: 'View Notification Settings', group: 'Settings' },
+    { id: 'settings_notifications_edit', name: 'Modify Notification Settings', group: 'Settings' }
+  ];
+
+  var _mpPermsCache = null;
+
+  function toFsVal(val) {
+    if (val === null || val === undefined) return { nullValue: null };
+    if (typeof val === 'boolean') return { booleanValue: val };
+    if (typeof val === 'number') return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+    if (typeof val === 'string') return { stringValue: val };
+    if (Array.isArray(val)) return { arrayValue: { values: val.map(toFsVal) } };
+    if (typeof val === 'object') {
+      var f = {};
+      Object.keys(val).forEach(function (k) { f[k] = toFsVal(val[k]); });
+      return { mapValue: { fields: f } };
+    }
+    return { stringValue: String(val) };
+  }
+
+  function getWorkspaceMembersForPerms() {
+    var wsList = [];
+    try { wsList = JSON.parse(localStorage.getItem('verde_emp_workspaces') || '[]') || []; } catch (e) { }
+    if (!wsList.length) {
+      getLiveTeamEmployeesList().forEach(function (e) {
+        if (!e || !e.id) return;
+        wsList.push({ id: 'WS-' + e.id, employeeId: e.id, employeeName: e.name, name: e.name + ' Workspace', role: e.role || 'Employee', email: e.email || '', department: e.department || '' });
+      });
+    }
+    return wsList.filter(function (w) { return w && (w.employeeId || w.id); });
+  }
+
+  function readAllPermsLocal() {
+    if (_mpPermsCache) return _mpPermsCache;
+    var allPerms = {};
+    try {
+      var raw = localStorage.getItem('verde_permissions');
+      if (raw) allPerms = JSON.parse(raw) || {};
+      if (allPerms && allPerms._data && typeof allPerms._data === 'object' && !Array.isArray(allPerms._data)) {
+        allPerms = Object.assign({}, allPerms._data, allPerms);
+      }
+    } catch (e) { }
+    return allPerms;
+  }
+
+  function fetchCloudPermsIfNeeded() {
+    return fetch('https://firestore.googleapis.com/v1/projects/verde-os/databases/(default)/documents/settings/permissions')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.fields) {
+          var val = parseFsVal(d.fields._data || d.fields.data);
+          if (val && typeof val === 'object' && !Array.isArray(val)) {
+            _mpPermsCache = val;
+            try { localStorage.setItem('verde_permissions', JSON.stringify(val)); } catch (e) { }
+          }
+        }
+      }).catch(function () {});
+  }
+
+  function findUserPermsInMap(w, allPerms) {
+    var cands = [
+      w.userId, w.email, w.employeeId, w.id, w.employeeName, w.name,
+      w.userId ? w.userId.toLowerCase() : null,
+      w.email ? w.email.toLowerCase() : null,
+      w.employeeId ? w.employeeId.toLowerCase() : null
+    ].filter(Boolean);
+    for (var i = 0; i < cands.length; i++) {
+      if (allPerms[cands[i]]) return allPerms[cands[i]];
+    }
+    var lowCands = cands.map(function (c) { return String(c).toLowerCase().trim(); });
+    for (var pk in allPerms) {
+      var lpk = String(pk).toLowerCase().trim();
+      if (lowCands.indexOf(lpk) !== -1) return allPerms[pk];
+    }
+    return null;
+  }
+
+  window.focusMemberPermissions = function (empId) {
+    var sec = document.getElementById('member-perms-section');
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.renderMemberPermsPanel(empId);
+  };
+
+  window.toggleAllMemberPerms = function (checked) {
+    document.querySelectorAll('.mp-mod-cb, .mp-act-cb').forEach(function (el) { el.checked = !!checked; });
+    if (checked) {
+      var ownEl = document.getElementById('mp-act-tasks_view_own');
+      if (ownEl) ownEl.checked = false;
+    }
+  };
+
+  window.renderMemberPermsPanel = function (selectedEmpId) {
+    var sel = document.getElementById('mp-member-select');
+    var sumEl = document.getElementById('mp-member-summary');
+    var modCol = document.getElementById('mp-modules-col');
+    var actCol = document.getElementById('mp-actions-col');
+    if (!sel || !modCol || !actCol) return;
+
+    var members = getWorkspaceMembersForPerms();
+    if (!members.length) {
+      sel.innerHTML = '<option value="">No members found</option>';
+      if (sumEl) sumEl.innerHTML = '<span style="font-size:13px; color:var(--text-3);">No workspace members synced yet.</span>';
+      return;
+    }
+
+    var targetId = selectedEmpId || sel.value || members[0].employeeId;
+    var member = members.find(function (m) { return String(m.employeeId || m.id).toUpperCase() === String(targetId).toUpperCase(); }) || members[0];
+    sel.innerHTML = members.map(function (m) {
+      var nm = m.employeeName || m.name || m.employeeId;
+      return '<option value="' + m.employeeId + '"' + (m.employeeId === member.employeeId ? ' selected' : '') + '>' + nm + ' — ' + (m.role || 'Member') + '</option>';
+    }).join('');
+
+    var empName = member.employeeName || member.name || member.employeeId;
+    var avUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? window.VERDE_SESSION.getEmployeeAvatarUrl({ id: member.employeeId, email: member.email, name: empName }) : '';
+    var ini = String(empName).split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase();
+    var avHtml = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(avUrl, ini) : ini;
+
+    if (sumEl) {
+      sumEl.innerHTML =
+        '<div style="width:36px; height:36px; border-radius:50%; overflow:hidden; background:' + (avUrl ? 'transparent' : 'var(--primary)') + '; color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">' + avHtml + '</div>' +
+        '<div>' +
+          '<div style="font-size:14px; font-weight:800; color:var(--text-1);">' + empName + '</div>' +
+          '<div style="font-size:12px; color:var(--text-3);">' + (member.name || (empName + ' Workspace')) + ' &bull; ' + (member.role || 'Member') + (member.employeeId ? ' &bull; ' + member.employeeId : '') + '</div>' +
+        '</div>';
+    }
+
+    var allPerms = readAllPermsLocal();
+    var userPerms = findUserPermsInMap(member, allPerms);
+    if (!userPerms) {
+      userPerms = { modules: {}, actions: {} };
+      var isMgmt = ['SuperAdmin', 'Admin', 'CEO', 'Co-Founder', 'Managing Director'].indexOf(member.role) > -1;
+      MP_MODULES.forEach(function (m) { userPerms.modules[m.id] = isMgmt; });
+      MP_ACTIONS.forEach(function (a) { userPerms.actions[a.id] = isMgmt; });
+      if (!isMgmt) {
+        ['dashboard', 'my-work', 'tasks', 'projects'].forEach(function (m) { userPerms.modules[m] = true; });
+        ['tasks_view', 'tasks_view_own', 'tasks_edit', 'projects_view'].forEach(function (a) { userPerms.actions[a] = true; });
+      } else {
+        userPerms.actions.tasks_view_all = true;
+        userPerms.actions.tasks_view_own = false;
+      }
+    }
+
+    var MP_MOD_TO_GROUP = {
+      crm: 'CRM', projects: 'Projects', tasks: 'Tasks', team: 'Team',
+      finance: 'Finance', datas: 'Datas', workspace: 'Workspace',
+      reports: 'Reports', settings: 'Settings'
+    };
+
+    modCol.innerHTML = MP_MODULES.map(function (m) {
+      var chk = (userPerms.modules && userPerms.modules[m.id] === true) ? ' checked' : '';
+      var hasSub = Boolean(MP_MOD_TO_GROUP[m.id]);
+      return '<div class="mp-mod-row" data-mod-id="' + m.id + '" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border:1px solid var(--border); border-radius:10px; cursor:pointer; background:var(--surface); transition:all 0.15s;">' +
+        '<span style="display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; color:var(--text-1); flex:1;">' + m.name + (hasSub ? ' <span style="font-size:12px; color:var(--text-3);">&rsaquo;</span>' : '') + '</span>' +
+        '<input type="checkbox" class="mp-mod-cb" id="mp-mod-' + m.id + '" value="' + m.id + '"' + chk + ' onclick="event.stopPropagation();" style="accent-color:var(--primary); width:16px; height:16px; cursor:pointer;">' +
+      '</div>';
+    }).join('');
+
+    var groupedMp = {};
+    MP_ACTIONS.forEach(function (a) {
+      if (!groupedMp[a.group]) groupedMp[a.group] = [];
+      groupedMp[a.group].push(a);
+    });
+
+    var actHtml = '<div id="mp-empty-hint" style="display:none; padding:24px; text-align:center; border:1px dashed var(--border); border-radius:10px; font-size:12.5px; color:var(--text-3);">Access for this module is controlled by the checkbox on the left.</div>';
+    Object.keys(groupedMp).forEach(function (grp) {
+      var isSettingsGrp = grp === 'Settings';
+      actHtml += '<div class="mp-group-panel" data-perm-group="' + grp + '" style="display:none;">';
+      actHtml += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);">' +
+        '<span style="font-size:12px; font-weight:800; color:var(--text-1); text-transform:uppercase; letter-spacing:0.04em;">' + grp + ' Permissions</span>' +
+        '<span style="font-size:11px; color:var(--text-3);">' + groupedMp[grp].length + ' option(s)</span></div>';
+      actHtml += '<div style="display:grid; grid-template-columns:' + (isSettingsGrp ? '1fr 1fr' : '1fr') + '; gap:8px;">';
+      groupedMp[grp].forEach(function (a) {
+        var isHl = a.id === 'tasks_view_own' || a.id === 'tasks_view_all';
+        var chk = (userPerms.actions && userPerms.actions[a.id] === true) ? ' checked' : '';
+        actHtml += '<label style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:' + (isHl ? '8px 10px' : '7px 10px') + '; border:1px solid var(--border); border-radius:8px; background:' + (isHl ? 'var(--bg-2)' : 'var(--surface)') + ';">' +
+          '<input type="checkbox" class="mp-act-cb" id="mp-act-' + a.id + '" value="' + a.id + '"' + chk + ' style="accent-color:var(--primary); width:15px; height:15px; cursor:pointer; flex-shrink:0;">' +
+          '<span style="font-weight:' + (isHl ? '700' : '500') + '; font-size:12.5px; color:' + (isHl ? 'var(--text-1)' : 'var(--text-2)') + ';">' + a.name + '</span>' +
+        '</label>';
+      });
+      actHtml += '</div></div>';
+    });
+    actCol.innerHTML = actHtml;
+
+    function selectMpModule(modId) {
+      var grp = MP_MOD_TO_GROUP[modId] || '';
+      modCol.querySelectorAll('.mp-mod-row').forEach(function (row) {
+        var isAct = row.getAttribute('data-mod-id') === modId;
+        row.style.borderColor = isAct ? 'var(--primary)' : 'var(--border)';
+        row.style.background = isAct ? 'rgba(0,0,138,0.06)' : 'var(--surface)';
+      });
+      var shownAny = false;
+      actCol.querySelectorAll('.mp-group-panel').forEach(function (panel) {
+        var match = grp && panel.getAttribute('data-perm-group') === grp;
+        panel.style.display = match ? 'block' : 'none';
+        if (match) shownAny = true;
+      });
+      var emptyEl = document.getElementById('mp-empty-hint');
+      if (emptyEl) emptyEl.style.display = shownAny ? 'none' : 'block';
+    }
+    modCol.querySelectorAll('.mp-mod-row').forEach(function (row) {
+      row.addEventListener('click', function () {
+        selectMpModule(row.getAttribute('data-mod-id'));
+      });
+    });
+    selectMpModule(window._mpActiveModId || 'settings');
+
+    var cOwn = document.getElementById('mp-act-tasks_view_own');
+    var cAll = document.getElementById('mp-act-tasks_view_all');
+    if (cOwn && cAll) {
+      cOwn.addEventListener('change', function () { if (cOwn.checked) cAll.checked = false; });
+      cAll.addEventListener('change', function () { if (cAll.checked) cOwn.checked = false; });
+    }
+  };
+
+  window.saveMemberPermsFromSettings = function () {
+    if (!isSuperAdminSettings() && !(window.canAccessSettingsTab && window.canAccessSettingsTab('roles', 'Edit'))) {
+      if (window.VerdeToast) window.VerdeToast.error('Only SuperAdmin (or authorized role) can modify member permissions.');
+      return;
+    }
+    var sel = document.getElementById('mp-member-select');
+    var empId = sel ? sel.value : '';
+    var members = getWorkspaceMembersForPerms();
+    var w = members.find(function (m) { return String(m.employeeId || m.id).toUpperCase() === String(empId).toUpperCase(); });
+    if (!w) return;
+
+    var userPerms = { modules: {}, actions: {} };
+    MP_MODULES.forEach(function (m) {
+      var el = document.getElementById('mp-mod-' + m.id);
+      if (el) userPerms.modules[m.id] = el.checked;
+    });
+    MP_ACTIONS.forEach(function (a) {
+      var el = document.getElementById('mp-act-' + a.id);
+      if (el) userPerms.actions[a.id] = el.checked;
+    });
+    if (userPerms.actions.tasks_view_own && userPerms.actions.tasks_view_all) {
+      userPerms.actions.tasks_view_all = false;
+    }
+
+    var allPerms = Object.assign({}, readAllPermsLocal());
+    var keys = [
+      w.userId, w.userId ? w.userId.toLowerCase() : null,
+      w.employeeId, w.employeeId ? w.employeeId.toLowerCase() : null,
+      w.email, w.email ? w.email.toLowerCase() : null,
+      w.id, w.employeeName, w.employeeName ? w.employeeName.toLowerCase() : null,
+      w.name, w.name ? w.name.toLowerCase() : null
+    ].filter(Boolean);
+    keys.forEach(function (k) { allPerms[k] = userPerms; });
+
+    _mpPermsCache = allPerms;
+    try { localStorage.setItem('verde_permissions', JSON.stringify(allPerms)); } catch (e) { }
+    window.dispatchEvent(new CustomEvent('verde:permissions-updated', { detail: allPerms }));
+
+    // Sync to Firestore `settings/permissions` via REST PATCH (same doc as Workspace!)
+    var nowIso = new Date().toISOString();
+    fetch('https://firestore.googleapis.com/v1/projects/verde-os/databases/(default)/documents/settings/permissions?updateMask.fieldPaths=_data&updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fields: {
+          _data: toFsVal(allPerms),
+          data: toFsVal(allPerms),
+          updatedAt: { stringValue: nowIso }
+        }
+      })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (window.VerdeToast) window.VerdeToast.success('Permissions saved for ' + (w.employeeName || w.name || empId) + ' and synced with Workspace!');
+    }).catch(function () {
+      if (window.VerdeToast) window.VerdeToast.warning('Saved locally — cloud sync will retry.');
+    });
+  };
+
+  window.addEventListener('verde:roles-updated', applySettingsTabVisibility);
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initNotifications);
+    document.addEventListener('DOMContentLoaded', function () {
+      initNotifications();
+      applySettingsTabVisibility();
+      fetchCloudPermsIfNeeded().then(function () { window.renderMemberPermsPanel(); });
+    });
   } else {
-    setTimeout(initNotifications, 50);
+    setTimeout(function () {
+      initNotifications();
+      applySettingsTabVisibility();
+      fetchCloudPermsIfNeeded().then(function () { window.renderMemberPermsPanel(); });
+    }, 50);
   }
 
 })();

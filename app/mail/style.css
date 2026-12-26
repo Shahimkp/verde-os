@@ -1227,3 +1227,35 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Multi-select Bulk Delete Bar & Checkboxes */
+.mail-bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #eff6ff;
+  border-bottom: 1px solid #bfdbfe;
+  color: #1e3a8a;
+}
+
+.mail-item.select-mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mail-item-check {
+  margin-top: 3px;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mail-item-content {
+  min-width: 0;
+  flex: 1;
+}

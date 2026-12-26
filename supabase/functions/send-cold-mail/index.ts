@@ -324,7 +324,16 @@ serve(async (req: Request) => {
               })
             );
           }
-          await Promise.all(tasks);
+          const bgTask = Promise.allSettled(tasks);
+          // Return immediately after SMTP succeeds while Titan & Gmail Sent archiving finishes in background
+          const rt = (globalThis as unknown as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+          if (rt && typeof rt.waitUntil === "function") {
+            rt.waitUntil(bgTask);
+            savedToSent = smtpHost !== "smtp.gmail.com";
+            savedToGmailSent = shouldMirrorGmail;
+          } else {
+            await bgTask;
+          }
         }
       } catch (imapErr) {
         const msg = imapErr instanceof Error ? imapErr.message : String(imapErr);

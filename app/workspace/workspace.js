@@ -2699,7 +2699,25 @@ label: e.name, value: e.id}; }));
     { id: 'datas_delete', name: 'Delete Sheets & Rows', group: 'Datas' },
     
     { id: 'settings_view', name: 'View Settings', group: 'Settings' },
-    { id: 'settings_edit', name: 'Modify Settings', group: 'Settings' }
+    { id: 'settings_edit', name: 'Modify Settings', group: 'Settings' },
+    { id: 'settings_general_view', name: 'View General Settings', group: 'Settings' },
+    { id: 'settings_general_edit', name: 'Modify General Settings', group: 'Settings' },
+    { id: 'settings_company_view', name: 'View Company Settings', group: 'Settings' },
+    { id: 'settings_company_edit', name: 'Modify Company Settings', group: 'Settings' },
+    { id: 'settings_localization_view', name: 'View Localization Settings', group: 'Settings' },
+    { id: 'settings_localization_edit', name: 'Modify Localization Settings', group: 'Settings' },
+    { id: 'settings_appearance_view', name: 'View Appearance Settings', group: 'Settings' },
+    { id: 'settings_appearance_edit', name: 'Modify Appearance Settings', group: 'Settings' },
+    { id: 'settings_security_view', name: 'View Security Settings', group: 'Settings' },
+    { id: 'settings_security_edit', name: 'Modify Security Settings', group: 'Settings' },
+    { id: 'settings_wifi_view', name: 'View Attendance & WiFi Settings', group: 'Settings' },
+    { id: 'settings_wifi_edit', name: 'Modify Attendance & WiFi Settings', group: 'Settings' },
+    { id: 'settings_backup_view', name: 'View Backup Settings', group: 'Settings' },
+    { id: 'settings_backup_edit', name: 'Modify Backup Settings', group: 'Settings' },
+    { id: 'settings_roles_view', name: 'View Roles & Permissions', group: 'Settings' },
+    { id: 'settings_roles_edit', name: 'Modify Roles & Permissions', group: 'Settings' },
+    { id: 'settings_notifications_view', name: 'View Notification Settings', group: 'Settings' },
+    { id: 'settings_notifications_edit', name: 'Modify Notification Settings', group: 'Settings' }
   ];
 
   function openManagePermissions(id) {
@@ -2711,40 +2729,64 @@ label: e.name, value: e.id}; }));
     var w = getEmpWorkspaces().find(function (x) { return x.id === id; });
     if (!w) return;
 
+    var MOD_TO_GROUP = {
+      crm: 'CRM',
+      projects: 'Projects',
+      tasks: 'Tasks',
+      team: 'Team',
+      finance: 'Finance',
+      datas: 'Datas',
+      workspace: 'Workspace',
+      reports: 'Reports',
+      settings: 'Settings'
+    };
+
     var modHtml = '';
     PERM_MODULES.forEach(function(m) {
-      modHtml += '<label style="display:flex; justify-content:space-between; align-items:center; padding:12px; border:1px solid var(--border); border-radius:8px; cursor:pointer; margin-bottom:8px;">' +
-                 '<span style="font-weight:600; font-size:13px; color:var(--text-1);">' + m.name + '</span>' +
-                 '<input type="checkbox" id="perm-mod-' + m.id + '" value="' + m.id + '" style="accent-color:var(--primary); width:16px; height:16px; cursor:pointer;">' +
-                 '</label>';
+      var grp = MOD_TO_GROUP[m.id] || '';
+      var hasSub = Boolean(grp);
+      modHtml += '<div class="ws-perm-mod-row" data-mod-id="' + m.id + '" data-group="' + grp + '" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:9px; cursor:pointer; margin-bottom:6px; transition:all 0.15s;">' +
+                 '<span style="display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; color:var(--text-1); flex:1;">' + m.name + (hasSub ? ' <span style="font-size:11px; color:var(--text-3);">&rsaquo;</span>' : '') + '</span>' +
+                 '<input type="checkbox" id="perm-mod-' + m.id + '" value="' + m.id + '" onclick="event.stopPropagation();" style="accent-color:var(--primary); width:16px; height:16px; cursor:pointer;">' +
+                 '</div>';
     });
 
-    var actHtml = '';
-    var lastGroup = '';
+    var groupedActions = {};
     PERM_ACTIONS.forEach(function(a) {
-      if (a.group !== lastGroup) {
-        actHtml += '<div style="font-size:11px; font-weight:800; color:var(--text-3); text-transform:uppercase; margin-top:16px; margin-bottom:8px;">' + a.group + '</div>';
-        lastGroup = a.group;
-      }
-      var isHighlight = a.id === 'tasks_view_own' || a.id === 'tasks_view_all';
-      actHtml += '<label style="display:flex; align-items:center; gap:12px; cursor:pointer; margin-bottom:8px;' + (isHighlight ? ' background:var(--bg-1, rgba(255,255,255,0.03)); padding:4px 8px; border-radius:6px;' : '') + '">' +
-                 '<input type="checkbox" id="perm-act-' + a.id + '" value="' + a.id + '" style="accent-color:var(--primary); width:14px; height:14px; cursor:pointer;">' +
-                 '<span style="font-weight:' + (isHighlight ? '700' : '500') + '; font-size:13px; color:' + (isHighlight ? 'var(--text-1)' : 'var(--text-2)') + ';">' + a.name + '</span>' +
-                 '</label>';
+      if (!groupedActions[a.group]) groupedActions[a.group] = [];
+      groupedActions[a.group].push(a);
+    });
+
+    var actHtml = '<div id="ws-perm-empty-hint" style="display:none; padding:24px; text-align:center; border:1px dashed var(--border); border-radius:10px; font-size:12.5px; color:var(--text-3);">Access for this module is controlled by the checkbox on the left.</div>';
+    Object.keys(groupedActions).forEach(function(grp) {
+      var isSettingsGrp = grp === 'Settings';
+      actHtml += '<div class="ws-perm-group-panel" data-perm-group="' + grp + '" style="display:none;">';
+      actHtml += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border);">' +
+                 '<span style="font-size:12px; font-weight:800; color:var(--text-1); text-transform:uppercase; letter-spacing:0.04em;">' + grp + ' Permissions</span>' +
+                 '<span style="font-size:11px; color:var(--text-3);">' + groupedActions[grp].length + ' option(s)</span></div>';
+      actHtml += '<div style="display:grid; grid-template-columns:' + (isSettingsGrp ? '1fr 1fr' : '1fr') + '; gap:8px;">';
+      groupedActions[grp].forEach(function(a) {
+        var isHighlight = a.id === 'tasks_view_own' || a.id === 'tasks_view_all';
+        actHtml += '<label style="display:flex; align-items:center; gap:9px; cursor:pointer; padding:' + (isHighlight ? '8px 10px' : '7px 10px') + '; border:1px solid var(--border); border-radius:8px; background:' + (isHighlight ? 'var(--bg-2)' : 'var(--surface)') + ';">' +
+                   '<input type="checkbox" id="perm-act-' + a.id + '" value="' + a.id + '" style="accent-color:var(--primary); width:15px; height:15px; cursor:pointer; flex-shrink:0;">' +
+                   '<span style="font-weight:' + (isHighlight ? '700' : '500') + '; font-size:12.5px; color:' + (isHighlight ? 'var(--text-1)' : 'var(--text-2)') + ';">' + a.name + '</span>' +
+                   '</label>';
+      });
+      actHtml += '</div></div>';
     });
 
     var body = 
-      '<div style="margin-bottom:24px; padding:16px; background:var(--bg-2); border-radius:12px; border:1px solid var(--border);">' +
-        '<div style="font-size:14px; font-weight:800; color:var(--text-1); margin-bottom:4px;">' + esc(w.employeeName) + '</div>' +
-        '<div style="font-size:13px; font-weight:500; color:var(--text-2);">' + esc(w.name) + ' &bull; ' + esc(w.role) + '</div>' +
+      '<div style="margin-bottom:16px; padding:12px 16px; background:var(--bg-2); border-radius:12px; border:1px solid var(--border);">' +
+        '<div style="font-size:14px; font-weight:800; color:var(--text-1); margin-bottom:2px;">' + esc(w.employeeName) + '</div>' +
+        '<div style="font-size:12.5px; font-weight:500; color:var(--text-2);">' + esc(w.name) + ' &bull; ' + esc(w.role) + ' &bull; <span style="color:var(--primary);">Click any module on the left to view its options</span></div>' +
       '</div>' +
-      '<div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">' +
-        '<div>' +
-          '<h3 style="font-size:13px; font-weight:800; color:var(--text-2); text-transform:uppercase; margin-bottom:16px;">Module Access</h3>' +
+      '<div style="display:grid; grid-template-columns:250px 1fr; gap:20px; align-items:start;">' +
+        '<div style="max-height:58vh; overflow-y:auto; padding-right:4px;">' +
+          '<h3 style="font-size:11.5px; font-weight:800; color:var(--text-3); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">Module Access</h3>' +
           modHtml +
         '</div>' +
-        '<div>' +
-          '<h3 style="font-size:13px; font-weight:800; color:var(--text-2); text-transform:uppercase; margin-bottom:16px;">Action Permissions</h3>' +
+        '<div style="border-left:1px solid var(--border); padding-left:20px; max-height:58vh; overflow-y:auto;">' +
+          '<h3 style="font-size:11.5px; font-weight:800; color:var(--text-3); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">Action Permissions</h3>' +
           actHtml +
         '</div>' +
       '</div>';
@@ -2752,7 +2794,32 @@ label: e.name, value: e.id}; }));
     var footer = '<button class="btn btn-ghost" onclick="window._ws.closeModal(\'ws-m-perms\')">Cancel</button>' +
                  '<button class="btn btn-primary" onclick="window._ws.saveManagePermissions(\'' + id + '\')">Save Permissions</button>';
 
-    openModal('ws-m-perms', 'Manage Permissions', body, footer, '750px');
+    openModal('ws-m-perms', 'Manage Permissions', body, footer, '860px');
+
+    setTimeout(function () {
+      function selectPermModule(modId) {
+        var grp = MOD_TO_GROUP[modId] || '';
+        document.querySelectorAll('.ws-perm-mod-row').forEach(function (row) {
+          var isAct = row.getAttribute('data-mod-id') === modId;
+          row.style.borderColor = isAct ? 'var(--primary)' : 'var(--border)';
+          row.style.background = isAct ? 'rgba(0,0,138,0.06)' : 'transparent';
+        });
+        var shownAny = false;
+        document.querySelectorAll('.ws-perm-group-panel').forEach(function (panel) {
+          var match = grp && panel.getAttribute('data-perm-group') === grp;
+          panel.style.display = match ? 'block' : 'none';
+          if (match) shownAny = true;
+        });
+        var emptyHint = document.getElementById('ws-perm-empty-hint');
+        if (emptyHint) emptyHint.style.display = shownAny ? 'none' : 'block';
+      }
+      document.querySelectorAll('.ws-perm-mod-row').forEach(function (row) {
+        row.addEventListener('click', function () {
+          selectPermModule(row.getAttribute('data-mod-id'));
+        });
+      });
+      selectPermModule('projects');
+    }, 10);
 
     setTimeout(function() {
       var allPerms = {};

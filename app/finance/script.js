@@ -264,11 +264,6 @@
     var bPop = document.getElementById('fin-banner-month-popover');
     if (bPop) bPop.style.display = 'none';
 
-    if (window.VerdeToast) {
-      var label = window.finCurrentMonth === 'ALL' ? 'Showing All Time finance' : 'Showing finance for ' + formatMonthKey(window.finCurrentMonth);
-      window.VerdeToast.info(label);
-    }
-
     window.refreshDashboardKPIs();
 
     if (typeof window.renderInvoicesTable === 'function') window.renderInvoicesTable();
@@ -327,10 +322,6 @@
       if (el.getAttribute('data-sort-val') === window.finCurrentSort) el.classList.add('active');
       else el.classList.remove('active');
     });
-
-    if (window.VerdeToast) {
-      window.VerdeToast.info('Sorted: ' + (sortLabels[window.finCurrentSort] || window.finCurrentSort));
-    }
 
     window.refreshDashboardKPIs();
     if (typeof window.renderInvoicesTable === 'function') window.renderInvoicesTable();

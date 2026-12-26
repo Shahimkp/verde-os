@@ -291,6 +291,49 @@
               </div>
             </section>
 
+            <!-- Onsite Work Today Record Section -->
+            <section class="team-section" id="onsite-work-section" style="margin-bottom:24px;">
+              <div class="team-table-container" style="padding:16px 20px;">
+                <div
+                  style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span
+                      style="width:32px; height:32px; border-radius:9px; background:rgba(0,0,138,0.08); color:var(--primary); display:inline-flex; align-items:center; justify-content:center;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                        <circle cx="12" cy="10" r="3" />
+                      </svg>
+                    </span>
+                    <div>
+                      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <h3 style="margin:0; font-size:15px; font-weight:700; color:var(--text-1);">Onsite Work Today
+                        </h3>
+                        <span id="onsite-count-badge"
+                          style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(0,0,138,0.08); color:var(--primary);">0
+                          Scheduled</span>
+                        <span id="onsite-date-badge"
+                          style="font-size:11px; font-weight:600; color:var(--text-3);"></span>
+                      </div>
+                      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Assigned members stay checked in
+                        during their onsite time window even if the ERP is closed.</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-onsite-refresh" style="height:34px;"
+                      onclick="window.VERDE_ONSITE && window.VERDE_ONSITE.refresh()">Sync</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-onsite-add" style="height:34px;"
+                      onclick="window.openOnsiteWorkModal && window.openOnsiteWorkModal()">+ Assign Onsite Work</button>
+                  </div>
+                </div>
+                <div id="onsite-work-list" style="display:flex; flex-direction:column; gap:8px;">
+                  <div
+                    style="padding:14px; text-align:center; font-size:12.5px; color:var(--text-3); border:1px dashed var(--border); border-radius:10px;">
+                    No onsite work scheduled for today.</div>
+                </div>
+              </div>
+            </section>
+
             <!-- Attendance Table Section -->
             <section class="team-section">
               <div class="team-section-header">
@@ -298,7 +341,8 @@
               </div>
               <div class="team-table-container attendance-table-card">
                 <div class="team-table-toolbar">
-                  <div class="team-search" style="flex: 1 1 180px; max-width: 240px; min-width: 150px; border-color: transparent; background: var(--bg-2);">
+                  <div class="team-search"
+                    style="flex: 1 1 180px; max-width: 240px; min-width: 150px; border-color: transparent; background: var(--bg-2);">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
                       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                       style="color:var(--text-3)">
@@ -321,59 +365,62 @@
                         title="Clear date filter">&times;</button>
                     </div>
                     <!-- Attendance Period Roll-Down / Dropdown Selector -->
-                      <div class="att-period-dropdown-wrap" id="att-period-dropdown-wrap">
-                        <button type="button" class="att-period-dropdown-btn" id="att-period-dropdown-btn"
-                          aria-haspopup="listbox" aria-expanded="false" title="Scroll with mouse wheel or click to select period">
-                          <span class="att-period-icon">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                              <line x1="16" y1="2" x2="16" y2="6"></line>
-                              <line x1="8" y1="2" x2="8" y2="6"></line>
-                              <line x1="3" y1="10" x2="21" y2="10"></line>
-                            </svg>
-                          </span>
-                          <span class="att-period-text-roller">
-                            <span class="att-period-label" id="att-period-label">All Attendance</span>
-                          </span>
-                          <span class="att-period-chevron">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                              <polyline points="6 9 12 15 18 9"></polyline>
-                            </svg>
-                          </span>
-                        </button>
+                    <div class="att-period-dropdown-wrap" id="att-period-dropdown-wrap">
+                      <button type="button" class="att-period-dropdown-btn" id="att-period-dropdown-btn"
+                        aria-haspopup="listbox" aria-expanded="false"
+                        title="Scroll with mouse wheel or click to select period">
+                        <span class="att-period-icon">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                          </svg>
+                        </span>
+                        <span class="att-period-text-roller">
+                          <span class="att-period-label" id="att-period-label">All Attendance</span>
+                        </span>
+                        <span class="att-period-chevron">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                          </svg>
+                        </span>
+                      </button>
 
-                        <!-- Dropdown Menu (Scrolls / Drops Down) -->
-                        <div class="att-period-menu" id="att-period-menu" role="listbox" tabindex="-1">
-                          <div class="att-period-item" data-period="today" role="option">
-                            <div class="att-period-item-left">
-                              <span class="att-period-item-bullet"></span>
-                              <span class="att-period-item-title">Today</span>
-                            </div>
-                            <span class="att-period-item-hint">Current Day</span>
+                      <!-- Dropdown Menu (Scrolls / Drops Down) -->
+                      <div class="att-period-menu" id="att-period-menu" role="listbox" tabindex="-1">
+                        <div class="att-period-item" data-period="today" role="option">
+                          <div class="att-period-item-left">
+                            <span class="att-period-item-bullet"></span>
+                            <span class="att-period-item-title">Today</span>
                           </div>
-                          <div class="att-period-item" data-period="week" role="option">
-                            <div class="att-period-item-left">
-                              <span class="att-period-item-bullet"></span>
-                              <span class="att-period-item-title">This Week</span>
-                            </div>
-                            <span class="att-period-item-hint">Mon &ndash; Sun</span>
+                          <span class="att-period-item-hint">Current Day</span>
+                        </div>
+                        <div class="att-period-item" data-period="week" role="option">
+                          <div class="att-period-item-left">
+                            <span class="att-period-item-bullet"></span>
+                            <span class="att-period-item-title">This Week</span>
                           </div>
-                          <div class="att-period-item" data-period="month" role="option">
-                            <div class="att-period-item-left">
-                              <span class="att-period-item-bullet"></span>
-                              <span class="att-period-item-title">This Month</span>
-                            </div>
-                            <span class="att-period-item-hint">Current Month</span>
+                          <span class="att-period-item-hint">Mon &ndash; Sun</span>
+                        </div>
+                        <div class="att-period-item" data-period="month" role="option">
+                          <div class="att-period-item-left">
+                            <span class="att-period-item-bullet"></span>
+                            <span class="att-period-item-title">This Month</span>
                           </div>
-                          <div class="att-period-item active" data-period="all" role="option">
-                            <div class="att-period-item-left">
-                              <span class="att-period-item-bullet"></span>
-                              <span class="att-period-item-title">All Attendance</span>
-                            </div>
-                            <span class="att-period-item-hint">All Records</span>
+                          <span class="att-period-item-hint">Current Month</span>
+                        </div>
+                        <div class="att-period-item active" data-period="all" role="option">
+                          <div class="att-period-item-left">
+                            <span class="att-period-item-bullet"></span>
+                            <span class="att-period-item-title">All Attendance</span>
                           </div>
+                          <span class="att-period-item-hint">All Records</span>
                         </div>
                       </div>
+                    </div>
 
                     <span id="att-cloud-status" class="badge badge-success"
                       style="font-size:11px; font-weight:600; padding:6px 10px; border-radius:20px; display:inline-flex; align-items:center; gap:4px; height:32px;">
@@ -603,12 +650,12 @@
   <script src="../assets/js/supabase/config.js?v=107"></script>
   <script src="../assets/js/supabase/service.js?v=152"></script>
   <script src="../assets/js/services.js?v=136"></script>
-  <script src="../assets/js/session.js?v=139"></script>
+  <script src="../assets/js/session.js?v=140"></script>
   <script src="../assets/js/components.js?v=142"></script>
   <script src="../assets/js/navigation.js?v=136"></script>
-  <script src="../assets/js/wifi-attendance.js?v=124"></script>
-  <script src="../assets/js/app.js?v=130"></script>
-  <script src="./script.js?v=142"></script>
+  <script src="../assets/js/wifi-attendance.js?v=127"></script>
+  <script src="../assets/js/app.js?v=131"></script>
+  <script src="./script.js?v=152"></script>
 </body>
 
 </html>

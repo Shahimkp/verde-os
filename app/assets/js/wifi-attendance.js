@@ -46,7 +46,17 @@
       '223.181.0.0/16',
       '223.185.0.0/16'
     ],
-    autoCheckoutTime: '17:00'
+    autoCheckoutTime: '18:00',
+    officeStartTime: '10:00',
+    officeEndTime: '18:00',
+    earlySnapMins: 5,
+    absentGraceMins: 60,
+    autoCheckoutOnCloseEnabled: true,
+    offlineGraceMins: 15,
+    idleGraceMins: 30,
+    onsiteExemptEnabled: true,
+    treatRemoteAsAbsent: true,
+    superAdminOnlyWifi: true
   };
 
   var cachedIp = null;
@@ -100,7 +110,17 @@
       wifiSsid: cfg.wifiSsid || '',
       officeName: cfg.officeName || '',
       activeOfficeIp: cfg.activeOfficeIp || '',
-      autoCheckoutTime: cfg.autoCheckoutTime || '17:00',
+      autoCheckoutTime: cfg.autoCheckoutTime || '18:00',
+      officeStartTime: cfg.officeStartTime || '10:00',
+      officeEndTime: cfg.officeEndTime || '18:00',
+      earlySnapMins: Number(cfg.earlySnapMins != null ? cfg.earlySnapMins : 5),
+      absentGraceMins: Number(cfg.absentGraceMins != null ? cfg.absentGraceMins : 60),
+      autoCheckoutOnCloseEnabled: cfg.autoCheckoutOnCloseEnabled !== false,
+      offlineGraceMins: Number(cfg.offlineGraceMins != null ? cfg.offlineGraceMins : 15),
+      idleGraceMins: Number(cfg.idleGraceMins != null ? cfg.idleGraceMins : 30),
+      onsiteExemptEnabled: cfg.onsiteExemptEnabled !== false,
+      treatRemoteAsAbsent: cfg.treatRemoteAsAbsent !== false,
+      superAdminOnlyWifi: cfg.superAdminOnlyWifi !== false,
       allowedIps: (Array.isArray(cfg.allowedIps) ? cfg.allowedIps.slice().sort() : [])
     });
   }
@@ -189,7 +209,17 @@
           officeName: cfg.officeName,
           activeOfficeIp: cfg.activeOfficeIp || DEFAULT_CONFIG.activeOfficeIp || '',
           allowedIps: cfg.allowedIps,
-          autoCheckoutTime: cfg.autoCheckoutTime,
+          autoCheckoutTime: cfg.autoCheckoutTime || '18:00',
+          officeStartTime: cfg.officeStartTime || '10:00',
+          officeEndTime: cfg.officeEndTime || '18:00',
+          earlySnapMins: Number(cfg.earlySnapMins != null ? cfg.earlySnapMins : 5),
+          absentGraceMins: Number(cfg.absentGraceMins != null ? cfg.absentGraceMins : 60),
+          autoCheckoutOnCloseEnabled: cfg.autoCheckoutOnCloseEnabled !== false,
+          offlineGraceMins: Number(cfg.offlineGraceMins != null ? cfg.offlineGraceMins : 15),
+          idleGraceMins: Number(cfg.idleGraceMins != null ? cfg.idleGraceMins : 30),
+          onsiteExemptEnabled: cfg.onsiteExemptEnabled !== false,
+          treatRemoteAsAbsent: cfg.treatRemoteAsAbsent !== false,
+          superAdminOnlyWifi: cfg.superAdminOnlyWifi !== false,
           updatedAt: new Date().toISOString()
         }).catch(function (err) {
           console.warn('[VERDE WIFI] Firestore SDK set failed, using REST fallback:', err);
@@ -212,7 +242,17 @@
       wifiSsid: { stringValue: cfg.wifiSsid || '' },
       officeName: { stringValue: cfg.officeName || '' },
       activeOfficeIp: { stringValue: cfg.activeOfficeIp || DEFAULT_CONFIG.activeOfficeIp || '' },
-      autoCheckoutTime: { stringValue: cfg.autoCheckoutTime || '17:00' },
+      autoCheckoutTime: { stringValue: cfg.autoCheckoutTime || '18:00' },
+      officeStartTime: { stringValue: cfg.officeStartTime || '10:00' },
+      officeEndTime: { stringValue: cfg.officeEndTime || '18:00' },
+      earlySnapMins: { integerValue: String(Math.max(0, Number(cfg.earlySnapMins != null ? cfg.earlySnapMins : 5))) },
+      absentGraceMins: { integerValue: String(Math.max(0, Number(cfg.absentGraceMins != null ? cfg.absentGraceMins : 60))) },
+      autoCheckoutOnCloseEnabled: { booleanValue: cfg.autoCheckoutOnCloseEnabled !== false },
+      offlineGraceMins: { integerValue: String(Math.max(1, Number(cfg.offlineGraceMins != null ? cfg.offlineGraceMins : 15))) },
+      idleGraceMins: { integerValue: String(Math.max(5, Number(cfg.idleGraceMins != null ? cfg.idleGraceMins : 30))) },
+      onsiteExemptEnabled: { booleanValue: cfg.onsiteExemptEnabled !== false },
+      treatRemoteAsAbsent: { booleanValue: cfg.treatRemoteAsAbsent !== false },
+      superAdminOnlyWifi: { booleanValue: cfg.superAdminOnlyWifi !== false },
       updatedAt: { stringValue: new Date().toISOString() },
       allowedIps: {
         arrayValue: {
@@ -271,7 +311,17 @@
             wifiSsid: data.fields.wifiSsid ? data.fields.wifiSsid.stringValue : DEFAULT_CONFIG.wifiSsid,
             officeName: data.fields.officeName ? data.fields.officeName.stringValue : DEFAULT_CONFIG.officeName,
             activeOfficeIp: data.fields.activeOfficeIp ? data.fields.activeOfficeIp.stringValue : DEFAULT_CONFIG.activeOfficeIp,
-            autoCheckoutTime: data.fields.autoCheckoutTime ? data.fields.autoCheckoutTime.stringValue : '17:00',
+            autoCheckoutTime: data.fields.autoCheckoutTime ? data.fields.autoCheckoutTime.stringValue : '18:00',
+            officeStartTime: data.fields.officeStartTime ? data.fields.officeStartTime.stringValue : '10:00',
+            officeEndTime: data.fields.officeEndTime ? data.fields.officeEndTime.stringValue : '18:00',
+            earlySnapMins: data.fields.earlySnapMins ? Number(data.fields.earlySnapMins.integerValue) : 5,
+            absentGraceMins: data.fields.absentGraceMins ? Number(data.fields.absentGraceMins.integerValue) : 60,
+            autoCheckoutOnCloseEnabled: data.fields.autoCheckoutOnCloseEnabled ? data.fields.autoCheckoutOnCloseEnabled.booleanValue : true,
+            offlineGraceMins: data.fields.offlineGraceMins ? Number(data.fields.offlineGraceMins.integerValue) : 15,
+            idleGraceMins: data.fields.idleGraceMins ? Number(data.fields.idleGraceMins.integerValue) : 30,
+            onsiteExemptEnabled: data.fields.onsiteExemptEnabled ? data.fields.onsiteExemptEnabled.booleanValue : true,
+            treatRemoteAsAbsent: data.fields.treatRemoteAsAbsent ? data.fields.treatRemoteAsAbsent.booleanValue : true,
+            superAdminOnlyWifi: data.fields.superAdminOnlyWifi ? data.fields.superAdminOnlyWifi.booleanValue : true,
             allowedIps: []
           };
           if (data.fields.allowedIps && data.fields.allowedIps.arrayValue && data.fields.allowedIps.arrayValue.values) {
@@ -292,15 +342,13 @@
     if (!remote) return;
     var prevFp = configFingerprint(currentConfig);
     var merged = Object.assign({}, currentConfig, remote);
-    // Merge array as a union of defaults and cloud
-    var set = new Set(DEFAULT_CONFIG.allowedIps || []);
-    if (Array.isArray(currentConfig.allowedIps)) {
-      currentConfig.allowedIps.forEach(function (ip) { if (ip) set.add(String(ip).trim()); });
-    }
+    // Respect the cloud allowedIps list directly so removed IPs / broad ranges stay removed!
     if (Array.isArray(remote.allowedIps)) {
-      remote.allowedIps.forEach(function (ip) { if (ip) set.add(String(ip).trim()); });
+      var seenIp = {};
+      merged.allowedIps = remote.allowedIps
+        .map(function (ip) { return String(ip || '').trim(); })
+        .filter(function (ip) { if (!ip || seenIp[ip]) return false; seenIp[ip] = true; return true; });
     }
-    merged.allowedIps = Array.from(set);
     if (remote.activeOfficeIp) {
       merged.activeOfficeIp = String(remote.activeOfficeIp).trim();
     }
@@ -530,6 +578,25 @@
     return hours + ':' + strMin + ' ' + ampm;
   }
 
+  function isSuperAdminUser() {
+    var u = null;
+    try {
+      if (window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function') {
+        u = window.VERDE_SESSION.getUser();
+      } else if (window.VerdeSession && typeof window.VerdeSession.getCurrentUser === 'function') {
+        u = window.VerdeSession.getCurrentUser();
+      } else {
+        var rawSess = localStorage.getItem('verde_session') || localStorage.getItem('verde_os_session');
+        if (rawSess) u = JSON.parse(rawSess);
+      }
+    } catch (e) { }
+    if (!u) return false;
+    var role = String(u.role || '').trim();
+    var email = String(u.email || '').trim().toLowerCase();
+    var empId = String(u.employeeId || u.id || '').trim().toUpperCase();
+    return role === 'SuperAdmin' || email.indexOf('shahim') !== -1 || empId === 'EMP-001';
+  }
+
   function resolveCurrentEmployee() {
     if (!hasActiveSession()) return null;
     var u = null;
@@ -576,8 +643,14 @@
 
   function getAttendanceRecords() {
     try {
-      var raw = localStorage.getItem(STORAGE_KEY_ATTENDANCE);
-      return raw ? JSON.parse(raw) : [];
+      var memRaw = (window._verdeMemoryStorage && window._verdeMemoryStorage[STORAGE_KEY_ATTENDANCE]) || '';
+      if (memRaw) {
+        var memList = JSON.parse(memRaw);
+        if (Array.isArray(memList) && memList.length > 0) return memList;
+      }
+      var lsRaw = localStorage.getItem(STORAGE_KEY_ATTENDANCE) || '';
+      var lsList = lsRaw ? JSON.parse(lsRaw) : [];
+      return Array.isArray(lsList) ? lsList : [];
     } catch (e) {
       return [];
     }
@@ -594,10 +667,14 @@
     });
   }
 
-  function saveAttendanceRecord(record) {
+  function saveAttendanceRecord(record, skipCloudWrite) {
     var list = getAttendanceRecords();
+    var recEmp = String(record.empId || '').trim().toLowerCase();
     var existingIdx = list.findIndex(function (r) {
-      return r && r.id === record.id;
+      if (!r) return false;
+      if (r.id === record.id) return true;
+      var rEmp = String(r.empId || r.employeeId || '').trim().toLowerCase();
+      return recEmp && rEmp === recEmp && r.date === record.date;
     });
     if (existingIdx !== -1) {
       list[existingIdx] = record;
@@ -606,10 +683,19 @@
     }
 
     try {
-      localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify(list));
+      var serialized = JSON.stringify(list);
+      if (window._verdeMemoryStorage) window._verdeMemoryStorage[STORAGE_KEY_ATTENDANCE] = serialized;
+      localStorage.setItem(STORAGE_KEY_ATTENDANCE, serialized);
       window.dispatchEvent(new CustomEvent('verde:attendance-updated', { detail: list }));
     } catch (e) {
       console.warn('[VERDE WIFI] Local attendance save warning:', e);
+    }
+
+    if (skipCloudWrite) {
+      if (typeof window.updateMissionControlAttendance === 'function') {
+        window.updateMissionControlAttendance();
+      }
+      return;
     }
 
     // 1. Supabase Instant Realtime Sync (Filtered to schema: id, empId, date, checkIn, checkOut, hours, status)
@@ -662,30 +748,30 @@
     var today = getTodayLocalDate();
     var existing = getTodayRecordForEmployee(emp.id);
 
-    // Office timing window enforcement: 9:25 AM – 5:25 PM (Office hours 9:30 AM – 5:30 PM)
+    // Office timing window enforcement: 9:55 AM – 5:55 PM (Office hours 10:00 AM – 6:00 PM)
     var nowObj = new Date();
     var curMins = nowObj.getHours() * 60 + nowObj.getMinutes();
-    var EARLIEST_ATT_MINS = 9 * 60 + 25; // 9:25 AM (565 mins)
-    var OFFICE_START_MINS = 9 * 60 + 30; // 9:30 AM (570 mins)
-    var LATEST_ATT_MINS   = 17 * 60 + 25; // 5:25 PM (1045 mins)
+    var EARLIEST_ATT_MINS = 9 * 60 + 55; // 9:55 AM (595 mins)
+    var OFFICE_START_MINS = 10 * 60;     // 10:00 AM (600 mins)
+    var LATEST_ATT_MINS   = 17 * 60 + 55; // 5:55 PM (1075 mins)
 
     if (curMins < EARLIEST_ATT_MINS) {
       isCheckingIn = false;
       if (options.showToast !== false && window.VerdeToast) {
-        window.VerdeToast.warning('Attendance cannot be marked before 9:25 AM. Office hours: 9:30 AM – 5:30 PM.');
+        window.VerdeToast.warning('Attendance cannot be marked before 9:55 AM. Office hours: 10:00 AM – 6:00 PM.');
       }
       return Promise.resolve({ blocked: true, reason: 'before_window' });
     }
     if (curMins > LATEST_ATT_MINS) {
       isCheckingIn = false;
       if (options.showToast !== false && window.VerdeToast) {
-        window.VerdeToast.warning('Attendance cannot be marked after 5:25 PM. Office hours: 9:30 AM – 5:30 PM.');
+        window.VerdeToast.warning('Attendance cannot be marked after 5:55 PM. Office hours: 10:00 AM – 6:00 PM.');
       }
       return Promise.resolve({ blocked: true, reason: 'after_window' });
     }
 
-    // If already checked in and not forcing an update
-    if (existing && !options.force) {
+    // If already checked in (not auto-Absent) and not forcing an update
+    if (existing && existing.status !== 'Absent' && existing.checkIn && existing.checkIn !== '--' && !options.force) {
       isCheckingIn = false;
       return Promise.resolve({
         record: existing,
@@ -694,22 +780,60 @@
       });
     }
 
-    return Promise.resolve()
-      .then(function () {
-        return fetchConfigFromCloud().catch(function () { return null; });
+    // Always verify against Supabase before creating a new check-in time so a slow
+    // initial hydration never overwrites an earlier check-in (e.g. 10:00 AM) with nowStr.
+    var checkCloudExisting = function () {
+      if (!window.verdeSupabase) return Promise.resolve(existing || null);
+      return window.verdeSupabase
+        .from('team_attendance')
+        .select('id,empId,date,checkIn,checkOut,hours,status')
+        .eq('empId', emp.id)
+        .eq('date', today)
+        .limit(1)
+        .then(function (res) {
+          if (res && !res.error && Array.isArray(res.data) && res.data.length > 0) {
+            return res.data[0];
+          }
+          return existing || null;
+        })
+        .catch(function () {
+          return existing || null;
+        });
+    };
+
+    return checkCloudExisting()
+      .then(function (cloudExisting) {
+        if (cloudExisting) {
+          existing = cloudExisting;
+          if (existing.status !== 'Absent' && existing.checkIn && existing.checkIn !== '--' && !options.force) {
+            saveAttendanceRecord(existing, true);
+            updateTopbarPill();
+            isCheckingIn = false;
+            return {
+              _earlyStop: true,
+              record: existing,
+              alreadyCheckedIn: true,
+              message: 'Already checked in for today at ' + existing.checkIn
+            };
+          }
+        }
+        return fetchConfigFromCloud().catch(function () { return null; }).then(function () {
+          return detectPublicIp(options.forceRefreshIp);
+        });
       })
-      .then(function () {
-        return detectPublicIp(options.forceRefreshIp);
-      })
-      .then(function (ip) {
+      .then(function (ipOrEarly) {
+        if (ipOrEarly && ipOrEarly._earlyStop) {
+          return ipOrEarly;
+        }
+        var ip = ipOrEarly;
         var evalResult = evaluateNetwork(ip);
         var finalStatus = options.statusOverride || evalResult.status;
         var nowDate = new Date();
         var nowStr = formatTimeAMPM(nowDate);
         var nMin = nowDate.getHours() * 60 + nowDate.getMinutes();
-        // If marked on or between 9:25 AM and 9:30 AM, record from 9:30 AM
-        if (nMin >= (9 * 60 + 25) && nMin < (9 * 60 + 30)) {
-          nowStr = '9:30 AM';
+        // If marked on or between 9:55 AM and 10:00 AM, record from 10:00 AM
+        if (nMin >= (9 * 60 + 55) && nMin < (10 * 60)) {
+          nowStr = '10:00 AM';
         }
 
         var recordId = (existing && existing.id) ? existing.id : ('ATT-' + Date.now());
@@ -734,8 +858,8 @@
         updateTopbarPill();
         isCheckingIn = false;
 
-        // Auto-beacon office IP if company WiFi was verified
-        if (evalResult.isCompanyWifi && ip && ip.includes('.')) {
+        // Auto-beacon office IP ONLY if SuperAdmin verified company WiFi
+        if (evalResult.isCompanyWifi && ip && ip.includes('.') && isSuperAdminUser()) {
           if (currentConfig.activeOfficeIp !== ip) {
             currentConfig.activeOfficeIp = ip;
             saveConfig({ activeOfficeIp: ip });
@@ -776,12 +900,12 @@
 
     var nowObjCO = new Date();
     var coMins = nowObjCO.getHours() * 60 + nowObjCO.getMinutes();
-    if (coMins < (9 * 60 + 25)) {
-      if (window.VerdeToast) window.VerdeToast.warning('Check-out cannot be marked before 9:25 AM.');
+    if (coMins < (9 * 60 + 55)) {
+      if (window.VerdeToast) window.VerdeToast.warning('Check-out cannot be marked before 9:55 AM.');
       return Promise.resolve(null);
     }
-    if (coMins > (17 * 60 + 25)) {
-      if (window.VerdeToast) window.VerdeToast.warning('Check-out cannot be marked after 5:25 PM. Office hours end at 5:30 PM.');
+    if (coMins > (17 * 60 + 55)) {
+      if (window.VerdeToast) window.VerdeToast.warning('Check-out cannot be marked after 5:55 PM. Office hours end at 6:00 PM.');
       return Promise.resolve(null);
     }
 
@@ -871,8 +995,8 @@
         updateTopbarPill();
         stopUpgradeRetry();
 
-        // Auto-beacon office IP so future check-ins are immediately recognised
-        if (ip && ip.includes('.') && currentConfig.activeOfficeIp !== ip) {
+        // Auto-beacon office IP ONLY for SuperAdmin
+        if (ip && ip.includes('.') && currentConfig.activeOfficeIp !== ip && isSuperAdminUser()) {
           currentConfig.activeOfficeIp = ip;
           saveConfig({ activeOfficeIp: ip });
         }
@@ -954,11 +1078,11 @@
       return;
     }
 
-    // Only auto-check-in during the valid office window: 9:25 AM – 5:25 PM
+    // Only auto-check-in during the valid office window: 9:55 AM – 5:55 PM
     var stNow = new Date();
     var stMins = stNow.getHours() * 60 + stNow.getMinutes();
-    if (stMins < (9 * 60 + 25) || stMins > (17 * 60 + 25)) {
-      console.log('[VERDE WIFI] Outside active attendance window (9:25 AM – 5:25 PM). Auto check-in paused.');
+    if (stMins < (9 * 60 + 55) || stMins > (17 * 60 + 55)) {
+      console.log('[VERDE WIFI] Outside active attendance window (9:55 AM – 5:55 PM). Auto check-in paused.');
       return;
     }
 
@@ -1068,7 +1192,7 @@
 
     var nowForModal = new Date();
     var curMinsForModal = nowForModal.getHours() * 60 + nowForModal.getMinutes();
-    var isInsideAttendanceWindow = (curMinsForModal >= (9 * 60 + 25) && curMinsForModal <= (17 * 60 + 25));
+    var isInsideAttendanceWindow = (curMinsForModal >= (9 * 60 + 55) && curMinsForModal <= (17 * 60 + 55));
 
     // Show loading modal first, then detect IP live
     var overlayId = 'verde-wifi-att-modal-overlay';
@@ -1130,7 +1254,7 @@
           <!-- Attendance Window Alert if Closed -->
           ${!isCheckedIn && !isInsideAttendanceWindow ? `
             <div style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:10px; padding:12px 14px; font-size:12px; color:var(--text-1); line-height:1.4;">
-              <strong style="color:var(--danger, #ef4444);">Attendance Window Closed:</strong> Office hours are <strong>9:30 AM – 5:30 PM</strong>. Attendance can only be marked between <strong>9:25 AM</strong> and <strong>5:25 PM</strong>.
+              <strong style="color:var(--danger, #ef4444);">Attendance Window Closed:</strong> Office hours are <strong>10:00 AM – 6:00 PM</strong>. Attendance can only be marked between <strong>9:55 AM</strong> and <strong>5:55 PM</strong>.
             </div>
           ` : ''}
 
@@ -1191,8 +1315,8 @@
             </div>
           `;
         } else {
-          var isAdminUser = window.VERDE_PERMISSIONS && typeof window.VERDE_PERMISSIONS.can === 'function' && window.VERDE_PERMISSIONS.can('team_add');
-          var trustBtnHtml = (isAdminUser && ip && ip.indexOf('.') !== -1)
+          var isSuperUser = isSuperAdminUser();
+          var trustBtnHtml = (isSuperUser && ip && ip.indexOf('.') !== -1)
             ? '<div style="margin-top:10px;"><button type="button" id="modal-btn-trust-office-ip" class="btn btn-sm btn-primary" style="font-size:11px; padding:5px 10px;">Set This WiFi IP (' + ip + ') as Office Network</button></div>'
             : '';
           netDetailsEl.innerHTML = `
@@ -1208,6 +1332,7 @@
           var trustBtn = document.getElementById('modal-btn-trust-office-ip');
           if (trustBtn) {
             trustBtn.onclick = function () {
+              if (!isSuperAdminUser()) return;
               var cfgNow = loadConfig();
               var parts = String(ip).trim().split('.');
               var list = Array.isArray(cfgNow.allowedIps) ? cfgNow.allowedIps.slice() : [];
@@ -1324,6 +1449,334 @@
   }
 
   // ──────────────────────────────────────────────────────────
+  // 8B. ONSITE WORK MANAGER & INACTIVITY AUTO-CHECKOUT ENGINE
+  // ──────────────────────────────────────────────────────────
+  var ONSITE_COLLECTION_URL = 'https://firestore.googleapis.com/v1/projects/verde-os/databases/(default)/documents/onsite_work';
+  var PRESENCE_COLLECTION_URL = 'https://firestore.googleapis.com/v1/projects/verde-os/databases/(default)/documents/user_presence';
+  var _onsiteWorkList = [];
+  var _onsiteListenerAttached = false;
+  var _autoCheckoutMeta = {}; // recId -> { checkedOutVia }
+  var _inactivityCheckRunning = false;
+
+  function parseFsDocFields(doc) {
+    if (!doc || !doc.fields) return null;
+    var out = {};
+    var f = doc.fields;
+    Object.keys(f).forEach(function (k) {
+      var v = f[k];
+      if (!v) return;
+      if (v.stringValue !== undefined) out[k] = v.stringValue;
+      else if (v.integerValue !== undefined) out[k] = Number(v.integerValue);
+      else if (v.doubleValue !== undefined) out[k] = Number(v.doubleValue);
+      else if (v.booleanValue !== undefined) out[k] = Boolean(v.booleanValue);
+    });
+    if (!out.id && doc.name) {
+      var parts = doc.name.split('/');
+      out.id = parts[parts.length - 1];
+    }
+    return out;
+  }
+
+  function toFsFields(obj) {
+    var fields = {};
+    Object.keys(obj || {}).forEach(function (k) {
+      var val = obj[k];
+      if (val === undefined || val === null) return;
+      if (typeof val === 'boolean') fields[k] = { booleanValue: val };
+      else if (typeof val === 'number' && isFinite(val)) fields[k] = { integerValue: String(Math.round(val)) };
+      else fields[k] = { stringValue: String(val) };
+    });
+    return fields;
+  }
+
+  function parseTimeToMins(tStr) {
+    if (!tStr) return null;
+    var s = String(tStr).trim();
+    var m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+    if (m24) return parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10);
+    var m12 = s.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+    if (m12) {
+      var h = parseInt(m12[1], 10);
+      var m = parseInt(m12[2], 10);
+      var ap = m12[3].toUpperCase();
+      if (ap === 'PM' && h < 12) h += 12;
+      if (ap === 'AM' && h === 12) h = 0;
+      return h * 60 + m;
+    }
+    return null;
+  }
+
+  function format24To12(t24) {
+    var mins = parseTimeToMins(t24);
+    if (mins === null) return t24 || '--';
+    var h = Math.floor(mins / 60);
+    var m = mins % 60;
+    var ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return h + ':' + String(m).padStart(2, '0') + ' ' + ap;
+  }
+
+  function dispatchOnsiteUpdate() {
+    try {
+      window._verdeOnsiteWork = _onsiteWorkList.slice();
+      window.dispatchEvent(new CustomEvent('verde:onsite-updated', { detail: _onsiteWorkList.slice() }));
+    } catch (e) { }
+  }
+
+  function fetchOnsiteWorkFromCloud() {
+    if (typeof fetch !== 'function') return Promise.resolve(_onsiteWorkList);
+    return fetch(ONSITE_COLLECTION_URL + '?pageSize=200')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return _onsiteWorkList;
+        var docs = Array.isArray(data.documents) ? data.documents : [];
+        _onsiteWorkList = docs.map(parseFsDocFields).filter(function (d) { return d && d.id && !d.isDeleted; });
+        dispatchOnsiteUpdate();
+        return _onsiteWorkList;
+      })
+      .catch(function () { return _onsiteWorkList; });
+  }
+
+  function attachOnsiteListener() {
+    if (_onsiteListenerAttached) return;
+    if (window.verdeFirestore) {
+      _onsiteListenerAttached = true;
+      try {
+        window.verdeFirestore.collection('onsite_work').onSnapshot(function (snap) {
+          var next = [];
+          snap.forEach(function (doc) {
+            var d = doc.data();
+            if (d && !d.isDeleted) {
+              if (!d.id) d.id = doc.id;
+              next.push(d);
+            }
+          });
+          _onsiteWorkList = next;
+          dispatchOnsiteUpdate();
+        }, function () { });
+      } catch (e) { _onsiteListenerAttached = false; }
+    }
+  }
+
+  function getOnsiteForDate(dateStr) {
+    var target = dateStr || getTodayLocalDate();
+    return _onsiteWorkList.filter(function (o) { return o && o.date === target && !o.isDeleted; });
+  }
+
+  function getActiveOnsiteForEmployee(empId, dateStr, nowMins) {
+    var targetDate = dateStr || getTodayLocalDate();
+    var targetEmp = String(empId || '').trim().toLowerCase();
+    var nowD = new Date();
+    var curMins = (typeof nowMins === 'number') ? nowMins : (nowD.getHours() * 60 + nowD.getMinutes());
+    return _onsiteWorkList.find(function (o) {
+      if (!o || o.isDeleted || o.date !== targetDate) return false;
+      if (String(o.empId || '').trim().toLowerCase() !== targetEmp) return false;
+      var sM = parseTimeToMins(o.startTime);
+      var eM = parseTimeToMins(o.endTime);
+      if (sM === null || eM === null) return true;
+      return curMins >= sM && curMins <= eM;
+    }) || null;
+  }
+
+  function saveOnsiteEntry(entry) {
+    if (!entry || !entry.empId || !entry.date) return Promise.reject(new Error('Invalid onsite entry'));
+    var id = entry.id || ('ONS-' + Date.now() + '-' + entry.empId);
+    var payload = {
+      id: id,
+      empId: String(entry.empId),
+      empName: String(entry.empName || entry.empId),
+      date: String(entry.date),
+      startTime: String(entry.startTime || '10:00'),
+      endTime: String(entry.endTime || '18:00'),
+      purpose: String(entry.purpose || ''),
+      client: String(entry.client || ''),
+      location: String(entry.location || ''),
+      note: String(entry.note || ''),
+      createdBy: String(entry.createdBy || 'Admin'),
+      updatedAt: new Date().toISOString()
+    };
+
+    var idx = _onsiteWorkList.findIndex(function (x) { return x && x.id === id; });
+    if (idx >= 0) _onsiteWorkList[idx] = payload;
+    else _onsiteWorkList.push(payload);
+    dispatchOnsiteUpdate();
+
+    // If employee was auto-checked-out today and now has active onsite work, resume their check-in
+    var today = getTodayLocalDate();
+    if (payload.date === today && getActiveOnsiteForEmployee(payload.empId, today)) {
+      var rec = getTodayRecordForEmployee(payload.empId);
+      if (rec && rec.checkOut && rec.checkOut !== '--' && (rec.checkedOutVia === 'inactivity_auto_checkout' || (_autoCheckoutMeta[rec.id] === 'inactivity_auto_checkout'))) {
+        rec = Object.assign({}, rec, { checkOut: '--', hours: '--', checkedOutVia: '', updatedAt: new Date().toISOString() });
+        delete _autoCheckoutMeta[rec.id];
+        saveAttendanceRecord(rec);
+      }
+    }
+
+    var savePromise;
+    if (window.verdeFirestore) {
+      savePromise = window.verdeFirestore.collection('onsite_work').doc(id).set(payload);
+    } else {
+      savePromise = fetch(ONSITE_COLLECTION_URL + '/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: toFsFields(payload) })
+      }).then(function (r) { if (!r.ok) throw new Error('Failed to save onsite work'); });
+    }
+    return savePromise.then(function () { return payload; });
+  }
+
+  function removeOnsiteEntry(id) {
+    if (!id) return Promise.resolve();
+    _onsiteWorkList = _onsiteWorkList.filter(function (x) { return x && x.id !== id; });
+    dispatchOnsiteUpdate();
+    if (window.verdeFirestore) {
+      return window.verdeFirestore.collection('onsite_work').doc(id).delete().catch(function () {});
+    }
+    return fetch(ONSITE_COLLECTION_URL + '/' + encodeURIComponent(id), { method: 'DELETE' }).catch(function () {});
+  }
+
+  function fetchAllPresenceMap() {
+    var map = {};
+    var pFs = (typeof fetch === 'function')
+      ? fetch(PRESENCE_COLLECTION_URL + '?pageSize=100').then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+          if (data && Array.isArray(data.documents)) {
+            data.documents.forEach(function (doc) {
+              var d = parseFsDocFields(doc);
+              if (d && (d.empId || d.id)) {
+                var key = String(d.empId || d.id).toUpperCase();
+                map[key] = {
+                  status: d.status || 'offline',
+                  lastSeen: Number(d.lastEngagementAt || d.lastSeen || 0) || 0
+                };
+              }
+            });
+          }
+        }).catch(function () {})
+      : Promise.resolve();
+
+    var pSb = (window.verdeSupabase)
+      ? window.verdeSupabase.from('user_presence').select('id,empId,status,lastSeen').then(function (res) {
+          if (res && !res.error && Array.isArray(res.data)) {
+            res.data.forEach(function (row) {
+              var key = String(row.empId || row.id || '').toUpperCase();
+              var ts = Number(row.lastSeen) || (row.lastSeen ? new Date(row.lastSeen).getTime() : 0) || 0;
+              if (!key) return;
+              if (!map[key] || ts > map[key].lastSeen) {
+                map[key] = { status: row.status || 'offline', lastSeen: ts };
+              }
+            });
+          }
+        }).catch(function () {})
+      : Promise.resolve();
+
+    return Promise.all([pFs, pSb]).then(function () { return map; });
+  }
+
+  function tsToLocalDateStr(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function runInactivityAutoCheckout() {
+    if (!hasActiveSession() || _inactivityCheckRunning) return Promise.resolve();
+    _inactivityCheckRunning = true;
+
+    return Promise.all([fetchOnsiteWorkFromCloud(), fetchAllPresenceMap()]).then(function (results) {
+      var cfg = loadConfig();
+      if (cfg.autoCheckoutOnCloseEnabled === false) return;
+      var presenceMap = results[1] || {};
+      var today = getTodayLocalDate();
+      var now = Date.now();
+      var nowD = new Date(now);
+      var curMins = nowD.getHours() * 60 + nowD.getMinutes();
+      var list = getAttendanceRecords();
+      var OFFLINE_GRACE_MS = Math.max(1, Number(cfg.offlineGraceMins != null ? cfg.offlineGraceMins : 15)) * 60 * 1000;
+      var IDLE_GRACE_MS = Math.max(5, Number(cfg.idleGraceMins != null ? cfg.idleGraceMins : 30)) * 60 * 1000;
+      var onsiteExemptOn = cfg.onsiteExemptEnabled !== false;
+
+      var myEmp = resolveCurrentEmployee();
+      var myEmpId = myEmp ? String(myEmp.id || '').toUpperCase() : '';
+
+      list.forEach(function (rec) {
+        if (!rec || rec.date !== today || !rec.empId) return;
+        if (rec.status !== 'Present' && rec.status !== 'Remote') return;
+        if (!rec.checkIn || rec.checkIn === '--') return;
+
+        var empKey = String(rec.empId).toUpperCase();
+        var activeOnsite = onsiteExemptOn ? getActiveOnsiteForEmployee(rec.empId, today, curMins) : null;
+
+        // If THIS user just returned/engaged and was previously auto-checked out -> resume!
+        var isAutoOut = rec.checkedOutVia === 'inactivity_auto_checkout' || _autoCheckoutMeta[rec.id] === 'inactivity_auto_checkout';
+        if (rec.checkOut && rec.checkOut !== '--') {
+          if (isAutoOut && (activeOnsite || (empKey === myEmpId && !document.hidden))) {
+            var resumed = Object.assign({}, rec, { checkOut: '--', hours: '--', checkedOutVia: '', updatedAt: new Date().toISOString() });
+            delete _autoCheckoutMeta[rec.id];
+            saveAttendanceRecord(resumed);
+          }
+          return;
+        }
+
+        // Exempt employees with active onsite work today! Stay checked in.
+        if (activeOnsite) return;
+
+        // Require a real presence timestamp from TODAY before auto-checking out
+        var pres = presenceMap[empKey];
+        if (!pres || !pres.lastSeen || tsToLocalDateStr(pres.lastSeen) !== today) return;
+
+        // Grace window after check-in itself
+        var inMins = parseTimeToMins(rec.checkIn);
+        if (inMins === null) return;
+        var inDate = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate(), Math.floor(inMins / 60), inMins % 60, 0);
+        if (now - inDate.getTime() < OFFLINE_GRACE_MS) return;
+
+        // If employee had an onsite window earlier today that ALREADY ended, keep them active through endTime
+        var endedOnsiteList = getOnsiteForDate(today).filter(function (o) {
+          return String(o.empId || '').toUpperCase() === empKey && parseTimeToMins(o.endTime) !== null && parseTimeToMins(o.endTime) < curMins;
+        });
+        var effectiveLastTs = pres.lastSeen;
+        endedOnsiteList.forEach(function (o) {
+          var em = parseTimeToMins(o.endTime);
+          var endD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate(), Math.floor(em / 60), em % 60, 0);
+          if (endD.getTime() > effectiveLastTs) effectiveLastTs = endD.getTime();
+        });
+
+        var inactiveMs = now - effectiveLastTs;
+        var shouldAutoOut = (pres.status === 'offline' && inactiveMs >= OFFLINE_GRACE_MS) || (inactiveMs >= IDLE_GRACE_MS);
+        if (!shouldAutoOut) return;
+
+        var outDate = new Date(Math.max(effectiveLastTs, inDate.getTime() + 60000));
+        var outMins = outDate.getHours() * 60 + outDate.getMinutes();
+        var diffMins = Math.max(0, outMins - inMins);
+        var updated = Object.assign({}, rec, {
+          checkOut: formatTimeAMPM(outDate),
+          hours: Math.floor(diffMins / 60) + 'h ' + (diffMins % 60) + 'm',
+          checkedOutVia: 'inactivity_auto_checkout',
+          updatedAt: new Date().toISOString()
+        });
+        _autoCheckoutMeta[rec.id] = 'inactivity_auto_checkout';
+        saveAttendanceRecord(updated);
+      });
+    }).catch(function () {}).then(function () {
+      _inactivityCheckRunning = false;
+    });
+  }
+
+  window.VERDE_ONSITE = {
+    getAll: function () { return _onsiteWorkList.slice(); },
+    getForDate: getOnsiteForDate,
+    getActiveForEmployee: getActiveOnsiteForEmployee,
+    isEmployeeExempt: function (empId, dateStr, nowMins) { return Boolean(getActiveOnsiteForEmployee(empId, dateStr, nowMins)); },
+    save: saveOnsiteEntry,
+    remove: removeOnsiteEntry,
+    refresh: fetchOnsiteWorkFromCloud,
+    runAutoCheckoutCheck: runInactivityAutoCheckout,
+    formatTime12: format24To12,
+    parseTimeToMins: parseTimeToMins
+  };
+
+  // ──────────────────────────────────────────────────────────
   // 9. PUBLIC API & EXPORT
   // ──────────────────────────────────────────────────────────
   window.VERDE_WIFI_ATTENDANCE = {
@@ -1337,6 +1790,10 @@
       if (hasActiveSession()) {
         fetchConfigFromCloud({ silent: true });
         initCloudListener();
+        fetchOnsiteWorkFromCloud();
+        attachOnsiteListener();
+        setTimeout(runInactivityAutoCheckout, 5000);
+        setInterval(runInactivityAutoCheckout, 120000);
         detectPublicIp(false).then(function () {
           updateTopbarPill();
         }).catch(function () {});
@@ -1346,8 +1803,15 @@
       window.addEventListener('verde:session-ready', function () {
         if (!hasActiveSession()) return;
         initCloudListener();
+        fetchOnsiteWorkFromCloud();
+        attachOnsiteListener();
         updateTopbarPill();
         runAutoCheckInOnAppOpen();
+        setTimeout(runInactivityAutoCheckout, 4000);
+      });
+      window.addEventListener('verde:user-engaged', function () {
+        if (!hasActiveSession()) return;
+        runInactivityAutoCheckout();
       });
       window.addEventListener('verde:attendance-updated', function () {
         updateTopbarPill();

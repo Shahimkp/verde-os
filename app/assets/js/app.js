@@ -688,8 +688,9 @@
     var PRESENCE_CHANNEL_NAME = 'verde_presence_channel';
     var STORAGE_KEY = 'verde_active_presence_registry';
     var HEARTBEAT_INTERVAL_MS = 30000; // 30s local heartbeat
-    var CLOUD_HEARTBEAT_INTERVAL_MS = 300000; // 5 min cloud heartbeat (only when tab is visible)
+    var CLOUD_HEARTBEAT_INTERVAL_MS = 120000; // 2 min cloud heartbeat (only when tab visible & engaged)
     var PRESENCE_TIMEOUT_MS = 360000; // 6 min grace window before considering offline
+    var IDLE_ENGAGEMENT_MS = 15 * 60 * 1000; // 15 min without user engagement = idle
 
     var currentTabId = 'TAB-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 7);
     var channel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel(PRESENCE_CHANNEL_NAME) : null;
@@ -697,6 +698,7 @@
     var localPresenceMap = {};
     var cloudPresenceMap = {};
     var lastCloudPing = 0;
+    var lastUserEngagementAt = Date.now();
     var firestoreListenerAttached = false;
 
     // One-time cleanup: remove stale verde_active_presence_registry from localStorage
@@ -874,19 +876,21 @@
       } catch(e) { return false; }
     }
 
-    function sendCloudHeartbeat(status) {
+    function sendCloudHeartbeat(status, forceSend) {
       if (!hasLoggedSession()) return;
       var myUser = getActiveUserIdentity();
       if (!myUser || !myUser.id) return;
 
       var now = Date.now();
       var isOffline = (status === 'offline');
-      if (!isOffline && document.hidden) return; // Never ping DB from background/idle tabs
-      if (!isOffline && (now - lastCloudPing < CLOUD_HEARTBEAT_INTERVAL_MS)) {
+      if (!isOffline && document.hidden) return; // Never ping DB from background/hidden tabs
+      if (!isOffline && !forceSend && (now - lastUserEngagementAt > IDLE_ENGAGEMENT_MS)) return; // Idle — no real engagement
+      if (!isOffline && !forceSend && (now - lastCloudPing < CLOUD_HEARTBEAT_INTERVAL_MS)) {
         return;
       }
       lastCloudPing = now;
 
+      var effectiveLastSeen = isOffline ? lastUserEngagementAt : Math.max(lastUserEngagementAt, now - 1000);
       var docPayload = {
         id: myUser.id,
         empId: myUser.id,
@@ -894,32 +898,60 @@
         email: myUser.email,
         role: myUser.role,
         status: isOffline ? 'offline' : 'online',
-        lastSeen: now,
+        lastSeen: effectiveLastSeen,
+        lastEngagementAt: lastUserEngagementAt,
         page: window.location.pathname,
         updatedAt: new Date().toISOString()
       };
 
-      // Persist to Firestore only if loaded
+      // Persist to Firestore (SDK or REST keepalive on close)
       try {
-        if (window.verdeFirestore) {
+        if (window.verdeFirestore && !isOffline) {
           window.verdeFirestore.collection('user_presence').doc(myUser.id).set(docPayload, { merge: true }).catch(function() {});
+        } else if (isOffline && typeof fetch === 'function') {
+          var fsUrl = 'https://firestore.googleapis.com/v1/projects/verde-os/databases/(default)/documents/user_presence/' + encodeURIComponent(myUser.id) + '?updateMask.fieldPaths=status&updateMask.fieldPaths=lastSeen&updateMask.fieldPaths=lastEngagementAt&updateMask.fieldPaths=updatedAt';
+          fetch(fsUrl, {
+            method: 'PATCH',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fields: {
+                status: { stringValue: 'offline' },
+                lastSeen: { integerValue: String(effectiveLastSeen) },
+                lastEngagementAt: { integerValue: String(lastUserEngagementAt) },
+                updatedAt: { stringValue: new Date().toISOString() }
+              }
+            })
+          }).catch(function() {});
         }
       } catch(e) {}
 
-      // Also persist to Supabase user_presence table (primary DB — no localStorage)
+      // Persist to Supabase user_presence table (lastSeen is BIGINT ms integer)
       try {
-        if (window.verdeSupabase) {
-          var supPayload = {
-            id: myUser.id,
-            empId: myUser.id,
-            name: myUser.name,
-            email: myUser.email,
-            role: myUser.role,
-            status: isOffline ? 'offline' : 'online',
-            lastSeen: new Date().toISOString(),
-            page: window.location.pathname,
-            updatedAt: new Date().toISOString()
-          };
+        var supPayload = {
+          id: myUser.id,
+          empId: myUser.id,
+          name: myUser.name,
+          email: myUser.email,
+          role: myUser.role,
+          status: isOffline ? 'offline' : 'online',
+          lastSeen: Math.round(effectiveLastSeen),
+          page: window.location.pathname,
+          updatedAt: new Date().toISOString()
+        };
+        if (isOffline && window.VERDE_SUPABASE_CONFIG && window.VERDE_SUPABASE_CONFIG.url && window.VERDE_SUPABASE_CONFIG.anonKey && typeof fetch === 'function') {
+          fetch(window.VERDE_SUPABASE_CONFIG.url + '/rest/v1/user_presence?on_conflict=id', {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': window.VERDE_SUPABASE_CONFIG.anonKey,
+              'Authorization': 'Bearer ' + window.VERDE_SUPABASE_CONFIG.anonKey,
+              'Prefer': 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify(supPayload)
+          }).catch(function() {});
+        } else if (window.verdeSupabase) {
           window.verdeSupabase.from('user_presence').upsert(supPayload, { onConflict: 'id' }).catch(function() {});
         }
       } catch(e) {}
@@ -1057,24 +1089,36 @@
     var lastActivityPing = 0;
     function handleUserActivity() {
       var now = Date.now();
+      var wasIdle = (now - lastUserEngagementAt > 5 * 60 * 1000);
+      lastUserEngagementAt = now;
       if (now - lastActivityPing > 15000) {
         lastActivityPing = now;
         sendLocalHeartbeat('online');
+        if (wasIdle) {
+          sendCloudHeartbeat('online', true);
+          try { window.dispatchEvent(new CustomEvent('verde:user-engaged', { detail: { ts: now } })); } catch(e) {}
+        }
       }
     }
     window.addEventListener('pointerdown', handleUserActivity, { passive: true });
     window.addEventListener('keydown', handleUserActivity, { passive: true });
+    window.addEventListener('touchstart', handleUserActivity, { passive: true });
+    window.addEventListener('scroll', handleUserActivity, { passive: true });
+    window.addEventListener('click', handleUserActivity, { passive: true });
     window.addEventListener('focus', function() {
+      lastUserEngagementAt = Date.now();
       sendLocalHeartbeat('online');
-      sendCloudHeartbeat('online');
+      sendCloudHeartbeat('online', true);
+      try { window.dispatchEvent(new CustomEvent('verde:user-engaged', { detail: { ts: Date.now() } })); } catch(e) {}
     });
 
     window.addEventListener('beforeunload', function() {
       sendLocalHeartbeat('offline');
-      sendCloudHeartbeat('offline');
+      sendCloudHeartbeat('offline', true);
     });
     window.addEventListener('pagehide', function() {
       sendLocalHeartbeat('offline');
+      sendCloudHeartbeat('offline', true);
     });
   })();
 

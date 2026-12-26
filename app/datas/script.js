@@ -43,6 +43,8 @@
   var selStart = { r: 0, c: 0 };
   var selEnd = { r: 0, c: 0 };
   var isDraggingRange = false;
+  var multiRowSelectMode = false;
+  var selectedRowIndices = new Set();
   var undoStack = [];
   var redoStack = [];
   var MIN_COLS = 14;
@@ -416,6 +418,70 @@
     }
 
     return { rows: [], merges: [], colWidths: sh.colWidths || {} };
+  }
+
+  /* ── Cross-Sheet Duplicate Name Detector ── */
+  var DUP_IGNORE_WORDS = {
+    'high': 1, 'medium': 1, 'low': 1, 'new': 1, 'done': 1, 'yes': 1, 'no': 1,
+    'true': 1, 'false': 1, 'active': 1, 'inactive': 1, 'pending': 1, 'completed': 1,
+    'not contacted': 1, 'not available': 1, 'not published': 1, 'contacted': 1,
+    'uae': 1, 'dubai': 1, 'abu dhabi': 1, 'sharjah': 1, 'india': 1, 'general': 1,
+    'clothing store': 1, "men's clothing store": 1, 'real estate agency': 1
+  };
+  var DUP_SKIP_HEADER_RE = /^(status|priority|category|location|area|region|city|country|state|opportunity|website opportunity|notes|remarks|date|month|year|owner|assigned|done by|stage|type)$/i;
+
+  function isNameLikeColumn(rows, colIdx) {
+    var hdr = String(normalizeCell((rows[0] || [])[colIdx]).v || '').trim();
+    if (!hdr) return colIdx === 0;
+    if (DUP_SKIP_HEADER_RE.test(hdr)) return false;
+    return true;
+  }
+
+  function findCrossSheetDuplicate(rawValue, curWb, curSh, curR, curC) {
+    var normVal = String(rawValue == null ? '' : rawValue).trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!normVal || normVal.length < 3 || normVal.startsWith('=')) return null;
+    if (/^\d+([.,]\d+)?$/.test(normVal)) return null;
+    if (DUP_IGNORE_WORDS[normVal]) return null;
+
+    for (var wi = 0; wi < workbooks.length; wi++) {
+      var w = workbooks[wi];
+      if (!w || w.isDeleted) continue;
+      if (w.isSensitive && !isWorkbookUnlocked(w)) continue;
+      var sheets = w.sheets || [];
+      for (var si = 0; si < sheets.length; si++) {
+        var sh = sheets[si];
+        var mat = buildSheetMatrix(w, sh);
+        var rows = mat.rows || [];
+        for (var r = 1; r < rows.length; r++) {
+          var rw = rows[r] || [];
+          for (var c = 0; c < rw.length; c++) {
+            if (curWb && w.id === curWb.id && curSh && sh.id === curSh.id && r === curR && c === curC) continue;
+            if (!isNameLikeColumn(rows, c)) continue;
+            var cv = String(normalizeCell(rw[c]).v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            if (cv && cv === normVal) {
+              return {
+                wbTitle: w.title || 'Sheet',
+                sheetName: sh.name || 'Sheet1',
+                rowNum: r + 1,
+                byUser: w.updatedBy || w.createdBy || 'another user',
+                sameWorkbook: Boolean(curWb && w.id === curWb.id)
+              };
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function warnDuplicateMatch(val, match) {
+    if (!match) return;
+    var locDesc = match.sameWorkbook
+      ? ('this workbook (' + match.sheetName + ', Row ' + match.rowNum + ')')
+      : ('"' + match.wbTitle + '" (' + match.sheetName + ', Row ' + match.rowNum + ' — by ' + match.byUser + ')');
+    var msg = 'Duplicate name: "' + String(val).trim() + '" already exists in ' + locDesc + '.';
+    if (window.VerdeToast && typeof window.VerdeToast.warning === 'function') window.VerdeToast.warning(msg);
+    else toast(msg, 'warning');
   }
 
   /* ── Formulas Evaluator ── */
@@ -807,9 +873,10 @@
         });
         if (!passFilter) continue;
       }
-      var selRowCls = (r >= rMin && r <= rMax) ? ' selected-row' : '';
+      var selRowCls = ((r >= rMin && r <= rMax) || (multiRowSelectMode && selectedRowIndices.has(r))) ? ' selected-row' : '';
       var frzCls = (sh.freezeRows && r === 0) ? ' gs-frozen-row' : '';
-      tbody += '<tr class="' + frzCls + '"><th class="gs-row-hdr' + selRowCls + '">' + (r + 1) + '</th>';
+      var chkHtml = multiRowSelectMode ? ('<input type="checkbox" class="gs-row-chk" data-rchk="' + r + '"' + (selectedRowIndices.has(r) ? ' checked' : '') + ' />') : '';
+      tbody += '<tr class="' + frzCls + '"><th class="gs-row-hdr' + selRowCls + '" data-row-hdr="' + r + '" title="Click to add, move, or delete row (Shift+Click for range)">' + chkHtml + (r + 1) + '</th>';
       var rowArr = rows[r] || [];
       for (var col = 0; col < totalCols; col++) {
         var key = r + ':' + col;
@@ -850,7 +917,7 @@
         var isAct = (r === selStart.r && col === selStart.c);
         var inRng = (r >= rMin && r <= rMax && col >= cMin && col <= cMax) && !(rMin === rMax && cMin === cMax);
         var isHit = (highlightTarget && highlightTarget.r === r) || (findQ && String(dispVal || '').toLowerCase().indexOf(findQ) !== -1);
-        var cls = 'gs-cell' + (isAct ? ' active-cell' : '') + (inRng ? ' in-range' : '') + (isHit ? ' search-hit' : '');
+        var cls = 'gs-cell' + (isAct ? ' active-cell' : '') + (inRng ? ' in-range' : '') + (isHit ? ' search-hit' : '') + (cell.dupWarn ? ' gs-cell-dup' : '');
 
         var contentHtml = esc(dispVal);
         if (cell.rotate) {
@@ -879,10 +946,11 @@
         }
 
         var hasComments = Array.isArray(cell.comments) && cell.comments.length > 0;
+        var tipText = [cell.comment, cell.dupWarn].filter(Boolean).join(' | ');
         tbody += '<td class="' + cls + '" data-r="' + r + '" data-c="' + col + '"' +
           (span ? ' colspan="' + span.colspan + '" rowspan="' + span.rowspan + '"' : '') +
           (styles.length ? ' style="' + styles.join(';') + '"' : '') +
-          (cell.comment ? ' title="' + esc(cell.comment) + '"' : '') + '>' +
+          (tipText ? ' title="' + esc(tipText) + '"' : '') + '>' +
           contentHtml +
           (cell.comment ? '<span class="datas-cell-note-dot"></span>' : '') +
           (hasComments ? '<span class="datas-cell-comment-dot" title="' + cell.comments.length + ' comment(s)"></span>' : '') +
@@ -958,7 +1026,17 @@
       while (target.rows.length <= dataRowIdx) target.rows.push([]);
       while (target.rows[dataRowIdx].length <= c) target.rows[dataRowIdx].push({ v: '' });
       var cObj = normalizeCell(target.rows[dataRowIdx][c]);
+      var prevV = cObj.v;
       mutator(cObj);
+      if (cObj.v !== prevV) {
+        var dup = findCrossSheetDuplicate(cObj.v, wb, sh, r, c);
+        if (dup) {
+          cObj.dupWarn = 'Already exists in "' + dup.wbTitle + '" (' + dup.sheetName + ', Row ' + dup.rowNum + ' — ' + dup.byUser + ')';
+          warnDuplicateMatch(cObj.v, dup);
+        } else {
+          delete cObj.dupWarn;
+        }
+      }
       target.rows[dataRowIdx][c] = cObj;
     }
     saveWorkbook(wb, !!skipFullRender);
@@ -1046,6 +1124,71 @@
         var r = parseInt(td.getAttribute('data-r'), 10);
         var c = parseInt(td.getAttribute('data-c'), 10);
         startInlineCellEdit(td, wb, sh, mat, r, c);
+      });
+      td.addEventListener('contextmenu', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var r = parseInt(td.getAttribute('data-r'), 10);
+        var c = parseInt(td.getAttribute('data-c'), 10);
+        var rMin = Math.min(selStart.r, selEnd.r), rMax = Math.max(selStart.r, selEnd.r);
+        var cMin = Math.min(selStart.c, selEnd.c), cMax = Math.max(selStart.c, selEnd.c);
+        if (r < rMin || r > rMax || c < cMin || c > cMax) {
+          selStart = { r: r, c: c }; selEnd = { r: r, c: c };
+          updateSelectionClasses(wrap);
+          updateFormulaBar(wb, sh, mat);
+        }
+        if (window.VERDE_GS_FEATURES && typeof window.VERDE_GS_FEATURES.openCellContextMenu === 'function') {
+          window.VERDE_GS_FEATURES.openCellContextMenu(ev.clientX, ev.clientY);
+        }
+      });
+    });
+
+    // Left-click (or Shift+Click / right-click) Row Header -> Select Row(s) & Open Add/Move/Delete Menu
+    wrap.querySelectorAll('[data-row-hdr]').forEach(function (th) {
+      var openRowMenu = function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var r = parseInt(th.getAttribute('data-row-hdr'), 10);
+        if (multiRowSelectMode) {
+          if (selectedRowIndices.has(r)) selectedRowIndices.delete(r);
+          else selectedRowIndices.add(r);
+          syncBulkRowBar();
+          renderGoogleSheetCanvas(wb, sh);
+          return;
+        }
+        var maxC = Math.max(0, ((mat.rows && mat.rows[0]) ? mat.rows[0].length : 1) - 1);
+        if (ev.shiftKey) {
+          selStart = { r: selStart.r, c: 0 };
+          selEnd = { r: r, c: maxC };
+        } else {
+          selStart = { r: r, c: 0 };
+          selEnd = { r: r, c: maxC };
+        }
+        updateSelectionClasses(wrap);
+        updateFormulaBar(wb, sh, mat);
+        if (window.VERDE_GS_FEATURES && typeof window.VERDE_GS_FEATURES.openRowActionMenu === 'function') {
+          window.VERDE_GS_FEATURES.openRowActionMenu(r, th);
+        }
+      };
+      th.addEventListener('click', openRowMenu);
+      th.addEventListener('contextmenu', openRowMenu);
+    });
+
+    // Left-click Column Header -> Select Column & Open Add/Move/Sort/Delete Menu
+    wrap.querySelectorAll('[data-col-hdr]').forEach(function (th) {
+      th.addEventListener('click', function (ev) {
+        if (ev.target && (ev.target.closest('.gs-col-resizer') || ev.target.closest('.gs-col-filter-btn'))) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        var c = parseInt(th.getAttribute('data-col-hdr'), 10);
+        var maxR = Math.max(0, (mat.rows ? mat.rows.length : 1) - 1);
+        selStart = { r: 0, c: c };
+        selEnd = { r: maxR, c: c };
+        updateSelectionClasses(wrap);
+        updateFormulaBar(wb, sh, mat);
+        if (window.VERDE_GS_FEATURES && typeof window.VERDE_GS_FEATURES.openColActionMenu === 'function') {
+          window.VERDE_GS_FEATURES.openColActionMenu(c, th);
+        }
       });
     });
 
@@ -1270,11 +1413,14 @@
   /* ── Guided Creation & Box Modals ── */
   function openNewWorkbookModal(presetMode) {
     var modeDef = presetMode || 'grid';
-    var catDef = modeDef === 'credentials' ? 'Credentials' : (modeDef === 'sectioned' ? 'Sales' : (modeDef === 'leads' ? 'Leads' : 'Custom'));
-    var realMode = modeDef === 'leads' ? 'grid' : modeDef;
-    var defaultCols = modeDef === 'leads'
-      ? 'Name / Company, Email, Phone, Category, Location, Status, Notes'
-      : 'Title, Owner / Client, Details, Status, Date';
+    var isDefaultTpl = modeDef === 'default_template';
+    var catDef = modeDef === 'credentials' ? 'Credentials' : (modeDef === 'sectioned' ? 'Sales' : ((modeDef === 'leads' || isDefaultTpl) ? 'Leads' : 'Custom'));
+    var realMode = (modeDef === 'leads' || isDefaultTpl) ? 'grid' : modeDef;
+    var defaultCols = isDefaultTpl
+      ? "Business Name, Email, Phone Number, Owner's Number, Category, Location, Website Opportunity, Status, Done by"
+      : (modeDef === 'leads'
+        ? 'Name / Company, Email, Phone, Category, Location, Status, Notes'
+        : 'Title, Owner / Client, Details, Status, Date');
 
     var body = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">' +
       '<div style="grid-column:1/-1;"><label class="modal-lbl">File / Sheet Name *</label><input id="nw-title" class="modal-table-input" style="padding:8px 12px;" placeholder="e.g. Client Credentials 2027, UAE Leads..." /></div>' +
@@ -1291,7 +1437,7 @@
       '</div></div>';
 
     window.VerdeModal.confirm({
-      title: 'Create New Sheet',
+      title: isDefaultTpl ? 'Create Sheet from Default Template' : 'Create New Sheet',
       body: body,
       confirmText: 'Create & Open',
       onConfirm: function () {
@@ -1304,10 +1450,15 @@
         var headers = document.getElementById('nw-cols').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
         if (headers.length === 0) headers = ['Column 1', 'Column 2', 'Column 3'];
 
-        var sh = { id: genId('SH'), name: 'Sheet1' };
+        var sh = { id: genId('SH'), name: isDefaultTpl ? 'No Website Leads' : 'Sheet1' };
         if (m === 'credentials') sh.boxes = [];
         else if (m === 'sectioned') sh.sections = [];
         else { sh.headers = headers; sh.rows = []; }
+
+        var sheetsList = [sh];
+        if (isDefaultTpl && m === 'grid') {
+          sheetsList.push({ id: genId('SH'), name: 'Notes', headers: ['Note', 'Details', 'Date'], rows: [] });
+        }
 
         var u = getUser();
         var wb = {
@@ -1320,7 +1471,7 @@
           isSensitive: isSens,
           pinHash: '',
           allowedRoles: isSens ? ['SuperAdmin', 'Admin', 'CEO', 'Co-Founder', 'Managing Director'] : ['*'],
-          sheets: [sh],
+          sheets: sheetsList,
           createdBy: u.name || 'User',
           createdAt: new Date().toISOString()
         };
@@ -1547,13 +1698,22 @@
       confirmText: 'Add Row',
       onConfirm: function () {
         var row = [];
-        document.querySelectorAll('[data-gr-col]').forEach(function (inp) {
+        var firstDup = null;
+        var firstDupVal = '';
+        document.querySelectorAll('[data-gr-col]').forEach(function (inp, idx) {
           var v = inp.value.trim();
-          row.push(/^https?:\/\/\S+$/i.test(v) ? { v: v, link: v } : { v: v });
+          var cellObj = /^https?:\/\/\S+$/i.test(v) ? { v: v, link: v } : { v: v };
+          var dup = findCrossSheetDuplicate(v, wb, sh, (sh.rows ? sh.rows.length : 0) + 1, idx);
+          if (dup) {
+            cellObj.dupWarn = 'Already exists in "' + dup.wbTitle + '" (' + dup.sheetName + ', Row ' + dup.rowNum + ' — ' + dup.byUser + ')';
+            if (!firstDup) { firstDup = dup; firstDupVal = v; }
+          }
+          row.push(cellObj);
         });
         if (!Array.isArray(sh.rows)) sh.rows = [];
         sh.rows.push(row);
         saveWorkbook(wb);
+        if (firstDup) warnDuplicateMatch(firstDupVal, firstDup);
       }
     });
   }
@@ -1682,17 +1842,307 @@
         return;
       }
 
+      // Skip any leading completely-empty rows before reading headers
+      importedSheets.forEach(function (isSh) {
+        if (!isSh.headers || !isSh.rows) return;
+        while (isSh.headers.every(function (h) { return String(h || '').trim() === '' || /^Col \d+$/i.test(String(h)) || /^[A-Z]{1,2}$/.test(String(h)); }) && isSh.rows.length > 0) {
+          var nextRow = isSh.rows.shift();
+          isSh.headers = (nextRow || []).map(function (c, ci) { return String(normalizeCell(c).v || colLetter(ci)); });
+        }
+      });
+
+      var isStrictNameCol = function (headersArr, colIdx) {
+        var hdr = String((headersArr || [])[colIdx] || '').trim();
+        if (!hdr || /^Col \d+$/i.test(hdr) || /^[A-Z]{1,2}$/.test(hdr)) return colIdx === 0;
+        return /^(name|business name|business|company|company name|client|client name|lead|lead name|store|store name|shop name|firm|title)$/i.test(hdr);
+      };
+
+      var IGNORED_DUP_VALS = {
+        'not available': 1, 'n/a': 1, 'na': 1, 'none': 1, 'nil': 1, 'null': 1,
+        'unknown': 1, 'no email': 1, 'no website': 1, '-': 1, '--': 1
+      };
+
+      var existingIdx = (function () {
+        var names = {};
+        var emails = {};
+        var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+        for (var wi = 0; wi < workbooks.length; wi++) {
+          var w = workbooks[wi];
+          if (!w || w.isDeleted) continue;
+          if (w.isSensitive && !isWorkbookUnlocked(w)) continue;
+          var wSheets = w.sheets || [];
+          for (var si = 0; si < wSheets.length; si++) {
+            var sh = wSheets[si];
+            var mat = buildSheetMatrix(w, sh);
+            var rows = mat.rows || [];
+            var hdrs = (rows[0] || []).map(function (c) { return normalizeCell(c).v; });
+            for (var r = 1; r < rows.length; r++) {
+              var rw = rows[r] || [];
+              for (var c = 0; c < rw.length; c++) {
+                var val = String(normalizeCell(rw[c]).v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+                if (!val || IGNORED_DUP_VALS[val]) continue;
+                if (emailRe.test(val)) {
+                  if (!emails[val]) emails[val] = { wbTitle: w.title || 'Sheet', sheetName: sh.name || 'Sheet1', rowNum: r + 1 };
+                } else if (isStrictNameCol(hdrs, c) && val.length >= 3 && !val.startsWith('=') && !/^\d+([.,]\d+)?$/.test(val) && !DUP_IGNORE_WORDS[val]) {
+                  if (!names[val]) names[val] = { wbTitle: w.title || 'Sheet', sheetName: sh.name || 'Sheet1', rowNum: r + 1 };
+                }
+              }
+            }
+          }
+        }
+        return { names: names, emails: emails };
+      })();
+
+      function deduplicateImportedSheets(rawSheets, skipCrossSheet, skipIntraFile) {
+        var seenNames = {};
+        var seenEmails = {};
+        var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+        var intraCount = 0;
+        var crossCount = 0;
+        var keptCount = 0;
+        var samples = [];
+        var cleanSheets = rawSheets.map(function (isSh) {
+          var hdrs = isSh.headers || [];
+          var cleanRows = [];
+          (isSh.rows || []).forEach(function (rw) {
+            var hasContent = (rw || []).some(function (cell) { return String(normalizeCell(cell).v || '').trim() !== ''; });
+            if (!hasContent) return;
+            var rowName = '';
+            var rowEmail = '';
+            for (var c = 0; c < (rw || []).length; c++) {
+              var rawV = String(normalizeCell(rw[c]).v || '').trim();
+              if (!rawV) continue;
+              var normV = rawV.toLowerCase().replace(/\s+/g, ' ');
+              if (IGNORED_DUP_VALS[normV]) continue;
+              if (!rowEmail && emailRe.test(normV)) {
+                rowEmail = normV;
+              } else if (!rowName && isStrictNameCol(hdrs, c) && normV.length >= 3 && !normV.startsWith('=') && !/^\d+([.,]\d+)?$/.test(normV) && !DUP_IGNORE_WORDS[normV]) {
+                rowName = normV;
+              }
+            }
+            var dupReason = null;
+            var isCross = false;
+            if (skipCrossSheet && rowEmail && existingIdx.emails[rowEmail]) {
+              dupReason = existingIdx.emails[rowEmail].wbTitle;
+              isCross = true;
+            } else if (skipCrossSheet && rowName && existingIdx.names[rowName]) {
+              dupReason = existingIdx.names[rowName].wbTitle;
+              isCross = true;
+            } else if (skipIntraFile && rowEmail && seenEmails[rowEmail]) {
+              dupReason = 'duplicate in file';
+            } else if (skipIntraFile && rowName && seenNames[rowName]) {
+              dupReason = 'duplicate in file';
+            }
+            if (dupReason) {
+              if (isCross) crossCount++;
+              else intraCount++;
+              if (samples.length < 3) {
+                var label = rowName || rowEmail;
+                samples.push(label + ' (' + dupReason + ')');
+              }
+              return;
+            }
+            if (rowName) seenNames[rowName] = true;
+            if (rowEmail) seenEmails[rowEmail] = true;
+            var clonedRow = (rw || []).map(function (cell) {
+              var copy = Object.assign({}, normalizeCell(cell));
+              delete copy.dupWarn;
+              return copy;
+            });
+            cleanRows.push(clonedRow);
+            keptCount++;
+          });
+          return Object.assign({}, isSh, { rows: cleanRows });
+        });
+        return {
+          sheets: cleanSheets,
+          removedCount: intraCount + crossCount,
+          intraCount: intraCount,
+          crossCount: crossCount,
+          keptCount: keptCount,
+          samples: samples
+        };
+      }
+
+      var dedupPreview = deduplicateImportedSheets(importedSheets, true, true);
+      var existingWorkbooks = workbooks.filter(function (w) {
+        return w && !w.isDeleted && (!w.isSensitive || isWorkbookUnlocked(w));
+      });
+      var existingWbOpts = '<option value="">Create as New Sheet (Default)</option>' +
+        existingWorkbooks.map(function (w) {
+          return '<option value="' + esc(w.id) + '">Existing: ' + esc(w.title || 'Untitled') + ' (' + (w.sheets ? w.sheets.length : 0) + ' tab' + ((w.sheets && w.sheets.length === 1) ? '' : 's') + ')</option>';
+        }).join('');
+
+      var defaultSrcIdx = 0;
+      var maxSrcRows = -1;
+      importedSheets.forEach(function (s, idx) {
+        var len = (s.rows || []).length;
+        if (len > maxSrcRows) { maxSrcRows = len; defaultSrcIdx = idx; }
+      });
+      var srcTabOpts = '<option value="__all__">All tabs (' + importedSheets.length + ')</option>' +
+        importedSheets.map(function (s, idx) {
+          return '<option value="' + idx + '"' + (idx === defaultSrcIdx ? ' selected' : '') + '>' + esc(s.name) + ' (' + (s.rows ? s.rows.length : 0) + ' rows)</option>';
+        }).join('');
+
+      function resolveHeaderGroup(hdr) {
+        var h = String(hdr || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+        if (!h) return '';
+        if (/^(name|business name|company|company name|client|client name|lead|lead name|store|store name|title)$/.test(h)) return 'name';
+        if (/^(email|e mail|email address|mail|contact email|work email)$/.test(h)) return 'email';
+        if (/^(owner'?s? number|owner phone|direct phone|owner mobile)$/.test(h)) return 'owner_phone';
+        if (/^(phone|phone number|mobile|mobile number|tel|telephone|contact|contact number|whatsapp|whatsapp number)$/.test(h)) return 'phone';
+        if (/^(category|niche|industry|business type|sector)$/.test(h)) return 'category';
+        if (/^(location|city|address|area|region|state|country|place)$/.test(h)) return 'location';
+        if (/^(website|website opportunity|website opport\.{0,3}|url|site|web|domain)$/.test(h)) return 'website';
+        if (/^(status|stage|lead status)$/.test(h)) return 'status';
+        if (/^(done by|assigned|assigned to|salesperson|owner)$/.test(h)) return 'done_by';
+        if (/^(notes|note|remarks|comment|comments|description)$/.test(h)) return 'notes';
+        return h;
+      }
+
+      function mapImportToTargetHeaders(impHeaders, targetHeaders) {
+        var map = {};
+        var usedTargets = {};
+        (impHeaders || []).forEach(function (ih, iIdx) {
+          var normIh = String(ih || '').trim().toLowerCase();
+          var tIdx = (targetHeaders || []).findIndex(function (th, idx) {
+            return !usedTargets[idx] && String(th || '').trim().toLowerCase() === normIh;
+          });
+          if (tIdx === -1) {
+            var grp = resolveHeaderGroup(ih);
+            if (grp) {
+              tIdx = (targetHeaders || []).findIndex(function (th, idx) {
+                return !usedTargets[idx] && resolveHeaderGroup(th) === grp;
+              });
+            }
+          }
+          if (tIdx >= 0) {
+            map[iIdx] = tIdx;
+            usedTargets[tIdx] = true;
+          }
+        });
+        return map;
+      }
+
       window.VerdeModal.confirm({
         title: 'Import into Datas',
         body: '<div style="display:grid; gap:12px;">' +
-          '<div><label class="modal-lbl">Sheet Name</label><input id="imp-title" class="modal-table-input" style="padding:8px 12px;" value="' + esc(baseTitle) + '" /></div>' +
-          '<div><label class="modal-lbl">Department</label><select id="imp-dept" class="modal-table-input" style="padding:8px 12px;">' + optionsHtml(DEPTS, 'Sales & CRM') + '</select></div>' +
-          '<div><label class="modal-lbl">Category</label><select id="imp-cat" class="modal-table-input" style="padding:8px 12px;">' + optionsHtml(CATS, 'Leads') + '</select></div>' +
+          '<div>' +
+            '<label class="modal-lbl">Import data from this sheet into (Optional Existing Sheet)</label>' +
+            '<select id="imp-target-wb" class="modal-table-input" style="padding:8px 12px;">' + existingWbOpts + '</select>' +
+          '</div>' +
+          '<div id="imp-new-fields" style="display:grid; gap:12px;">' +
+            '<div><label class="modal-lbl">Sheet Name</label><input id="imp-title" class="modal-table-input" style="padding:8px 12px;" value="' + esc(baseTitle) + '" /></div>' +
+            '<div><label class="modal-lbl">Department</label><select id="imp-dept" class="modal-table-input" style="padding:8px 12px;">' + optionsHtml(DEPTS, 'Sales & CRM') + '</select></div>' +
+            '<div><label class="modal-lbl">Category</label><select id="imp-cat" class="modal-table-input" style="padding:8px 12px;">' + optionsHtml(CATS, 'Leads') + '</select></div>' +
+          '</div>' +
+          '<div id="imp-existing-fields" style="display:none; gap:12px;">' +
+            (importedSheets.length > 1 ? '<div><label class="modal-lbl">Source Tab from Uploaded File</label><select id="imp-source-tab" class="modal-table-input" style="padding:8px 12px;">' + srcTabOpts + '</select></div>' : '') +
+            '<div><label class="modal-lbl">Target Tab in Existing Sheet</label><select id="imp-target-tab" class="modal-table-input" style="padding:8px 12px;"></select></div>' +
+            '<div id="imp-col-order-preview" style="font-size:11.5px; color:#1e40af; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px 10px;"></div>' +
+          '</div>' +
           '<div style="font-size:12px; color:var(--text-3);">Detected <strong>' + importedSheets.length + '</strong> tab(s): ' + importedSheets.map(function (s) { return esc(s.name); }).join(', ') + '</div>' +
+          (dedupPreview.removedCount > 0
+            ? '<div style="padding:10px 12px; border-radius:8px; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; font-size:12px; display:grid; gap:6px;">' +
+                '<div><strong>Duplicate Check:</strong> ' + dedupPreview.removedCount + ' duplicate row(s) found (' + dedupPreview.crossCount + ' in existing sheets, ' + dedupPreview.intraCount + ' inside file — e.g. ' + esc(dedupPreview.samples.join(', ')) + ').</div>' +
+                '<label style="display:flex; align-items:center; gap:7px; font-weight:700; cursor:pointer; color:#78350f;">' +
+                  '<input type="checkbox" id="imp-remove-dups" checked /> Remove all duplicate values on import (' + dedupPreview.keptCount + ' unique row(s) will be imported)' +
+                '</label>' +
+              '</div>'
+            : '<div style="padding:8px 10px; border-radius:8px; background:#ecfdf5; border:1px solid #10b981; color:#065f46; font-size:12px;"><strong>Clean File:</strong> No duplicate rows detected (' + dedupPreview.keptCount + ' unique row(s)).</div>') +
           '</div>',
         confirmText: 'Import & Open Sheet',
         onConfirm: function () {
           var u = getUser();
+          var removeDupsEl = document.getElementById('imp-remove-dups');
+          var shouldDedup = removeDupsEl ? removeDupsEl.checked : true;
+          var sheetsToImport = shouldDedup ? dedupPreview.sheets : importedSheets;
+          var removedTotal = shouldDedup ? dedupPreview.removedCount : 0;
+          var targetWbId = document.getElementById('imp-target-wb') ? document.getElementById('imp-target-wb').value : '';
+
+          if (targetWbId) {
+            var targetTabVal = document.getElementById('imp-target-tab') ? document.getElementById('imp-target-tab').value : '0';
+            var srcTabEl = document.getElementById('imp-source-tab');
+            var srcTabVal = srcTabEl ? srcTabEl.value : (sheetsToImport.length > 1 ? String(defaultSrcIdx) : '__all__');
+            var selectedImpSheets = (srcTabVal === '__all__')
+              ? sheetsToImport
+              : [sheetsToImport[parseInt(srcTabVal, 10) || 0]].filter(Boolean);
+            var targetWb = workbooks.find(function (w) { return w && w.id === targetWbId; });
+            if (!targetWb) { toast('Target sheet not found.', 'error'); return; }
+            if (!Array.isArray(targetWb.sheets)) targetWb.sheets = [];
+
+            var appendToTabInOrder = function (targetSh, impSh) {
+              var impRows = impSh.rows || [];
+              if (!impRows.length) return 0;
+              if (targetWb.sheetMode !== 'grid' && Array.isArray(targetSh.gridRows)) {
+                var gHdrs = (targetSh.gridRows[0] || []).map(function (c) { return normalizeCell(c).v; });
+                var gMap = gHdrs.length ? mapImportToTargetHeaders(impSh.headers || [], gHdrs) : null;
+                impRows.forEach(function (rw) {
+                  if (!gMap || Object.keys(gMap).length === 0) {
+                    targetSh.gridRows.push((rw || []).map(function (c) { return Object.assign({}, normalizeCell(c)); }));
+                  } else {
+                    var outRow = gHdrs.map(function () { return { v: '' }; });
+                    (rw || []).forEach(function (cell, ci) {
+                      if (gMap[ci] != null) outRow[gMap[ci]] = Object.assign({}, normalizeCell(cell));
+                    });
+                    targetSh.gridRows.push(outRow);
+                  }
+                });
+                return impRows.length;
+              }
+              if (!Array.isArray(targetSh.headers)) targetSh.headers = [];
+              if (!Array.isArray(targetSh.rows)) targetSh.rows = [];
+              if (targetSh.headers.length === 0) {
+                targetSh.headers = (impSh.headers || []).slice();
+                impRows.forEach(function (rw) {
+                  targetSh.rows.push((rw || []).map(function (c) { return Object.assign({}, normalizeCell(c)); }));
+                });
+                return impRows.length;
+              }
+              var colMap = mapImportToTargetHeaders(impSh.headers || [], targetSh.headers);
+              var totalCols = targetSh.headers.length;
+              impRows.forEach(function (rw) {
+                var outRow = [];
+                for (var k = 0; k < totalCols; k++) outRow.push({ v: '' });
+                (rw || []).forEach(function (cell, ci) {
+                  var destIdx = colMap[ci];
+                  if (destIdx != null && destIdx >= 0 && destIdx < totalCols) {
+                    outRow[destIdx] = Object.assign({}, normalizeCell(cell));
+                  }
+                });
+                targetSh.rows.push(outRow);
+              });
+              return impRows.length;
+            };
+
+            var addedRows = 0;
+            var openTabIdx = 0;
+            if (targetTabVal === '__new_tab__') {
+              selectedImpSheets.forEach(function (impSh) {
+                targetWb.sheets.push(Object.assign({}, impSh, { id: genId('SH') }));
+                addedRows += (impSh.rows || []).length;
+                openTabIdx = targetWb.sheets.length - 1;
+              });
+            } else {
+              var tIdx = parseInt(targetTabVal, 10) || 0;
+              if (!targetWb.sheets[tIdx]) {
+                targetWb.sheets.push({ id: genId('SH'), name: 'Sheet1', headers: [], rows: [], merges: [] });
+                tIdx = targetWb.sheets.length - 1;
+              }
+              selectedImpSheets.forEach(function (impSh) {
+                addedRows += appendToTabInOrder(targetWb.sheets[tIdx], impSh);
+              });
+              openTabIdx = tIdx;
+            }
+
+            targetWb.updatedAt = new Date().toISOString();
+            targetWb.updatedBy = u.name || 'User';
+            saveWorkbook(targetWb, true);
+            openWorkbook(targetWb.id, openTabIdx);
+            toast('Added ' + addedRows + ' row(s) to "' + targetWb.title + '"' + (removedTotal > 0 ? ' (' + removedTotal + ' duplicate(s) removed)' : '') + '!');
+            return;
+          }
+
           var dept = document.getElementById('imp-dept').value;
           var cat = document.getElementById('imp-cat').value;
           var isSens = cat === 'Credentials';
@@ -1705,15 +2155,76 @@
             isSensitive: isSens,
             pinHash: '',
             allowedRoles: isSens ? ['SuperAdmin', 'Admin', 'CEO', 'Co-Founder'] : ['*'],
-            sheets: importedSheets,
+            sheets: sheetsToImport,
             createdBy: u.name || 'User',
             createdAt: new Date().toISOString()
           };
           saveWorkbook(wb, true);
           openWorkbook(wb.id, 0);
-          toast('Imported "' + wb.title + '"!');
+          toast('Imported "' + wb.title + '"' + (removedTotal > 0 ? ' (' + removedTotal + ' duplicate(s) removed)' : '') + '!');
         }
       });
+
+      setTimeout(function () {
+        var newFields = document.getElementById('imp-new-fields');
+        var existingFields = document.getElementById('imp-existing-fields');
+        var targetWbSel = document.getElementById('imp-target-wb');
+        var targetTabSel = document.getElementById('imp-target-tab');
+        var srcTabSel = document.getElementById('imp-source-tab');
+        var colPreview = document.getElementById('imp-col-order-preview');
+
+        function updateColPreview() {
+          if (!colPreview || !targetWbSel || !targetTabSel) return;
+          var selWb = existingWorkbooks.find(function (w) { return w.id === targetWbSel.value; });
+          if (!selWb) return;
+          if (targetTabSel.value === '__new_tab__') {
+            colPreview.textContent = 'Will add as a new tab inside "' + (selWb.title || 'Sheet') + '".';
+            return;
+          }
+          var tIdx = parseInt(targetTabSel.value, 10) || 0;
+          var tSh = (selWb.sheets || [])[tIdx];
+          var tHdrs = (tSh && Array.isArray(tSh.headers) && tSh.headers.length)
+            ? tSh.headers
+            : (tSh && Array.isArray(tSh.gridRows) && tSh.gridRows[0] ? tSh.gridRows[0].map(function (c) { return normalizeCell(c).v; }) : []);
+          if (!tHdrs.length) {
+            colPreview.textContent = 'Target tab is empty — will use uploaded column order.';
+            return;
+          }
+          var sIdx = (srcTabSel && srcTabSel.value !== '__all__') ? (parseInt(srcTabSel.value, 10) || 0) : defaultSrcIdx;
+          var sSh = importedSheets[sIdx] || importedSheets[0];
+          var cMap = mapImportToTargetHeaders((sSh && sSh.headers) || [], tHdrs);
+          var matchedNames = Object.keys(cMap).map(function (k) { return tHdrs[cMap[k]]; });
+          colPreview.innerHTML = '<strong>Existing sheet order:</strong> ' + esc(tHdrs.join(' → ')) +
+            (matchedNames.length ? '<br><span style="color:#065f46;">Matched fields (' + matchedNames.length + '): ' + esc(matchedNames.join(', ')) + '</span>' : '');
+        }
+
+        function populateTargetTabs() {
+          if (!targetWbSel || !targetTabSel) return;
+          var selWb = existingWorkbooks.find(function (w) { return w.id === targetWbSel.value; });
+          var opts = '';
+          if (selWb && Array.isArray(selWb.sheets)) {
+            selWb.sheets.forEach(function (sh, idx) {
+              var rc = Array.isArray(sh.rows) ? sh.rows.length : (Array.isArray(sh.gridRows) ? sh.gridRows.length : 0);
+              opts += '<option value="' + idx + '">' + esc(sh.name || ('Sheet' + (idx + 1))) + ' (' + rc + ' rows)</option>';
+            });
+          }
+          opts += '<option value="__new_tab__">+ Add as new tab in this sheet</option>';
+          targetTabSel.innerHTML = opts;
+          updateColPreview();
+        }
+
+        function syncDestMode() {
+          var isEx = Boolean(targetWbSel && targetWbSel.value);
+          if (newFields) newFields.style.display = isEx ? 'none' : 'grid';
+          if (existingFields) existingFields.style.display = isEx ? 'grid' : 'none';
+          if (isEx) populateTargetTabs();
+        }
+
+        if (targetWbSel) targetWbSel.addEventListener('change', syncDestMode);
+        if (targetTabSel) targetTabSel.addEventListener('change', updateColPreview);
+        if (srcTabSel) srcTabSel.addEventListener('change', updateColPreview);
+        syncDestMode();
+      }, 0);
     };
 
     if (isCsv) reader.readAsText(file);
@@ -1926,6 +2437,78 @@
       var target = ensureGridMaterialized(wb, sh, mat);
       target.rows.push([]);
       saveWorkbook(wb);
+    });
+
+    function syncBulkRowBar() {
+      var bar = document.getElementById('gs-bulk-row-bar');
+      var cnt = document.getElementById('gs-bulk-row-count');
+      var delBtn = document.getElementById('gs-bulk-del-rows');
+      var togBtn = document.getElementById('gs-act-select-rows');
+      if (togBtn) togBtn.classList.toggle('active', multiRowSelectMode);
+      if (bar) bar.style.display = multiRowSelectMode ? 'flex' : 'none';
+      if (cnt) cnt.textContent = selectedRowIndices.size + ' row(s) selected';
+      if (delBtn) {
+        delBtn.disabled = selectedRowIndices.size === 0;
+        delBtn.textContent = selectedRowIndices.size > 0 ? ('Delete Rows (' + selectedRowIndices.size + ')') : 'Delete Rows';
+      }
+    }
+    window.syncBulkRowBar = syncBulkRowBar;
+
+    var btnSelRows = document.getElementById('gs-act-select-rows');
+    if (btnSelRows) btnSelRows.addEventListener('click', function () {
+      multiRowSelectMode = !multiRowSelectMode;
+      if (!multiRowSelectMode) selectedRowIndices.clear();
+      syncBulkRowBar();
+      var wb = getActiveWorkbook();
+      if (wb) renderGoogleSheetCanvas(wb, getActiveSheet(wb));
+    });
+
+    var btnBulkDone = document.getElementById('gs-bulk-done');
+    if (btnBulkDone) btnBulkDone.addEventListener('click', function () {
+      multiRowSelectMode = false;
+      selectedRowIndices.clear();
+      syncBulkRowBar();
+      var wb = getActiveWorkbook();
+      if (wb) renderGoogleSheetCanvas(wb, getActiveSheet(wb));
+    });
+
+    var btnBulkClear = document.getElementById('gs-bulk-clear-vals');
+    if (btnBulkClear) btnBulkClear.addEventListener('click', function () {
+      var wb = getActiveWorkbook(), sh = getActiveSheet(wb);
+      if (!wb || !sh || selectedRowIndices.size === 0) return;
+      var mat = buildSheetMatrix(wb, sh);
+      pushUndoState(wb);
+      var target = ensureGridMaterialized(wb, sh, mat);
+      var off = (wb.sheetMode === 'grid' && mat.hasHeaderRow) ? 1 : 0;
+      selectedRowIndices.forEach(function (r) {
+        var idx = wb.sheetMode === 'grid' ? r - off : r;
+        if (idx >= 0 && target.rows[idx]) {
+          target.rows[idx] = target.rows[idx].map(function () { return { v: '' }; });
+        }
+      });
+      var n = selectedRowIndices.size;
+      selectedRowIndices.clear();
+      multiRowSelectMode = false;
+      syncBulkRowBar();
+      saveWorkbook(wb);
+      toast('Cleared values in ' + n + ' row(s).');
+    });
+
+    var btnBulkDel = document.getElementById('gs-bulk-del-rows');
+    if (btnBulkDel) btnBulkDel.addEventListener('click', function () {
+      var wb = getActiveWorkbook(), sh = getActiveSheet(wb);
+      if (!wb || !sh || selectedRowIndices.size === 0) return;
+      var mat = buildSheetMatrix(wb, sh);
+      pushUndoState(wb);
+      var target = ensureGridMaterialized(wb, sh, mat);
+      var off = (wb.sheetMode === 'grid' && mat.hasHeaderRow) ? 1 : 0;
+      var idxs = Array.from(selectedRowIndices).map(function (r) { return wb.sheetMode === 'grid' ? r - off : r; }).filter(function (i) { return i >= 0; }).sort(function (a, b) { return b - a; });
+      idxs.forEach(function (i) { if (i < target.rows.length) target.rows.splice(i, 1); });
+      selectedRowIndices.clear();
+      multiRowSelectMode = false;
+      syncBulkRowBar();
+      saveWorkbook(wb);
+      toast('Deleted ' + idxs.length + ' row(s).');
     });
 
     /* Formatting Toolbar + Formula Bar */

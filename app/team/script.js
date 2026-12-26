@@ -380,8 +380,9 @@
       const now = new Date();
       const todayStr = getLocalDateString(now);
       const currentMinutes = now.getHours() * 60 + now.getMinutes();
-      const CUTOFF_MINUTES = 17 * 60 + 30; // 5:30 PM (1050 minutes) - Office timings 9:30 AM – 5:30 PM
-      const CUTOFF_TIME_STR = '5:30 PM';
+      const CUTOFF_MINUTES = 18 * 60; // 6:00 PM (1080 minutes) - Office timings 10:00 AM – 6:00 PM
+      const CUTOFF_TIME_STR = '6:00 PM';
+      const AUTO_ABSENT_MORNING_MINS = 11 * 60; // 11:00 AM (1 hour after 10:00 AM start)
 
       let hasModified = false;
       const modifiedRecords = [];
@@ -408,8 +409,8 @@
         }
       });
 
-      // 2. Auto-Absent: If someone didn't mark attendance between 9:00 AM and 5:00 PM:
-      // Once time reaches or passes 5:00 PM (17:00) today, or for any past recorded date, they MUST be marked as Absent!
+      // 2. Auto-Absent: If someone doesn't mark attendance within 1 hour of 10:00 AM (by 11:00 AM),
+      // mark them Absent until they enter their attendance (or for any past recorded date).
       let empSourceList = (Array.isArray(teamEmployees) && teamEmployees.length > 0) ? teamEmployees.slice() : [];
       if (empSourceList.length === 0) {
         try {
@@ -440,8 +441,8 @@
       });
       datesToCheck.add(yesterdayStr);
 
-      // If today is past 5:00 PM cutoff, also evaluate today
-      if (currentMinutes >= CUTOFF_MINUTES) {
+      // If today is past 11:00 AM (1 hour after 10:00 AM start), also evaluate today
+      if (currentMinutes >= AUTO_ABSENT_MORNING_MINS) {
         datesToCheck.add(todayStr);
       }
 
@@ -652,26 +653,26 @@
     status = status || 'Present';
     const today = getLocalDateString(new Date());
     const existing = teamAttendance.find(r => r.empId === empId && r.date === today);
-    if (existing) {
+    if (existing && existing.status !== 'Absent' && existing.checkIn && existing.checkIn !== '--') {
       if (window.VerdeToast) window.VerdeToast.info('Member already has an attendance record for today.');
       return;
     }
 
-    // ── Office hours enforcement: 9:25 AM – 5:25 PM (Super Admin exempt) ──
+    // ── Office hours enforcement: 9:55 AM – 5:55 PM (Office hours 10:00 AM – 6:00 PM; Super Admin exempt) ──
     const sessionUserMark = window.VERDE_SESSION && typeof window.VERDE_SESSION.getUser === 'function' ? window.VERDE_SESSION.getUser() : null;
     const markRole = String((sessionUserMark && sessionUserMark.role) || '').toLowerCase();
     const isSuperAdminMark = markRole === 'superadmin' || markRole === 'super admin' || markRole === 'managing director' || (window.VERDE_PERMISSIONS && typeof window.VERDE_PERMISSIONS.isSuperAdmin === 'function' && window.VERDE_PERMISSIONS.isSuperAdmin());
     const now = new Date();
     const curMins = now.getHours() * 60 + now.getMinutes();
-    const EARLIEST = 9 * 60 + 25;  // 9:25 AM
-    const LATEST = 17 * 60 + 25; // 5:25 PM
+    const EARLIEST = 9 * 60 + 55;  // 9:55 AM
+    const LATEST = 17 * 60 + 55;   // 5:55 PM
     if (!isSuperAdminMark) {
       if (curMins < EARLIEST) {
-        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked before 9:25 AM. Office hours: 9:30 AM – 5:30 PM.');
+        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked before 9:55 AM. Office hours: 10:00 AM – 6:00 PM.');
         return;
       }
       if (curMins > LATEST) {
-        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked after 5:25 PM. Office hours: 9:30 AM – 5:30 PM.');
+        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked after 5:55 PM. Office hours: 10:00 AM – 6:00 PM.');
         return;
       }
     }
@@ -679,16 +680,16 @@
     const emp = teamEmployees.find(e => e.id === empId);
     const empName = emp ? emp.name : empId;
 
-    // If marked between 9:25 AM and 9:30 AM, record from 9:30 AM
+    // If marked between 9:55 AM and 10:00 AM, record from 10:00 AM
     let liveTimeStr;
-    if (!customCheckIn && curMins >= (9 * 60 + 25) && curMins < (9 * 60 + 30)) {
-      liveTimeStr = '9:30 AM';
+    if (!customCheckIn && curMins >= (9 * 60 + 55) && curMins < (10 * 60)) {
+      liveTimeStr = '10:00 AM';
     } else {
       liveTimeStr = customCheckIn || formatAMPM(now);
     }
 
     const newRecord = {
-      id: 'ATT-' + Date.now(),
+      id: (existing && existing.id) ? existing.id : ('ATT-' + Date.now()),
       empId: empId,
       date: today,
       checkIn: liveTimeStr,
@@ -1155,9 +1156,12 @@
     const todaysRecords = Object.values(todayMap);
 
     let present = 0, absent = 0, onLeave = 0;
+    const treatRemoteAsAbsent = (window.VERDE_WIFI_ATTENDANCE && window.VERDE_WIFI_ATTENDANCE.getConfig)
+      ? (window.VERDE_WIFI_ATTENDANCE.getConfig().treatRemoteAsAbsent !== false)
+      : true;
     todaysRecords.forEach(r => {
-      if (['Present', 'Remote', 'Half Day'].includes(r.status)) present++;
-      if (r.status === 'Absent') absent++;
+      if (r.status === 'Present' || r.status === 'Half Day' || (!treatRemoteAsAbsent && r.status === 'Remote')) present++;
+      if (r.status === 'Absent' || (treatRemoteAsAbsent && r.status === 'Remote')) absent++;
       if (r.status === 'Leave') onLeave++;
     });
 
@@ -1342,6 +1346,7 @@
     });
     sortedRaw.forEach(r => {
       if (r && r.empId && r.date) {
+        if (teamEmployees.length > 0 && !teamEmployees.some(e => e && e.id === r.empId)) return;
         const key = r.empId + '|' + r.date;
         if (!recordMap[key]) {
           recordMap[key] = r;
@@ -1429,18 +1434,38 @@
 
     const isAdmin = window.VERDE_PERMISSIONS && window.VERDE_PERMISSIONS.can('team_add');
 
+    const formatDateWithDay = (dateStr) => {
+      if (!dateStr) return '--';
+      const parts = String(dateStr).split('-');
+      if (parts.length !== 3) return dateStr;
+      const dObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+      if (isNaN(dObj.getTime())) return dateStr;
+      const dayName = dObj.toLocaleDateString('en-US', { weekday: 'short' });
+      return `${dateStr} <span style="color:var(--text-3); font-weight:500; font-size:12px;">(${dayName})</span>`;
+    };
+
     sorted.forEach(record => {
       const emp = teamEmployees.find(e => e.id === record.empId) || { name: 'Unknown', id: record.empId, department: 'N/A', initials: 'XX', avatarBg: 'var(--text-3)' };
-      const statusColor = record.status === 'Present' || record.status === 'Remote' ? 'success' : record.status === 'Leave' || record.status === 'Half Day' ? 'warning' : 'danger';
+      const treatRemoteAsAbsent = (window.VERDE_WIFI_ATTENDANCE && window.VERDE_WIFI_ATTENDANCE.getConfig)
+        ? (window.VERDE_WIFI_ATTENDANCE.getConfig().treatRemoteAsAbsent !== false)
+        : true;
+      const statusColor = (record.status === 'Present' || (!treatRemoteAsAbsent && record.status === 'Remote')) ? 'success' : record.status === 'Leave' || record.status === 'Half Day' ? 'warning' : 'danger';
+      const statusLabel = (treatRemoteAsAbsent && record.status === 'Remote') ? 'Absent' : record.status;
 
       const isToday = record.date === todayStr;
-      const isCheckedInOnly = record.checkIn && record.checkIn !== '--' && (!record.checkOut || record.checkOut === '--');
+      const isAbsentOrLeave = record.status === 'Absent' || record.status === 'Leave';
+      const dispCheckIn = isAbsentOrLeave ? '--' : (record.checkIn || '--');
+      const dispCheckOut = isAbsentOrLeave ? '--' : (record.checkOut || '--');
+      const dispHours = isAbsentOrLeave ? '0h 0m' : (record.hours && record.hours !== '--' ? record.hours : '0h 0m');
+      const isCheckedInOnly = !isAbsentOrLeave && dispCheckIn !== '--' && dispCheckOut === '--';
+      const attAvUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? window.VERDE_SESSION.getEmployeeAvatarUrl(emp) : '';
+      const attAvHtml = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(attAvUrl, emp.initials || 'XX') : (emp.initials || 'XX');
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td style="white-space: nowrap;">
           <div style="display:flex; align-items:center; gap:12px; white-space: nowrap;">
-            <div class="team-avatar-lg" style="width:32px; height:32px; font-size:11px; background:${emp.avatarBg || 'var(--primary)'}-10; color:${emp.avatarBg || 'var(--primary)'};">${emp.initials || 'XX'}</div>
+            <div class="team-avatar-lg" style="width:32px; height:32px; font-size:11px; border-radius:50%; overflow:hidden; background:${attAvUrl ? 'transparent' : (emp.avatarBg || 'var(--primary)') + '-10'}; color:${emp.avatarBg || 'var(--primary)'};">${attAvHtml}</div>
             <div style="white-space: nowrap;">
               <span style="font-weight:700;">${emp.name}</span>
               ${isToday ? `<span style="font-size:10px; margin-left:6px; padding:1px 6px; border-radius:10px; background:rgba(0,0,138,0.08); color:var(--primary); font-weight:700;">Today</span>` : ''}
@@ -1449,19 +1474,19 @@
         </td>
         <td style="color:var(--text-2); font-size:13px; white-space: nowrap;">${emp.id}</td>
         <td style="color:var(--text-2); font-size:13px; white-space: nowrap;">${emp.department || 'N/A'}</td>
-        <td style="color:var(--text-1); font-size:13px; font-weight:600; white-space: nowrap;">${record.date}</td>
+        <td style="color:var(--text-1); font-size:13px; font-weight:600; white-space: nowrap;">${formatDateWithDay(record.date)}</td>
         <td style="color:var(--text-1); font-size:13px; font-weight:600; white-space: nowrap;">
-          ${record.checkIn || '--'}
-          ${record.checkIn && record.checkIn !== '--' ? `<span title="Verified live timestamp locked" style="font-size:10px; color:var(--success); margin-left:4px;">●</span>` : ''}
+          ${dispCheckIn}
+          ${dispCheckIn !== '--' ? `<span title="Verified live timestamp locked" style="font-size:10px; color:var(--success); margin-left:4px;">●</span>` : ''}
         </td>
         <td style="color:var(--text-2); font-size:13px; white-space: nowrap;">
-          ${record.checkOut || '--'}
+          ${dispCheckOut}
         </td>
         <td style="color:var(--text-1); font-size:13px; font-weight:700; white-space: nowrap;">
-          ${isCheckedInOnly ? `<span style="font-size:11px; color:var(--primary); font-weight:700; background:rgba(0,0,138,0.08); padding:2px 8px; border-radius:12px;">In Progress</span>` : (record.hours && record.hours !== '--' ? record.hours : '0h 0m')}
+          ${isCheckedInOnly ? `<span style="font-size:11px; color:var(--primary); font-weight:700; background:rgba(0,0,138,0.08); padding:2px 8px; border-radius:12px;">In Progress</span>` : dispHours}
         </td>
         <td style="white-space: nowrap;">
-          <span class="badge badge-${statusColor}">${record.status}</span>
+          <span class="badge badge-${statusColor}">${statusLabel}</span>
           ${record.status === 'Present' ? `
             <span style="font-size:10px; font-weight:700; color:var(--primary); background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.2); padding:2px 6px; border-radius:10px; margin-left:4px; display:inline-flex; align-items:center; gap:3px;" title="Connected to Office">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M12 20h.01"/></svg> Office
@@ -1471,6 +1496,14 @@
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Remote
             </span>
           ` : ''}
+          ${(() => {
+          if (!window.VERDE_ONSITE) return '';
+          const dayOnsite = window.VERDE_ONSITE.getForDate(record.date).find(o => String(o.empId || '').toUpperCase() === String(record.empId || '').toUpperCase());
+          if (!dayOnsite) return '';
+          const rangeStr = `${window.VERDE_ONSITE.formatTime12(dayOnsite.startTime)} – ${window.VERDE_ONSITE.formatTime12(dayOnsite.endTime)}`;
+          return `<span title="Onsite Work: ${rangeStr}${dayOnsite.location ? ' (' + dayOnsite.location + ')' : ''}" style="font-size:10px; font-weight:700; color:#0369a1; background:#e0f2fe; border:1px solid #bae6fd; padding:2px 6px; border-radius:10px; margin-left:4px; display:inline-flex; align-items:center; gap:3px;">Onsite</span>`;
+        })()}
+          ${record.checkedOutVia === 'inactivity_auto_checkout' ? `<span title="Auto-checked out because ERP was closed with no engagement" style="font-size:10px; font-weight:700; color:#b45309; background:#fef3c7; border:1px solid #fde68a; padding:2px 6px; border-radius:10px; margin-left:4px;">Auto-out</span>` : ''}
         </td>
         <td style="text-align: right; white-space: nowrap;">
           ${isAdmin ? `
@@ -1508,12 +1541,14 @@
     sorted.forEach(record => {
       const emp = teamEmployees.find(e => e.id === record.empId) || { name: 'Unknown', id: record.empId, department: 'N/A', initials: 'XX', avatarBg: 'var(--text-3)' };
       const statusColor = record.status === 'Approved' ? 'success' : record.status === 'Pending' ? 'warning' : record.status === 'Cancelled' ? 'text-3' : 'danger';
+      const lvAvUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? window.VERDE_SESSION.getEmployeeAvatarUrl(emp) : '';
+      const lvAvHtml = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(lvAvUrl, emp.initials || 'XX') : (emp.initials || 'XX');
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>
           <div style="display:flex; align-items:center; gap:12px;">
-            <div class="team-avatar-lg" style="width:32px; height:32px; font-size:11px; background:${emp.avatarBg || 'var(--primary)'}-10; color:${emp.avatarBg || 'var(--primary)'};">${emp.initials || 'XX'}</div>
+            <div class="team-avatar-lg" style="width:32px; height:32px; font-size:11px; border-radius:50%; overflow:hidden; background:${lvAvUrl ? 'transparent' : (emp.avatarBg || 'var(--primary)') + '-10'}; color:${emp.avatarBg || 'var(--primary)'};">${lvAvHtml}</div>
             <span style="font-weight:700;">${emp.name}</span>
           </div>
         </td>
@@ -1582,12 +1617,14 @@
       const statusColor = record.status === 'Paid' ? 'success' : record.status === 'Processed' ? 'info' : 'warning';
 
       const monthStr = record.month ? new Date(record.month + '-01').toLocaleString('default', { month: 'short', year: 'numeric' }) : '—';
+      const prAvUrl = (window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl) ? window.VERDE_SESSION.getEmployeeAvatarUrl(emp) : '';
+      const prAvHtml = (window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(prAvUrl, emp.initials || 'XX') : (emp.initials || 'XX');
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>
           <div style="display:flex; align-items:center; gap:12px;">
-            <div class="team-avatar-lg" style="width:32px; height:32px; font-size:11px; background:${emp.avatarBg || 'var(--primary)'}-10; color:${emp.avatarBg || 'var(--primary)'};">${emp.initials || 'XX'}</div>
+            <div class="team-avatar-lg" style="width:32px; height:32px; font-size:11px; border-radius:50%; overflow:hidden; background:${prAvUrl ? 'transparent' : (emp.avatarBg || 'var(--primary)') + '-10'}; color:${emp.avatarBg || 'var(--primary)'};">${prAvHtml}</div>
             <span style="font-weight:700;">${emp.name}</span>
           </div>
         </td>
@@ -1784,8 +1821,8 @@
           <!-- Top Row: Member profile & Net Salary -->
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
             <div style="display:flex; align-items:center; gap:14px;">
-              <div class="team-avatar-lg" style="width:46px; height:46px; font-size:15px; font-weight:800; border-radius:10px; background:${emp.avatarBg || 'var(--primary)'}-10; color:${emp.avatarBg || 'var(--primary)'}; display:flex; align-items:center; justify-content:center;">
-                ${emp.initials || 'CF'}
+              <div class="team-avatar-lg" style="width:46px; height:46px; font-size:15px; font-weight:800; border-radius:50%; overflow:hidden; background:${((window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl && window.VERDE_SESSION.getEmployeeAvatarUrl(emp)) ? 'transparent' : (emp.avatarBg || 'var(--primary)') + '-10')}; color:${emp.avatarBg || 'var(--primary)'}; display:flex; align-items:center; justify-content:center;">
+                ${(window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(window.VERDE_SESSION.getEmployeeAvatarUrl(emp), emp.initials || 'CF') : (emp.initials || 'CF')}
               </div>
               <div>
                 <div style="display:flex; align-items:center; gap:8px;">
@@ -1980,37 +2017,37 @@
     let liveTimeInput = `${liveHours}:${liveMinutes}`;
     let liveTimeAMPM = formatAMPM(modalOpenedDate);
 
-    // Office hours rule: 9:30 AM – 5:30 PM
-    // Allowed attendance window: 9:25 AM (565m) – 5:25 PM (1045m)
+    // Office hours rule: 10:00 AM – 6:00 PM
+    // Allowed attendance window: 9:55 AM (595m) – 5:55 PM (1075m)
     const nowOpenedMins = modalOpenedDate.getHours() * 60 + modalOpenedDate.getMinutes();
-    const EARLIEST_MINS = 9 * 60 + 25; // 9:25 AM
-    const OFFICE_START_MINS = 9 * 60 + 30; // 9:30 AM
-    const LATEST_MINS = 17 * 60 + 25; // 5:25 PM
+    const EARLIEST_MINS = 9 * 60 + 55; // 9:55 AM
+    const OFFICE_START_MINS = 10 * 60; // 10:00 AM
+    const LATEST_MINS = 17 * 60 + 55; // 5:55 PM
     const isEarly925Window = (nowOpenedMins >= EARLIEST_MINS && nowOpenedMins < OFFICE_START_MINS);
 
-    // If marked at/after 9:25 AM and before 9:30 AM, record from 9:30 AM
+    // If marked at/after 9:55 AM and before 10:00 AM, record from 10:00 AM
     if (isEarly925Window && !recordId) {
-      liveTimeInput = '09:30';
-      liveTimeAMPM = '9:30 AM';
+      liveTimeInput = '10:00';
+      liveTimeAMPM = '10:00 AM';
     }
 
     const userRole = String((sessionUser && sessionUser.role) || '').toLowerCase();
     const isSuperAdmin = userRole === 'superadmin' || userRole === 'super admin' || userRole === 'managing director' || (window.VERDE_PERMISSIONS && typeof window.VERDE_PERMISSIONS.isSuperAdmin === 'function' && window.VERDE_PERMISSIONS.isSuperAdmin());
 
-    // Strict office hours check: 9:25 AM – 5:25 PM (Admin Edit & Super Admin are always allowed)
+    // Strict office hours check: 9:55 AM – 5:55 PM (Admin Edit & Super Admin are always allowed)
     const bypassTimeWindow = Boolean(editRecord) || isSuperAdmin;
     if (!bypassTimeWindow) {
       if (nowOpenedMins < EARLIEST_MINS) {
-        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked before 9:25 AM. Office hours: 9:30 AM – 5:30 PM.');
+        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked before 9:55 AM. Office hours: 10:00 AM – 6:00 PM.');
         if (window.VerdeModal && window.VerdeModal.alert) {
-          window.VerdeModal.alert('Attendance Window Not Open', 'Attendance can only be marked between <strong>9:25 AM</strong> and <strong>5:25 PM</strong>.<br><br>Office Timings: <strong>9:30 AM – 5:30 PM</strong>.<br><br>No employee or admin can mark attendance before 9:25 AM.');
+          window.VerdeModal.alert('Attendance Window Not Open', 'Attendance can only be marked between <strong>9:55 AM</strong> and <strong>5:55 PM</strong>.<br><br>Office Timings: <strong>10:00 AM – 6:00 PM</strong>.<br><br>No employee or admin can mark attendance before 9:55 AM.');
         }
         return;
       }
       if (nowOpenedMins > LATEST_MINS) {
-        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked after 5:25 PM. Office hours: 9:30 AM – 5:30 PM.');
+        if (window.VerdeToast) window.VerdeToast.warning('Attendance cannot be marked after 5:55 PM. Office hours: 10:00 AM – 6:00 PM.');
         if (window.VerdeModal && window.VerdeModal.alert) {
-          window.VerdeModal.alert('Attendance Window Closed', 'Attendance cannot be marked after <strong>5:25 PM</strong>.<br><br>Office Timings: <strong>9:30 AM – 5:30 PM</strong>.<br><br>Attendance marking is closed for today.');
+          window.VerdeModal.alert('Attendance Window Closed', 'Attendance cannot be marked after <strong>5:55 PM</strong>.<br><br>Office Timings: <strong>10:00 AM – 6:00 PM</strong>.<br><br>Attendance marking is closed for today.');
         }
         return;
       }
@@ -2204,18 +2241,18 @@
             return;
           }
 
-          // Enforce 9:25 AM – 5:25 PM window for regular live check-in/out (Admin Edit & Super Admin exempt)
+          // Enforce 9:55 AM – 5:55 PM window for regular live check-in/out (Admin Edit & Super Admin exempt)
           const isHistoricalEditConfirm = Boolean(editRecord && selectedDate && selectedDate < today);
           const bypassTimeWindowConfirm = Boolean(editRecord) || isSuperAdmin;
           if (!bypassTimeWindowConfirm) {
             const submitNow = new Date();
             const submitMins = submitNow.getHours() * 60 + submitNow.getMinutes();
-            if (submitMins < (9 * 60 + 25)) {
-              if (window.VerdeToast) window.VerdeToast.error('Attendance cannot be marked before 9:25 AM (Office timing: 9:30 AM – 5:30 PM).');
+            if (submitMins < (9 * 60 + 55)) {
+              if (window.VerdeToast) window.VerdeToast.error('Attendance cannot be marked before 9:55 AM (Office timing: 10:00 AM – 6:00 PM).');
               return;
             }
-            if (submitMins > (17 * 60 + 25)) {
-              if (window.VerdeToast) window.VerdeToast.error('Attendance cannot be marked after 5:25 PM (Office timing: 9:30 AM – 5:30 PM).');
+            if (submitMins > (17 * 60 + 55)) {
+              if (window.VerdeToast) window.VerdeToast.error('Attendance cannot be marked after 5:55 PM (Office timing: 10:00 AM – 6:00 PM).');
               return;
             }
           }
@@ -2228,9 +2265,9 @@
             const m = parseInt(p[1], 10);
             const checkinMins = h * 60 + m;
 
-            // If marked on or between 9:25 AM and 9:30 AM, record from 9:30 AM
-            if (!isHistoricalEditConfirm && checkinMins >= (9 * 60 + 25) && checkinMins < (9 * 60 + 30)) {
-              checkInFormatted = '9:30 AM';
+            // If marked on or between 9:55 AM and 10:00 AM, record from 10:00 AM
+            if (!isHistoricalEditConfirm && checkinMins >= (9 * 60 + 55) && checkinMins < (10 * 60)) {
+              checkInFormatted = '10:00 AM';
             } else {
               checkInFormatted = formatAMPM(new Date(2000, 0, 1, h, m));
             }
@@ -2257,9 +2294,15 @@
             // Updating existing record
             existingRecordForMember.empId = selectedEmpId;
             existingRecordForMember.date = selectedDate;
-            if (checkInFormatted !== '--') existingRecordForMember.checkIn = checkInFormatted;
-            if (checkOutFormatted !== '--') existingRecordForMember.checkOut = checkOutFormatted;
-            if (hoursStr !== '--') existingRecordForMember.hours = hoursStr;
+            if (['Absent', 'Leave'].includes(selectedStatus)) {
+              existingRecordForMember.checkIn = '--';
+              existingRecordForMember.checkOut = '--';
+              existingRecordForMember.hours = '0h 0m';
+            } else {
+              if (checkInFormatted !== '--') existingRecordForMember.checkIn = checkInFormatted;
+              if (checkOutFormatted !== '--') existingRecordForMember.checkOut = checkOutFormatted;
+              if (hoursStr !== '--') existingRecordForMember.hours = hoursStr;
+            }
             existingRecordForMember.status = selectedStatus;
             existingRecordForMember.lastModifiedTimestamp = Date.now();
 
@@ -2419,12 +2462,12 @@
     const now = new Date();
     const curMinsQ = now.getHours() * 60 + now.getMinutes();
 
-    if (curMinsQ < (9 * 60 + 25)) {
-      if (window.VerdeToast) window.VerdeToast.warning('Check-out cannot be marked before 9:25 AM.');
+    if (curMinsQ < (9 * 60 + 55)) {
+      if (window.VerdeToast) window.VerdeToast.warning('Check-out cannot be marked before 9:55 AM.');
       return;
     }
-    if (curMinsQ > (17 * 60 + 25)) {
-      if (window.VerdeToast) window.VerdeToast.warning('Check-out cannot be marked after 5:25 PM. Office hours end at 5:30 PM.');
+    if (curMinsQ > (17 * 60 + 55)) {
+      if (window.VerdeToast) window.VerdeToast.warning('Check-out cannot be marked after 5:55 PM. Office hours end at 6:00 PM.');
       return;
     }
 
@@ -3840,7 +3883,7 @@
       <div style="max-height: 70vh; overflow-y: auto; padding-right: 8px; width: 650px; max-width: 100%;" id="employee-profile-container">
         
         <div class="profile-header">
-          <div class="profile-avatar" style="background: ${bg}-10; color: ${bg};">${ini}</div>
+          <div class="profile-avatar" style="overflow:hidden; border-radius:50%; background: ${((window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl && window.VERDE_SESSION.getEmployeeAvatarUrl(emp)) ? 'transparent' : bg + '-10')}; color: ${bg};">${(window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(window.VERDE_SESSION.getEmployeeAvatarUrl(emp), ini) : ini}</div>
           <div class="profile-info">
             <div class="profile-name">
               ${v(emp.name)} 
@@ -4572,7 +4615,7 @@
           if (r.checkIn && r.checkIn !== '--') {
             const cin = parseCheckInMinutes(r.checkIn);
             if (cin != null) {
-              const standardStart = 9 * 60; // 9:00 AM
+              const standardStart = 10 * 60; // 10:00 AM
               if (cin > standardStart) {
                 const delay = cin - standardStart;
                 if (delay >= 5) {
@@ -5138,9 +5181,256 @@
     }
   };
 
+  // ── ONSITE WORK TODAY UI & SYNC ──
+  function renderOnsiteWorkToday() {
+    const listEl = document.getElementById('onsite-work-list');
+    const badgeEl = document.getElementById('onsite-count-badge');
+    const dateBadgeEl = document.getElementById('onsite-date-badge');
+    const addBtn = document.getElementById('btn-onsite-add');
+    if (!listEl) return;
+
+    const todayStr = getLocalDateString();
+    const parts = todayStr.split('-');
+    const dObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    if (dateBadgeEl) dateBadgeEl.textContent = todayStr + ' (' + dObj.toLocaleDateString('en-US', { weekday: 'short' }) + ')';
+
+    const isAdmin = window.VERDE_PERMISSIONS && window.VERDE_PERMISSIONS.can('team_add');
+    if (addBtn) addBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+
+    const entries = window.VERDE_ONSITE ? window.VERDE_ONSITE.getForDate(todayStr) : [];
+    const nowD = new Date();
+    const curMins = nowD.getHours() * 60 + nowD.getMinutes();
+
+    const activeCount = entries.filter(o => {
+      const sM = window.VERDE_ONSITE.parseTimeToMins(o.startTime);
+      const eM = window.VERDE_ONSITE.parseTimeToMins(o.endTime);
+      return (sM === null || eM === null) || (curMins >= sM && curMins <= eM);
+    }).length;
+
+    if (badgeEl) {
+      badgeEl.textContent = activeCount > 0
+        ? `${activeCount} Active · ${entries.length} Total`
+        : `${entries.length} Scheduled`;
+      badgeEl.style.background = activeCount > 0 ? 'rgba(16,185,129,0.12)' : 'rgba(0,0,138,0.08)';
+      badgeEl.style.color = activeCount > 0 ? '#059669' : 'var(--primary)';
+    }
+
+    if (!entries.length) {
+      listEl.innerHTML = `<div style="padding:14px; text-align:center; font-size:12.5px; color:var(--text-3); border:1px dashed var(--border); border-radius:10px;">No onsite work scheduled for today.</div>`;
+      return;
+    }
+
+    const sorted = entries.slice().sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
+    listEl.innerHTML = sorted.map(o => {
+      const emp = teamEmployees.find(e => e.id === o.empId) || { id: o.empId, name: o.empName || o.empId, initials: String(o.empName || o.empId).slice(0, 2).toUpperCase(), avatarBg: 'var(--primary)' };
+      const sM = window.VERDE_ONSITE.parseTimeToMins(o.startTime);
+      const eM = window.VERDE_ONSITE.parseTimeToMins(o.endTime);
+      const isActive = (sM === null || eM === null) || (curMins >= sM && curMins <= eM);
+      const isUpcoming = sM !== null && curMins < sM;
+      const statusHtml = isActive
+        ? `<span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.12); color:#059669;">Active · Staying Checked In</span>`
+        : isUpcoming
+          ? `<span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#fef3c7; color:#b45309;">Upcoming</span>`
+          : `<span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--bg-2); color:var(--text-3);">Ended</span>`;
+      const escPurpose = String(o.purpose || '').replace(/</g, '&lt;');
+      const escClient = String(o.client || '').replace(/</g, '&lt;');
+      const escLoc = String(o.location || '').replace(/</g, '&lt;');
+      const escNote = String(o.note || '').replace(/</g, '&lt;');
+      const timeLabel = `${window.VERDE_ONSITE.formatTime12(o.startTime)} – ${window.VERDE_ONSITE.formatTime12(o.endTime)}`;
+      const metaParts = [escClient ? `Client: ${escClient}` : '', escLoc, escNote].filter(Boolean);
+
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface);">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <div class="team-avatar-lg" style="width:32px; height:32px; font-size:11px; border-radius:50%; overflow:hidden; background:${((window.VERDE_SESSION && window.VERDE_SESSION.getEmployeeAvatarUrl && window.VERDE_SESSION.getEmployeeAvatarUrl(emp)) ? 'transparent' : (emp.avatarBg || 'var(--primary)') + '-10')}; color:${emp.avatarBg || 'var(--primary)'};">${(window.VERDE_SESSION && window.VERDE_SESSION.renderAvatarContent) ? window.VERDE_SESSION.renderAvatarContent(window.VERDE_SESSION.getEmployeeAvatarUrl(emp), emp.initials || 'XX') : (emp.initials || 'XX')}</div>
+            <div style="min-width:0;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-weight:700; font-size:13.5px; color:var(--text-1);">${emp.name}</span>
+                ${escPurpose ? `<span style="font-size:11px; font-weight:700; color:#4f46e5; background:#eef2ff; padding:2px 8px; border-radius:999px;">${escPurpose}</span>` : ''}
+                <span style="font-size:11.5px; font-weight:700; color:#0369a1; background:#e0f2fe; padding:2px 8px; border-radius:999px;">${timeLabel}</span>
+                ${statusHtml}
+              </div>
+              ${metaParts.length ? `<div style="font-size:12px; color:var(--text-3); margin-top:2px;">${metaParts.join(' · ')}</div>` : ''}
+            </div>
+          </div>
+          ${isAdmin ? `
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" class="btn btn-sm btn-ghost" onclick="window.openOnsiteWorkModal('${o.id}')">Edit</button>
+            <button type="button" class="btn btn-sm btn-ghost" style="color:var(--danger);" onclick="window.deleteOnsiteWorkEntry('${o.id}')">Remove</button>
+          </div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+  window.renderOnsiteWorkToday = renderOnsiteWorkToday;
+
+  window.openOnsiteWorkModal = function (editId) {
+    const existing = editId && window.VERDE_ONSITE ? window.VERDE_ONSITE.getAll().find(o => o.id === editId) : null;
+    const todayStr = getLocalDateString();
+    const empOpts = teamEmployees.map(e => `<option value="${e.id}" ${existing && existing.empId === e.id ? 'selected' : ''}>${e.name} (${e.id})</option>`).join('');
+
+    const PURPOSES = ['Sales', 'Meeting', 'Video Shoot', 'Photography', 'Client Visit', 'Delivery / Handover', 'Event / Coverage', 'Site Inspection', 'Support / Maintenance', 'Other'];
+    const purposeOpts = PURPOSES.map(p => `<option value="${p}" ${existing && existing.purpose === p ? 'selected' : ''}>${p}</option>`).join('');
+
+    let crmClients = [];
+    let crmLeads = [];
+    try {
+      const rc = (window._verdeMemoryStorage && window._verdeMemoryStorage['verde_os_crm_clients']) || localStorage.getItem('verde_os_crm_clients');
+      if (rc) crmClients = JSON.parse(rc) || [];
+    } catch (e) { }
+    try {
+      const rl = (window._verdeMemoryStorage && window._verdeMemoryStorage['verde_os_crm_leads']) || localStorage.getItem('verde_os_crm_leads');
+      if (rl) crmLeads = JSON.parse(rl) || [];
+    } catch (e) { }
+    if (!crmClients.length && window.VerdeServices && window.VerdeServices.CRM && typeof window.VerdeServices.CRM.getClients === 'function') {
+      try { crmClients = window.VerdeServices.CRM.getClients() || []; } catch (e) { }
+    }
+
+    const clientNamesSeen = new Set();
+    const clientOptItems = [];
+    crmClients.forEach(c => {
+      if (!c || c.isDeleted) return;
+      const st = String(c.status || '').trim().toLowerCase();
+      if (st === 'deleted' || st === 'archived') return;
+      const label = String(c.company || c.name || c.contactPerson || '').trim();
+      if (!label || clientNamesSeen.has(label.toLowerCase())) return;
+      clientNamesSeen.add(label.toLowerCase());
+      const escL = label.replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      clientOptItems.push(`<option value="${escL}" ${existing && existing.client === label ? 'selected' : ''}>${escL}</option>`);
+    });
+    const leadOptItems = [];
+    crmLeads.forEach(l => {
+      if (!l || l.isDeleted) return;
+      const st = String(l.status || '').trim().toLowerCase();
+      if (st === 'deleted' || st === 'archived' || st === 'lost' || st === 'won' || st === 'completed') return;
+      const label = String(l.company || l.name || '').trim();
+      if (!label || clientNamesSeen.has(label.toLowerCase())) return;
+      clientNamesSeen.add(label.toLowerCase());
+      const escL = label.replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      leadOptItems.push(`<option value="${escL}" ${existing && existing.client === label ? 'selected' : ''}>${escL}</option>`);
+    });
+    const existingCustomOpt = (existing && existing.client && !clientNamesSeen.has(existing.client.toLowerCase()))
+      ? `<option value="${String(existing.client).replace(/"/g, '&quot;')}" selected>${String(existing.client).replace(/</g, '&lt;')}</option>`
+      : '';
+    const clientOpts =
+      `<option value="">— Select Client (Optional) —</option>` +
+      existingCustomOpt +
+      (clientOptItems.length ? `<optgroup label="Clients">${clientOptItems.join('')}</optgroup>` : '') +
+      (leadOptItems.length ? `<optgroup label="Leads">${leadOptItems.join('')}</optgroup>` : '');
+
+    const body = `
+      <div style="display:grid; gap:12px;">
+        <div>
+          <label class="att-form-label" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Team Member</label>
+          <select id="ons-emp" class="att-form-select" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-1);">${empOpts}</select>
+        </div>
+        <div>
+          <label class="att-form-label" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Date</label>
+          <input type="date" id="ons-date" class="att-form-input" value="${existing ? existing.date : todayStr}" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-1);" />
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label class="att-form-label" style="font-size:12px; font-weight:700;">Time Period</label>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:10.5px; padding:2px 6px; height:22px;" onclick="document.getElementById('ons-start').value='10:00';document.getElementById('ons-end').value='18:00';">Full Day</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:10.5px; padding:2px 6px; height:22px;" onclick="document.getElementById('ons-start').value='10:00';document.getElementById('ons-end').value='14:00';">10–2</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:10.5px; padding:2px 6px; height:22px;" onclick="document.getElementById('ons-start').value='14:00';document.getElementById('ons-end').value='18:00';">2–6</button>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <input type="time" id="ons-start" value="${existing ? existing.startTime : '10:00'}" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-1);" />
+            <input type="time" id="ons-end" value="${existing ? existing.endTime : '18:00'}" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-1);" />
+          </div>
+        </div>
+        <div>
+          <label class="att-form-label" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Purpose</label>
+          <select id="ons-purpose" class="att-form-select" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-1);">${purposeOpts}</select>
+        </div>
+        <div>
+          <label class="att-form-label" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Client</label>
+          <select id="ons-client" class="att-form-select" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-1);">${clientOpts}</select>
+        </div>
+        <div>
+          <label class="att-form-label" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Location / Site Address (Optional)</label>
+          <input type="text" id="ons-loc" value="${existing ? String(existing.location || '').replace(/"/g, '&quot;') : ''}" placeholder="e.g. Client Office, Shoot Site..." style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-1);" />
+        </div>
+        <div>
+          <label class="att-form-label" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Work / Notes (Optional)</label>
+          <input type="text" id="ons-note" value="${existing ? String(existing.note || '').replace(/"/g, '&quot;') : ''}" placeholder="e.g. Additional details..." style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-1);" />
+        </div>
+      </div>
+    `;
+
+    window.VerdeModal.confirm({
+      title: existing ? 'Edit Onsite Work' : 'Assign Onsite Work',
+      body: body,
+      confirmText: existing ? 'Save Changes' : 'Save Onsite Work',
+      onConfirm: function () {
+        const empId = document.getElementById('ons-emp').value;
+        const date = document.getElementById('ons-date').value || todayStr;
+        const startTime = document.getElementById('ons-start').value;
+        const endTime = document.getElementById('ons-end').value;
+        const purpose = document.getElementById('ons-purpose') ? document.getElementById('ons-purpose').value : '';
+        const client = document.getElementById('ons-client') ? document.getElementById('ons-client').value : '';
+        const location = document.getElementById('ons-loc').value.trim();
+        const note = document.getElementById('ons-note').value.trim();
+        if (!empId || !startTime || !endTime) {
+          if (window.VerdeToast) window.VerdeToast.error('Select a member and valid time period.');
+          return false;
+        }
+        if (endTime <= startTime) {
+          if (window.VerdeToast) window.VerdeToast.error('End time must be after start time.');
+          return false;
+        }
+        const emp = teamEmployees.find(e => e.id === empId);
+        const curUser = (window.VERDE_SESSION && window.VERDE_SESSION.getUser()) || {};
+        if (window.VERDE_ONSITE) {
+          window.VERDE_ONSITE.save({
+            id: existing ? existing.id : undefined,
+            empId,
+            empName: emp ? emp.name : empId,
+            date,
+            startTime,
+            endTime,
+            purpose,
+            client,
+            location,
+            note,
+            createdBy: curUser.name || 'Admin'
+          }).then(() => {
+            if (window.VerdeToast) window.VerdeToast.success(`Onsite work saved for ${emp ? emp.name : empId}.`);
+            renderOnsiteWorkToday();
+            renderAttendanceTable();
+          }).catch(() => {
+            if (window.VerdeToast) window.VerdeToast.error('Could not sync onsite work.');
+          });
+        }
+      }
+    });
+  };
+
+  window.deleteOnsiteWorkEntry = function (id) {
+    if (!id || !window.VERDE_ONSITE) return;
+    window.VerdeModal.delete('Remove Onsite Work', 'Remove this onsite work record? The member will follow normal ERP checkout rules.', function () {
+      window.VERDE_ONSITE.remove(id).then(() => {
+        if (window.VerdeToast) window.VerdeToast.info('Onsite work entry removed.');
+        renderOnsiteWorkToday();
+        renderAttendanceTable();
+      });
+    });
+  };
+
+  window.addEventListener('verde:onsite-updated', function () {
+    renderOnsiteWorkToday();
+    renderAttendanceTable();
+  });
+  window.addEventListener('verde:employees-updated', renderOnsiteWorkToday);
+  setInterval(renderOnsiteWorkToday, 60000);
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initTeamWorkspace);
+    document.addEventListener('DOMContentLoaded', function () { initTeamWorkspace(); setTimeout(renderOnsiteWorkToday, 200); });
   } else {
     initTeamWorkspace();
+    setTimeout(renderOnsiteWorkToday, 200);
   }
 })();
